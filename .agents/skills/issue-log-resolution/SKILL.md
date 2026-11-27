@@ -5,46 +5,26 @@ description: >-
   routing fixes cleanly across wiki/, skills, AGENTS.md, or new specs.
 ---
 
-# Manual Issue Log Evaluation & Resolution Runbook
+# Manual Issue Log Evaluation & Resolution
 
-## Purpose & Triggers
-
-This skill evaluates accumulated `[OPEN]` entries in [`wiki/issue-log.md`](../../../wiki/issue-log.md), verifies root causes against living source files, and routes fixes to the appropriate repository layer.
-- **Manual-Only Execution**: Run this skill **only when explicitly requested by the user** (e.g., *"evaluate open issues in `wiki/issue-log.md`"* or *"run issue-log-resolution"*). **Never schedule or execute this workflow automatically in the background.**
-
----
+**Manual-Only Execution**: Run this skill **only when explicitly requested by the user** (never automatically or in the background).
 
 ## 1. Triage & Root-Cause Verification
 
-1. Read all `[OPEN]` entries in [`wiki/issue-log.md`](../../../wiki/issue-log.md) **and** scan `Unverified / Gaps` sections in recently archived specs under `specs/archive/` for recurring verification blind spots.
-2. Inspect the referenced living source files, build scripts, or skill documents to verify whether each symptom still exists and pinpoint its root cause.
-3. Group related entries when multiple symptoms share one underlying cause.
-
----
+1. Read `[OPEN]` entries in [`wiki/issue-log.md`](../../../wiki/issue-log.md) and scan `Unverified / Gaps` in recently archived `specs/archive/` docs for recurring blind spots.
+2. Verify each symptom against living source files, build scripts, or skills to pinpoint its root cause, grouping entries that share one cause.
 
 ## 2. Route Each Fix to the Right Layer
 
-Before adding or editing any rule, run an **Anti-Context-Poison (Single Owner per Rule)** check: search `wiki/`, `.agents/skills/`, `README.md`, and `AGENTS.md` to ensure no duplicate or conflicting rule exists elsewhere, and consolidate to a single canonical owner with links rather than repeating prose.
-
-Apply updates cleanly to the single best layer without duplicating guidance:
-- **Living System or Business Knowledge (`wiki/*.md`)**:
-  - Route product/technical business rules to [`wiki/business-rules.md`](../../../wiki/business-rules.md).
-  - Route module, DI, UI, performance, or decision updates to [`wiki/architecture-and-modules.md`](../../../wiki/architecture-and-modules.md), [`wiki/design-systems-and-navigation.md`](../../../wiki/design-systems-and-navigation.md), [`wiki/performance-and-memory.md`](../../../wiki/performance-and-memory.md), or [`wiki/adr-index.md`](../../../wiki/adr-index.md).
-- **Procedural Runbooks (`.agents/skills/*/SKILL.md`)**:
-  - Update build/lint commands, verification checklists, or coding procedures in the matching skill.
-  - Strictly obey the **Living Code & Anti-Staleness Policy**: link to compiler-verified source files instead of embedding multi-line code blocks.
-- **Root Invariants ([`AGENTS.md`](../../../AGENTS.md))**:
-  - Only modify `AGENTS.md` for non-negotiable repository-wide invariants, keeping total length strictly under **75 lines**.
-- **Code Defects or Multi-File Refactors (`specs/NN_*.md`)**:
-  - Do **not** mix large code refactors silently into documentation hygiene commits.
-  - Either draft a focused active specification in `specs/NN_<issue>.md` (following [`specs/README.md`](../../../specs/README.md)) or implement small scoped fixes separately with full platform verification from [`verification-and-linting`](../verification-and-linting/SKILL.md).
-
----
+Before editing any rule, run a **Single Owner per Rule** check across `wiki/`, `.agents/skills/`, `README.md`, and `AGENTS.md` so guidance is consolidated rather than repeated:
+- **Living System / Business Truth (`wiki/*.md`)**: Route business rules to `business-rules.md`, module/DI/build topology to `architecture-and-modules.md`, UI/component inventories to `design-systems-and-navigation.md`, performance to `performance-and-memory.md`, or decisions to `adr-index.md`.
+- **Procedural Runbooks (`.agents/skills/*/SKILL.md`)**: Update only reusable commands, rules, or prohibitions. Enforce skill anti-bloat limits: stay under **100 lines / 6 KB**, use short bullets, cite at most **1 canonical exemplar link per pattern** (plus direct edit/tool targets), keep component/screen inventories in `wiki/`, and never embed boilerplate blocks.
+- **Root Invariants (`AGENTS.md`)**: Only for non-negotiable repo-wide invariants, keeping total length strictly under **75 lines**.
+- **Code Defects or Refactors (`specs/NN_*.md`)**: Never mix large code changes into doc-hygiene commits; draft an active spec per [`specs/README.md`](../../../specs/README.md) or ship small scoped fixes with full verification.
 
 ## 3. Close Queue Items
 
-1. Never leave resolved or intentionally rejected entries dangling as `[OPEN]`.
-2. Close each triaged item cleanly:
-   - **`[RESOLVED]`**: Move verified fixes from `## Open Issues` to `## Resolved Issues` in [`wiki/issue-log.md`](../../../wiki/issue-log.md), noting the date and what changed (updated skill, wiki section, or created spec ID).
-   - **`[DISMISSED]`**: Move intentional trade-offs or rejected proposals to `## Dismissed Issues` in [`wiki/issue-log.md`](../../../wiki/issue-log.md) with an explicit rationale so future sessions do not re-flag them.
-3. Never modify immutable specifications under `specs/archive/`.
+- Never leave triaged items dangling as `[OPEN]`.
+- **`[RESOLVED]`**: Move verified fixes to `## Resolved Issues` in [`wiki/issue-log.md`](../../../wiki/issue-log.md) with the date and what changed.
+- **`[DISMISSED]`**: Move intentional trade-offs or rejected proposals to `## Dismissed Issues` with explicit rationale so future sessions do not re-flag them.
+- Never modify immutable specs under `specs/archive/`.
