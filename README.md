@@ -1,4 +1,4 @@
-> This project is a proof of concept under heavy development with the support of models focused on efficiency like Google's Gemini Flash family. The initial goal is to evaluate the models and the support in tooling (Android Studio, Antigravity, Gemini CLI, and so on). The file structure and guiding through markdown files (AGENTS.md and so on) is also under heavy development looking for an ideal that balances output quality and cost. The ultimate goal is to learn more about agentic development for Kotlin Multiplatform projects.
+> **Highly Agentic Engineering Project:** This repository is a proof of concept exploring end-to-end **agentic software development** for Kotlin Multiplatform (Android, iOS, and macOS). Research, specification authoring, isolated worktree execution, cross-platform build/visual verification, and knowledge evolution are orchestrated through portable, vendor-neutral agent rules ([`AGENTS.md`](AGENTS.md)), modular skills ([`.agents/skills/`](.agents/skills)), a living wiki ([`wiki/README.md`](wiki/README.md)), and structured specs ([`specs/README.md`](specs/README.md)). See [Agentic Development Lifecycle](#-agentic-development-lifecycle) below.
 
 # Unsplash Image Feed App (Kotlin Multiplatform)
 
@@ -249,14 +249,40 @@ To render inline Google Maps in Android's Photo Details screen:
 
 ---
 
-## 🛠️ Development Workflow
+## 🤖 Agentic Development Lifecycle
 
-This project adheres to a strict spec-driven engineering workflow:
-* **Living Wiki & Business Rules**: Consult [`wiki/README.md`](wiki/README.md) for current architecture, product/technical business rules, design systems, performance engineering, ADRs, and [`wiki/issue-log.md`](wiki/issue-log.md).
-* **Specs & Immutable Archive**: Active specifications live in `specs/`. Upon completion, update `wiki/`, mark the spec `Implemented (Final)`, move it to [`specs/archive/`](specs/archive) (never edit archived specs), and index it in [`specs/steps.md`](specs/steps.md).
+This project is built as a **highly agentic codebase**: AI coding agents collaborate across the full engineering loop under explicit human approval gates, isolated git worktrees, automated cross-platform build and visual checks, and a portable, vendor-neutral knowledge system (no tool or vendor lock-in).
+
+```mermaid
+flowchart LR
+    R["1. Research (Optional)\n(Author / Reconcile External Drafts)"] -. "Decompose" .-> A["2. Spec Author (Entry Point)\n(Size & Collision-Safe ID)"]
+    A --> E["3. Spec Execute\n(Worktree + Drift Check + Build/Visual Gates)"]
+    E --> C["4. Spec Complete\n(Archive + Wiki Sync + Cleanup)"]
+    C --> W["Living Wiki & Immutable Archives"]
+    C -. "Systemic Friction" .-> I["Issue Log Capture"]
+    I -. "Manual Triage" .-> Res["Issue Log Resolution"]
+    Res -. "Evolve Rules / Wiki / New Specs" .-> W
+```
+
+### How the Lifecycle Works
+1. **Research & External Reconciliation — Optional ([`research-lifecycle`](.agents/skills/research-lifecycle/SKILL.md))**: Used when exploring major architectural choices or cross-cutting designs; smaller features, refactors, and bugfixes can skip research and start directly at **Spec Author**. Researches start in `specs/researches/` as `Draft` (with zero production code edits), and externally authored drafts are audited and reconciled against the living codebase (`gradle/libs.versions.toml`, `iosApp/project.yml`, `AGENTS.md`, `wiki/`) before approval (`Accepted`) and decomposition (`Decomposed`) into parallelizable waves of child specs.
+2. **Spec Authoring & Collision-Safe IDs — Default Entry Point ([`spec-author`](.agents/skills/spec-author/SKILL.md))**: Any implementation can begin directly here (or from a decomposed research). Features, refactors, and bugfixes are sized as **Standard** or **Lite Bugfix** specs under `specs/NN_<slug>.md` using collision-safe numbering across `specs/`, `specs/archive/`, `main:specs/steps.md`, and local branches, plus a pre-merge ID check for parallel worktrees. Execution never starts without explicit human approval.
+3. **Scoped Worktree Execution & Review Gates ([`spec-execute`](.agents/skills/spec-execute/SKILL.md))**: Agents pick the next `Approved` spec whose dependencies are archived, isolate work in a dedicated git worktree (`spec_<NN>_<slug>`), run a pre-flight drift check against `main` and any parent research, capture ephemeral *Before/After* UI snapshots ([`ui-visual-review`](.agents/skills/ui-visual-review/SKILL.md)), pass platform builds and linters ([`verification-and-linting`](.agents/skills/verification-and-linting/SKILL.md)), and pause at a human approval gate.
+4. **Completion, Immutable Archival & Knowledge Sync ([`spec-complete`](.agents/skills/spec-complete/SKILL.md))**: Approved specs record exact verification outputs, update affected [`wiki/`](wiki/README.md) pages (keeping skills lean and free of bloat), re-verify ID uniqueness against `main`, move to immutable [`specs/archive/`](specs/archive), register in [`specs/steps.md`](specs/steps.md), auto-archive completed parent researches into [`specs/researches/archive/`](specs/researches/archive), and clean up the worktree.
+5. **Two-Stage Knowledge Evolution Loop**: Systemic friction, doc drift, or tooling gaps discovered during sessions are logged in [`wiki/issue-log.md`](wiki/issue-log.md) via [`session-issue-capture`](.agents/skills/session-issue-capture/SKILL.md) and triaged manually on demand via [`issue-log-resolution`](.agents/skills/issue-log-resolution/SKILL.md).
+
+### Key Agentic Files & Directories
+* **Root Invariants**: [`AGENTS.md`](AGENTS.md) (lean repo-wide rules & skill index) and [`GEMINI.md`](GEMINI.md) (entrypoint pointer).
+* **Living System Wiki**: [`wiki/README.md`](wiki/README.md) — single source of current truth ([`architecture-and-modules.md`](wiki/architecture-and-modules.md), [`business-rules.md`](wiki/business-rules.md), [`design-systems-and-navigation.md`](wiki/design-systems-and-navigation.md), [`performance-and-memory.md`](wiki/performance-and-memory.md), [`adr-index.md`](wiki/adr-index.md), and [`issue-log.md`](wiki/issue-log.md)).
+* **Specs & Research Registry**: [`specs/README.md`](specs/README.md) (canonical status enums, sizing, and folder rules), [`specs/steps.md`](specs/steps.md) (compact index of all archived specs and researches), [`specs/archive/`](specs/archive), and [`specs/researches/archive/`](specs/researches/archive).
+* **Modular Agent Skills ([`.agents/skills/`](.agents/skills))**:
+  * *Lifecycle*: [`research-lifecycle`](.agents/skills/research-lifecycle/SKILL.md), [`spec-author`](.agents/skills/spec-author/SKILL.md), [`spec-execute`](.agents/skills/spec-execute/SKILL.md), [`spec-complete`](.agents/skills/spec-complete/SKILL.md).
+  * *Knowledge Evolution*: [`session-issue-capture`](.agents/skills/session-issue-capture/SKILL.md), [`issue-log-resolution`](.agents/skills/issue-log-resolution/SKILL.md).
+  * *Verification & Domain Runbooks*: [`verification-and-linting`](.agents/skills/verification-and-linting/SKILL.md), [`ui-visual-review`](.agents/skills/ui-visual-review/SKILL.md), [`kmp-architecture`](.agents/skills/kmp-architecture/SKILL.md), [`kmp-testing`](.agents/skills/kmp-testing/SKILL.md), [`android-m3-design`](.agents/skills/android-m3-design/SKILL.md), [`ios-glass-design`](.agents/skills/ios-glass-design/SKILL.md), [`localization`](.agents/skills/localization/SKILL.md).
+
+### Engineering Quality Policies
 * **Zero Warning Policy**: Code changes must produce zero compiler warnings and clean lint reports.
-* **Platform Build Policy**: Any change affecting `shared/` or platform logic must be verified on both Android and iOS targets. Apple-specific changes (`iosApp/**`, Apple Kotlin source sets, Kotlin/Native framework config) must also build the `macosApp` scheme, which compiles the same SwiftUI sources as `iosApp`.
-* **Architecture Rules**: Review `AGENTS.md` and the workspace skills in `.agents/skills/` for guidelines on MVI ViewModel lifecycles, cross-language interop, and UI styling.
+* **Platform Build Policy**: Any change affecting `shared/`, `:core:*`, `:feature:*`, or platform logic must verify both Android and iOS targets; Apple-specific changes (`iosApp/**`, Apple Kotlin source sets, framework config) must also build `macosApp`.
 
 ---
 
