@@ -1,5 +1,8 @@
 # Architectural Blueprint for Heterogeneous Kotlin Multiplatform Applications
 
+* **Status:** Completed
+* **Child Specs:** [`Spec 42`](../../archive/42_mvi_foundation_and_transition_guidelines.md), [`Spec 43`](../../archive/43_mvi_pilot_photo_details_migration.md), [`Spec 44`](../../archive/44_mvi_core_screens_migration.md), [`Spec 45`](../../archive/45_mvi_architecture_cleanup_and_finalization.md)
+
 ## Comparative Architectural Analysis: MVVM versus MVI in Heterogeneous KMP
 
 Kotlin Multiplatform (KMP) shared cores driving platform-divergent user interfaces—specifically Jetpack Compose on Android and a unified SwiftUI implementation shared across iOS and macOS—introduce distinct constraints for state orchestration, event routing, and memory retention. Selecting between Model-View-ViewModel (MVVM) and Model-View-Intent (MVI) dictates how predictably state moves across the Kotlin/Native boundary into Darwin runtimes while maintaining native responsiveness.

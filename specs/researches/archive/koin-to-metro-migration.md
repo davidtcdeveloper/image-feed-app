@@ -1,5 +1,8 @@
 # **Architectural Evaluation and Migration Strategy: Transitioning Kotlin Multiplatform Projects from Koin to Metro**
 
+* **Status:** Completed
+* **Child Specs:** [`Spec 19`](../../archive/19_koin_to_metro_migration_plan.md)
+
 The landscape of dependency injection (DI) in Kotlin Multiplatform (KMP) development has reached a significant architectural inflection point. Historically, teams have relied heavily on runtime service locators such as Koin due to their straightforward setup, quick initial implementation, and lack of compilation overhead.1 However, as multiplatform codebases scale in module count, team size, and complexity, runtime resolution introduces substantial stability risks.1 The absence of compile-time verification means that graph misconfigurations, circular dependencies, or missing bindings remain latent until they trigger runtime crashes during application execution or user navigation.1  
 Metro addresses these stability and scaling challenges.3 It is a compile-time dependency injection framework designed specifically for Kotlin and implemented entirely as a native Kotlin compiler plugin.5 By operating directly on the Frontend Intermediate Representation (FIR) and Intermediate Representation (IR) phases of the Kotlin K2 compiler, Metro bypasses the traditional source-generation cycles associated with Kotlin Symbol Processing (KSP) or Kotlin Annotation Processing Tool (KAPT).7 It validates the entire dependency graph at compile-time and lowers directly into highly optimized platform bytecode.1 This document provides a rigorous architectural evaluation of Metro and delivers a comprehensive, production-ready migration strategy to transition an active Kotlin Multiplatform project from Koin to Metro.
 

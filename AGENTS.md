@@ -5,6 +5,10 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
 
 ## Knowledge Base & Skills
 * [Project Wiki](wiki/README.md) — Architecture, business rules, design systems, ADRs, and [issue-log.md](wiki/issue-log.md).
+* [Research Lifecycle](.agents/skills/research-lifecycle/SKILL.md) — Author, reconcile external drafts, approve, decompose, and archive researches.
+* [Spec Authoring](.agents/skills/spec-author/SKILL.md) — Size, collision-safe number, draft, and approve specs.
+* [Spec Execution](.agents/skills/spec-execute/SKILL.md) — Worktree pickup, drift check, scoped build, and visual/test gates.
+* [Spec Completion](.agents/skills/spec-complete/SKILL.md) — Finalize criteria, wiki sync, archival, and worktree cleanup.
 * [Session Issue Capture](.agents/skills/session-issue-capture/SKILL.md) — Log systemic conflicts, doc drift, and tooling friction into `wiki/issue-log.md`.
 * [Issue Log Resolution](.agents/skills/issue-log-resolution/SKILL.md) — Manual on-demand triage of `wiki/issue-log.md`.
 * [KMP Architecture & Lifecycle](.agents/skills/kmp-architecture/SKILL.md) — Shared boundaries, MVI, Metro DI, and coroutine scopes.
@@ -28,7 +32,7 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
 
 3. **Quality & Hygiene Standards**:
    * **Zero Warnings & Dead Code**: Resolve compiler warnings and remove obsolete properties, parameters, and imports in the same change.
-   * **Living Code & Skill Anti-Bloat Policy**: Never embed multi-line code templates, spec changelogs, component inventories, or prose duplicated in `wiki/` inside skills. Keep each `SKILL.md` under **100 lines / 6 KB** with concise imperative rules, at most 1 canonical exemplar link per pattern (plus direct edit/tool targets), and micro-snippets (< 4 lines) limited to suppressions, CLI commands, or formulas.
+   * **Living Code & Skill Anti-Bloat Policy**: Keep skills lean, scannable, and free of bloat—use concise imperative rules, prohibitions, and CLI commands only. Never embed multi-line code templates, spec changelogs, component/file inventories, or prose duplicated in `wiki/`. Cite at most 1 canonical exemplar link per pattern (plus direct edit/tool targets) and keep snippets to short (< 4-line) suppressions, commands, or formulas.
    * **Host Permissions & Cleanliness**: Builds/tests/linters require unsandboxed host execution; stage only requested files and clean scratch files in `.agents/` before committing.
 
 4. **Security & Unsplash API Compliance**:
@@ -52,4 +56,4 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
 Spec: specs/[archive/]<actual-spec-file>.md
 Model: <model name>
 ```
-* **Specs & Wiki**: Active specs live in `specs/`. On completion: check `- [x]`, update [`wiki/`](wiki/README.md) (and `.agents/skills/` **only** for new reusable rules or commands), log systemic issues in [`wiki/issue-log.md`](wiki/issue-log.md), mark `Implemented (Final)`, move to `specs/archive/` (read-only), and append to [`specs/steps.md`](specs/steps.md).
+* **Specs & Researches**: Follow [`specs/README.md`](specs/README.md) via `research-lifecycle`, `spec-author`, `spec-execute`, and `spec-complete` (archiving finalized records into `specs/archive/` / `specs/researches/archive/` and indexing in [`specs/steps.md`](specs/steps.md)).
