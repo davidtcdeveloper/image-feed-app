@@ -23,3 +23,7 @@ Follow [`specs/README.md`](../../../specs/README.md) for canonical status enums,
 1. Default new specs to `**Status:** Draft`. Only set `**Status:** Approved` when the user explicitly requests approval.
 2. When approving an existing `Draft` spec, verify `Depends On`, `Target Files`, and `Wiki Impact` are still accurate before setting `**Status:** Approved`.
 3. **Stop before coding**: never start implementing a newly authored spec in the same turn unless the user explicitly instructed both authoring and implementation.
+
+## 4. Pre-Merge ID & Reference Check
+1. Before merging a spec-only branch (or batch) into `main`, inspect `git ls-tree --name-only main specs/ specs/archive/` and `main:specs/steps.md`.
+2. If another branch claimed `NN` on `main` in the meantime, renumber the spec filename, `# Specification NN:` heading, any intra-wave `Depends On` or parent research `Child Specs` links, and the commit message before merging.

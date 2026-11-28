@@ -19,7 +19,7 @@ Execute every step in order before declaring a specification complete.
 3. Run [`session-issue-capture`](../session-issue-capture/SKILL.md) if systemic friction, doc drift, or unresolved verification gaps remain.
 
 ## 3. Archive Spec & Auto-Close Parent Research
-1. Re-check `main`'s `specs/steps.md` and `specs/archive/` to confirm no other branch claimed `NN`; if a collision occurred, renumber the spec file, heading, and index row before archiving.
+1. Before archiving and immediately before merging into `main`, inspect `git ls-tree --name-only main specs/ specs/archive/` and `main:specs/steps.md` to confirm no other branch claimed `NN`. If a collision occurred, renumber the spec file, heading, commit trailer, and `specs/steps.md` row (preserving index order) before archiving/merging.
 2. Set `**Status:** Implemented (Final)`, shift `../` links if needed, move the file to `specs/archive/NN_<slug>.md`, and append a 1-line row to [`specs/steps.md`](../../../specs/steps.md).
 3. If linked to an active `specs/researches/` document and **all** of its `Child Specs` now reside in `specs/archive/`, follow [`research-lifecycle`](../research-lifecycle/SKILL.md) to mark it `Completed`, archive it to `specs/researches/archive/`, and register it in `specs/steps.md`.
 
