@@ -10,6 +10,7 @@ struct PhotoGridCard<MenuContent: View>: View {
     let columnCount: Int
     var heroNamespace: Namespace.ID?
     var isHeroSource: Bool = true
+    var isUserHeroSource: Bool = true
     var showAttribution: Bool = true
     var fadeDuration: TimeInterval = 0.25
     let onSelect: () -> Void
@@ -27,6 +28,7 @@ struct PhotoGridCard<MenuContent: View>: View {
         columnCount: Int,
         heroNamespace: Namespace.ID? = nil,
         isHeroSource: Bool = true,
+        isUserHeroSource: Bool = true,
         showAttribution: Bool = true,
         fadeDuration: TimeInterval = 0.25,
         onSelect: @escaping () -> Void,
@@ -38,6 +40,7 @@ struct PhotoGridCard<MenuContent: View>: View {
         self.columnCount = columnCount
         self.heroNamespace = heroNamespace
         self.isHeroSource = isHeroSource
+        self.isUserHeroSource = isUserHeroSource
         self.showAttribution = showAttribution
         self.fadeDuration = fadeDuration
         self.onSelect = onSelect
@@ -109,7 +112,7 @@ struct PhotoGridCard<MenuContent: View>: View {
             .clipShape(Circle())
 
         #if os(iOS)
-        if #available(iOS 18.0, *), let resolvedNamespace {
+        if #available(iOS 18.0, *), isUserHeroSource, let resolvedNamespace {
             baseAvatar.matchedTransitionSource(
                 id: AppNavigationDefaults.userSourceID(photo.user.username),
                 in: resolvedNamespace)
@@ -167,8 +170,7 @@ struct PhotoGridCard<MenuContent: View>: View {
     }
 
     private func contentRatio(photoWidth: Int, photoHeight: Int) -> CGFloat {
-        guard photoWidth > 0, photoHeight > 0 else { return 1.0 }
-        return CGFloat(photoWidth) / CGFloat(photoHeight)
+        AdaptiveLayoutHelper.clampedPhotoAspectRatio(width: photoWidth, height: photoHeight)
     }
 }
 
@@ -178,6 +180,7 @@ extension PhotoGridCard where MenuContent == EmptyView {
         columnCount: Int,
         heroNamespace: Namespace.ID? = nil,
         isHeroSource: Bool = true,
+        isUserHeroSource: Bool = true,
         showAttribution: Bool = true,
         fadeDuration: TimeInterval = 0.25,
         onSelect: @escaping () -> Void,
@@ -189,6 +192,7 @@ extension PhotoGridCard where MenuContent == EmptyView {
             columnCount: columnCount,
             heroNamespace: heroNamespace,
             isHeroSource: isHeroSource,
+            isUserHeroSource: isUserHeroSource,
             showAttribution: showAttribution,
             fadeDuration: fadeDuration,
             onSelect: onSelect,

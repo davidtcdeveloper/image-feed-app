@@ -74,6 +74,9 @@ extension View {
 
 enum AdaptiveLayoutHelper {
     private static let quantizeStepPt: CGFloat = 8
+    private static let minPhotoAspectRatio: CGFloat = 0.4
+    private static let maxPhotoAspectRatio: CGFloat = 2.5
+    static let masonrySpacingWeight: CGFloat = 0.04
 
     static func quantizeWidth(_ rawWidth: CGFloat) -> CGFloat {
         guard rawWidth > 0 else { return 0 }
@@ -100,7 +103,7 @@ enum AdaptiveLayoutHelper {
         if containerWidth > 0 {
             return photoColumnCount(for: containerWidth)
         }
-        return sizeClass == .regular ? 4 : 2
+        return sizeClass == .regular ? 3 : 2
     }
 
     static func getCollectionColumnCount(containerWidth: CGFloat, sizeClass: UserInterfaceSizeClass?) -> Int {
@@ -176,6 +179,144 @@ enum AdaptiveLayoutHelper {
         }
     }
 
+    struct MasonryChunk<T>: Identifiable {
+        let id: Int
+        let items: [IndexedItem<T>]
+    }
+
+    /// Returns a clamped width-to-height aspect ratio for deterministic card framing.
+    static func clampedPhotoAspectRatio(width: Int, height: Int) -> CGFloat {
+        guard width > 0, height > 0 else { return 1.0 }
+        let raw = CGFloat(width) / CGFloat(height)
+        return min(max(raw, minPhotoAspectRatio), maxPhotoAspectRatio)
+    }
+
+    /// Returns normalized card height (`height / width`) plus vertical spacing weight for shortest-column balancing.
+    static func normalizedPhotoHeight(for photo: Photo) -> CGFloat {
+        let aspectRatio = clampedPhotoAspectRatio(width: Int(photo.width), height: Int(photo.height))
+        return (1.0 / aspectRatio) + masonrySpacingWeight
+    }
+
+    /// Returns whether reaching `currentIndex` should trigger next-page loading for the given grid width.
+    static func shouldTriggerPagination(currentIndex: Int, totalCount: Int, columnCount: Int) -> Bool {
+        guard totalCount > 0, currentIndex >= 0 else { return false }
+        let threshold = max(4, max(1, columnCount) * 2)
+        return currentIndex >= totalCount - threshold
+    }
+
+    static func chunkItems<T>(from items: [T], batchSize: Int, idOf: (T) -> String) -> [MasonryChunk<T>] {
+        guard !items.isEmpty else { return [] }
+        let resolvedBatchSize = max(1, batchSize)
+        var chunks: [MasonryChunk<T>] = []
+        chunks.reserveCapacity((items.count + resolvedBatchSize - 1) / resolvedBatchSize)
+
+        var startIndex = 0
+        var chunkIndex = 0
+        while startIndex < items.count {
+            let endIndex = min(startIndex + resolvedBatchSize, items.count)
+            var chunkItems: [IndexedItem<T>] = []
+            chunkItems.reserveCapacity(endIndex - startIndex)
+            for idx in startIndex..<endIndex {
+                let element = items[idx]
+                chunkItems.append(IndexedItem(index: idx, item: element, id: idOf(element)))
+            }
+            chunks.append(MasonryChunk(id: chunkIndex, items: chunkItems))
+            startIndex = endIndex
+            chunkIndex += 1
+        }
+        return chunks
+    }
+
+    /// Splits photos into prefix-stable masonry chunks, closing each chunk once it reaches
+    /// `minBatchSize` and its shortest-column heights converge within `maxHeightSpread`
+    /// (or at `maxBatchSize` to bound per-chunk memory).
+    static func chunkPhotosForMasonry(
+        from photos: [Photo],
+        totalColumns: Int,
+        minBatchSize: Int = 24,
+        maxBatchSize: Int = 36,
+        maxHeightSpread: CGFloat = 0.35) -> [MasonryChunk<Photo>]
+    {
+        guard !photos.isEmpty else { return [] }
+        let columnCount = max(1, totalColumns)
+        let resolvedMin = max(1, minBatchSize)
+        let resolvedMax = max(resolvedMin, maxBatchSize)
+        let resolvedSpread = max(0, maxHeightSpread)
+
+        var chunks: [MasonryChunk<Photo>] = []
+        var currentItems: [IndexedItem<Photo>] = []
+        currentItems.reserveCapacity(resolvedMax)
+        var columnHeights = Array(repeating: CGFloat(0), count: columnCount)
+        var chunkIndex = 0
+
+        for (offset, photo) in photos.enumerated() {
+            var targetColumn = 0
+            var minHeight = columnHeights[0]
+            for col in 1..<columnCount where columnHeights[col] < minHeight {
+                minHeight = columnHeights[col]
+                targetColumn = col
+            }
+
+            currentItems.append(IndexedItem(index: offset, item: photo, id: photo.id))
+            columnHeights[targetColumn] += normalizedPhotoHeight(for: photo)
+
+            if currentItems.count >= resolvedMin {
+                let spread = (columnHeights.max() ?? 0) - (columnHeights.min() ?? 0)
+                if spread <= resolvedSpread || currentItems.count >= resolvedMax {
+                    chunks.append(MasonryChunk(id: chunkIndex, items: currentItems))
+                    currentItems = []
+                    currentItems.reserveCapacity(resolvedMax)
+                    columnHeights = Array(repeating: CGFloat(0), count: columnCount)
+                    chunkIndex += 1
+                }
+            }
+        }
+
+        if !currentItems.isEmpty {
+            chunks.append(MasonryChunk(id: chunkIndex, items: currentItems))
+        }
+        return chunks
+    }
+
+    /// Computes deterministic shortest-column card frames and total height for a masonry block.
+    static func computeMasonryFrames(
+        itemHeights: [CGFloat],
+        width: CGFloat,
+        columns: Int,
+        spacing: CGFloat) -> (frames: [CGRect], totalHeight: CGFloat)
+    {
+        guard width.isFinite, width > 0, !itemHeights.isEmpty else {
+            return ([], 0)
+        }
+        let columnCount = max(1, columns)
+        let totalSpacing = spacing * CGFloat(max(0, columnCount - 1))
+        let columnWidth = max(1, (width - totalSpacing) / CGFloat(columnCount))
+
+        var columnHeights = Array(repeating: CGFloat(0), count: columnCount)
+        var frames: [CGRect] = []
+        frames.reserveCapacity(itemHeights.count)
+
+        for rawHeight in itemHeights {
+            var targetColumn = 0
+            var minHeight = columnHeights[0]
+            for colIndex in 1..<columnCount where columnHeights[colIndex] < minHeight {
+                minHeight = columnHeights[colIndex]
+                targetColumn = colIndex
+            }
+
+            let itemHeight = max(1, rawHeight)
+            let originX = CGFloat(targetColumn) * (columnWidth + spacing)
+            let originY = columnHeights[targetColumn]
+
+            frames.append(CGRect(x: originX, y: originY, width: columnWidth, height: itemHeight))
+            columnHeights[targetColumn] = originY + itemHeight + spacing
+        }
+
+        let maxColumnHeight = columnHeights.max() ?? 0
+        let totalHeight = max(0, maxColumnHeight - spacing)
+        return (frames, totalHeight)
+    }
+
     static func partitionIntoColumns<T>(from items: [T], totalColumns: Int, idOf: (T) -> String) -> [[IndexedItem<T>]] {
         guard totalColumns > 0 else { return [] }
         var buckets = Array(repeating: [IndexedItem<T>](), count: totalColumns)
@@ -185,19 +326,27 @@ enum AdaptiveLayoutHelper {
         return buckets
     }
 
+    /// Distributes photos across columns using deterministic greedy shortest-column placement.
     static func partitionPhotosIntoColumns(from photos: [Photo], totalColumns: Int) -> [[IndexedItem<Photo>]] {
-        partitionIntoColumns(from: photos, totalColumns: totalColumns, idOf: \.id)
+        guard totalColumns > 0 else { return [] }
+        var buckets = Array(repeating: [IndexedItem<Photo>](), count: totalColumns)
+        var columnHeights = Array(repeating: CGFloat(0), count: totalColumns)
+
+        for (offset, photo) in photos.enumerated() {
+            var targetColumn = 0
+            var minHeight = columnHeights[0]
+            for col in 1..<totalColumns where columnHeights[col] < minHeight {
+                minHeight = columnHeights[col]
+                targetColumn = col
+            }
+            buckets[targetColumn].append(IndexedItem(index: offset, item: photo, id: photo.id))
+            columnHeights[targetColumn] += normalizedPhotoHeight(for: photo)
+        }
+        return buckets
     }
 
     static func partitionCollectionsIntoColumns(from collections: [PhotoCollection], totalColumns: Int) -> [[IndexedItem<PhotoCollection>]] {
         partitionIntoColumns(from: collections, totalColumns: totalColumns, idOf: \.id)
-    }
-
-    static func indexedPhotosForColumn(index: Int, totalColumns: Int, from photos: [Photo]) -> [IndexedItem<Photo>] {
-        guard totalColumns > 0, index < totalColumns else { return [] }
-        return photos.enumerated()
-            .filter { $0.offset % totalColumns == index }
-            .map { IndexedItem(index: $0.offset, item: $0.element, id: $0.element.id) }
     }
 }
 

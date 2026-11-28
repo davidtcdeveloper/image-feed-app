@@ -76,6 +76,7 @@ struct SearchView: View {
                                                     PhotoCardSkeleton(height: index % 2 == 0 ? 180 : 240)
                                                 }
                                             }
+                                            .frame(maxWidth: .infinity, alignment: .top)
                                         }
                                     }
                                     .padding(.horizontal, 8)
@@ -136,46 +137,62 @@ struct SearchView: View {
                     } else {
                         // Search Results depending on Active Tab
                         ScrollView {
-                            LazyVStack(spacing: 12) {
+                            VStack(spacing: 12) {
                                 switch viewModel.activeTab {
                                 case .photos:
                                     if viewModel.photos.isEmpty {
                                         NoSearchResultsView()
                                     } else {
-                                        HStack(alignment: .top, spacing: 8) {
-                                            ForEach(0..<columnCount, id: \.self) { colIndex in
-                                                LazyVStack(spacing: 8) {
-                                                    ForEach(viewModel.columnItems(for: colIndex, totalColumns: columnCount)) { indexed in
-                                                        let photo = indexed.item
-                                                        let flatIndex = indexed.index
-                                                        PhotoGridCard(
-                                                            photo: photo,
-                                                            columnCount: columnCount,
-                                                            fadeDuration: 0,
-                                                            onSelect: { onPhotoSelect(photo.id) },
-                                                            onUserSelect: onUserSelect)
-                                                            .staggeredReveal(index: flatIndex)
-                                                    }
+                                        PhotoMasonryGrid(
+                                            photos: viewModel.photos,
+                                            onLoadMore: {
+                                                if !viewModel.hasReachedEnd, !viewModel.isLoadingMore, !searchText.isEmpty {
+                                                    viewModel.loadNextPage()
                                                 }
-                                            }
-                                        }
-                                        .padding(.horizontal, 8)
-                                        .padding(.top, 4)
+                                            },
+                                            cardContent: { indexed, gridColumnCount, isUserHeroSource in
+                                                let photo = indexed.item
+                                                let flatIndex = indexed.index
+                                                PhotoGridCard(
+                                                    photo: photo,
+                                                    columnCount: gridColumnCount,
+                                                    isUserHeroSource: isUserHeroSource,
+                                                    fadeDuration: 0,
+                                                    onSelect: { onPhotoSelect(photo.id) },
+                                                    onUserSelect: onUserSelect)
+                                                    .staggeredReveal(index: flatIndex)
+                                            })
+                                            .padding(.horizontal, 8)
+                                            .padding(.top, 4)
                                     }
 
                                 case .collections:
                                     if viewModel.collections.isEmpty {
                                         NoSearchResultsView()
                                     } else {
-                                        ForEach(Array(viewModel.collections.enumerated()), id: \.element.id) { index, collection in
-                                            Button(action: {
-                                                onCollectionSelect(collection.id)
-                                            }) {
-                                                CollectionCardView(collection: collection)
-                                                    .staggeredReveal(index: index)
-                                                    .feedScrollTransition()
+                                        LazyVStack(spacing: 12) {
+                                            ForEach(Array(viewModel.collections.enumerated()), id: \.element.id) { index, collection in
+                                                Button(action: {
+                                                    onCollectionSelect(collection.id)
+                                                }) {
+                                                    CollectionCardView(collection: collection)
+                                                        .staggeredReveal(index: index)
+                                                        .feedScrollTransition()
+                                                }
+                                                .buttonStyle(SpringCardButtonStyle())
+                                                .onAppear {
+                                                    if !viewModel.hasReachedEnd,
+                                                       !viewModel.isLoadingMore,
+                                                       !searchText.isEmpty,
+                                                       AdaptiveLayoutHelper.shouldTriggerPagination(
+                                                           currentIndex: index,
+                                                           totalCount: viewModel.collections.count,
+                                                           columnCount: 1)
+                                                    {
+                                                        viewModel.loadNextPage()
+                                                    }
+                                                }
                                             }
-                                            .buttonStyle(SpringCardButtonStyle())
                                         }
                                         .padding(.horizontal, 16)
                                         .padding(.top, 4)
@@ -185,16 +202,30 @@ struct SearchView: View {
                                     if viewModel.users.isEmpty {
                                         NoSearchResultsView()
                                     } else {
-                                        ForEach(Array(viewModel.users.enumerated()), id: \.element.id) { index, user in
-                                            Button(action: {
-                                                NavigationPreviewSeeder.seedUser(user)
-                                                onUserSelect(user.username)
-                                            }) {
-                                                UserCardView(user: user)
-                                                    .staggeredReveal(index: index)
-                                                    .feedScrollTransition()
+                                        LazyVStack(spacing: 12) {
+                                            ForEach(Array(viewModel.users.enumerated()), id: \.element.id) { index, user in
+                                                Button(action: {
+                                                    NavigationPreviewSeeder.seedUser(user)
+                                                    onUserSelect(user.username)
+                                                }) {
+                                                    UserCardView(user: user)
+                                                        .staggeredReveal(index: index)
+                                                        .feedScrollTransition()
+                                                }
+                                                .buttonStyle(SpringCardButtonStyle())
+                                                .onAppear {
+                                                    if !viewModel.hasReachedEnd,
+                                                       !viewModel.isLoadingMore,
+                                                       !searchText.isEmpty,
+                                                       AdaptiveLayoutHelper.shouldTriggerPagination(
+                                                           currentIndex: index,
+                                                           totalCount: viewModel.users.count,
+                                                           columnCount: 1)
+                                                    {
+                                                        viewModel.loadNextPage()
+                                                    }
+                                                }
                                             }
-                                            .buttonStyle(SpringCardButtonStyle())
                                         }
                                         .padding(.horizontal, 16)
                                         .padding(.top, 4)
@@ -208,12 +239,6 @@ struct SearchView: View {
                                     ProgressView()
                                         .tint(.primary)
                                         .padding(.vertical, 16)
-                                } else if !viewModel.hasReachedEnd, !searchText.isEmpty {
-                                    Color.clear
-                                        .frame(height: 1)
-                                        .onAppear {
-                                            viewModel.loadNextPage()
-                                        }
                                 }
                             }
                             .padding(.bottom, 32)
@@ -296,9 +321,7 @@ struct SearchView: View {
             activeTab: viewModel.activeTab,
             namespace: searchTabNamespace,
             onSelect: { selectedTab in
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    viewModel.setTab(tab: selectedTab)
-                }
+                viewModel.setTab(tab: selectedTab)
             })
     }
 }
@@ -330,6 +353,7 @@ struct SearchTabBar: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 5)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activeTab)
             .macOSHorizontalScroll()
         }
         .frame(height: 44)

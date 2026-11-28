@@ -68,14 +68,12 @@ struct UserProfileView: View {
                                 case .portfolio:
                                     GridPhotosList(
                                         photos: viewModel.portfolioPhotos,
-                                        columnItems: { col, total in viewModel.portfolioColumnItems(for: col, totalColumns: total) },
                                         isLoading: viewModel.isLoadingContent,
                                         onLoadMore: { viewModel.loadNextPage() },
                                         onSelect: onPhotoSelect)
                                 case .likes:
                                     GridPhotosList(
                                         photos: viewModel.likedPhotos,
-                                        columnItems: { col, total in viewModel.likedColumnItems(for: col, totalColumns: total) },
                                         isLoading: viewModel.isLoadingContent,
                                         onLoadMore: { viewModel.loadNextPage() },
                                         onSelect: onPhotoSelect)
@@ -298,9 +296,7 @@ struct ProfileTabPicker: View {
                     ForEach([ProfileTab.portfolio, ProfileTab.likes, ProfileTab.collections, ProfileTab.insights], id: \.self) { tab in
                         let isSelected = activeTab == tab
                         Button {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                onSelect(tab)
-                            }
+                            onSelect(tab)
                         } label: {
                             HStack(spacing: 6) {
                                 Text(tabTitle(for: tab))
@@ -346,6 +342,7 @@ struct ProfileTabPicker: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activeTab)
                 .macOSHorizontalScroll()
             }
             .onAppear {
@@ -400,7 +397,6 @@ struct GridPhotosList: View {
     #endif
     @Environment(\.containerWidth) private var containerWidth
     let photos: [Photo]
-    var columnItems: ((Int, Int) -> [AdaptiveLayoutHelper.IndexedItem<Photo>])?
     let isLoading: Bool
     let onLoadMore: () -> Void
     let onSelect: (String) -> Void
@@ -423,6 +419,7 @@ struct GridPhotosList: View {
                                 PhotoCardSkeleton(height: index % 2 == 0 ? 180 : 240)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .top)
                     }
                 }
                 .padding(.horizontal, 8)
@@ -433,31 +430,21 @@ struct GridPhotosList: View {
                     .glassVibrancy(.secondary)
                     .padding(.top, 40)
             } else {
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(0..<columnCount, id: \.self) { colIndex in
-                        LazyVStack(spacing: 8) {
-                            let items = columnItems?(colIndex, columnCount)
-                                ?? AdaptiveLayoutHelper.indexedPhotosForColumn(index: colIndex, totalColumns: columnCount, from: photos)
-                            ForEach(items) { indexed in
-                                let photo = indexed.item
-                                let flatIndex = indexed.index
-                                PhotoGridCard(
-                                    photo: photo,
-                                    columnCount: columnCount,
-                                    showAttribution: false,
-                                    fadeDuration: 0,
-                                    onSelect: { onSelect(photo.id) },
-                                    onAppear: {
-                                        if photo.id == photos.last?.id {
-                                            onLoadMore()
-                                        }
-                                    })
-                                    .staggeredReveal(index: flatIndex)
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, 8)
+                PhotoMasonryGrid(
+                    photos: photos,
+                    onLoadMore: onLoadMore,
+                    cardContent: { indexed, gridColumnCount, _ in
+                        let photo = indexed.item
+                        let flatIndex = indexed.index
+                        PhotoGridCard(
+                            photo: photo,
+                            columnCount: gridColumnCount,
+                            showAttribution: false,
+                            fadeDuration: 0,
+                            onSelect: { onSelect(photo.id) })
+                            .staggeredReveal(index: flatIndex)
+                    })
+                    .padding(.horizontal, 8)
 
                 if isLoading {
                     ProgressView()

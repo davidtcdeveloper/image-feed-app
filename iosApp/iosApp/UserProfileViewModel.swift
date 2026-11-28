@@ -18,8 +18,6 @@ final class UserProfileViewModel {
     private let viewModel: shared.UserProfileViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
-    @ObservationIgnored private var cachedPortfolioBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<Photo>]]] = [:]
-    @ObservationIgnored private var cachedLikedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<Photo>]]] = [:]
 
     #if DEBUG
     init(
@@ -63,11 +61,9 @@ final class UserProfileViewModel {
                 }
                 if self.portfolioPhotos != state.portfolioPhotos {
                     self.portfolioPhotos = state.portfolioPhotos
-                    self.cachedPortfolioBuckets.removeAll()
                 }
                 if self.likedPhotos != state.likedPhotos {
                     self.likedPhotos = state.likedPhotos
-                    self.cachedLikedBuckets.removeAll()
                 }
                 if self.collections != state.collections {
                     self.collections = state.collections
@@ -122,26 +118,6 @@ final class UserProfileViewModel {
 
     func trackDownload(photo: Photo) {
         viewModel?.dispatch(intent: UserProfileIntentTrackDownload(photo: photo))
-    }
-
-    func portfolioColumnItems(for columnIndex: Int, totalColumns: Int) -> [AdaptiveLayoutHelper.IndexedItem<Photo>] {
-        guard totalColumns > 0 else { return [] }
-        if let buckets = cachedPortfolioBuckets[totalColumns], columnIndex < buckets.count {
-            return buckets[columnIndex]
-        }
-        let buckets = AdaptiveLayoutHelper.partitionPhotosIntoColumns(from: portfolioPhotos, totalColumns: totalColumns)
-        cachedPortfolioBuckets[totalColumns] = buckets
-        return columnIndex < buckets.count ? buckets[columnIndex] : []
-    }
-
-    func likedColumnItems(for columnIndex: Int, totalColumns: Int) -> [AdaptiveLayoutHelper.IndexedItem<Photo>] {
-        guard totalColumns > 0 else { return [] }
-        if let buckets = cachedLikedBuckets[totalColumns], columnIndex < buckets.count {
-            return buckets[columnIndex]
-        }
-        let buckets = AdaptiveLayoutHelper.partitionPhotosIntoColumns(from: likedPhotos, totalColumns: totalColumns)
-        cachedLikedBuckets[totalColumns] = buckets
-        return columnIndex < buckets.count ? buckets[columnIndex] : []
     }
 
     deinit {

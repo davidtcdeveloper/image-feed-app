@@ -46,11 +46,12 @@ struct CollectionsFeedView: View {
                         if columnCount > 1 {
                             HStack(alignment: .top, spacing: 16) {
                                 ForEach(0..<columnCount, id: \.self) { _ in
-                                    LazyVStack(spacing: 16) {
+                                    VStack(spacing: 16) {
                                         ForEach(0..<2, id: \.self) { _ in
                                             CollectionMosaicCardSkeleton()
                                         }
                                     }
+                                    .frame(maxWidth: .infinity, alignment: .top)
                                 }
                             }
                             .padding(.horizontal, 12)
@@ -72,11 +73,18 @@ struct CollectionsFeedView: View {
                     })
                 } else {
                     ScrollView {
-                        if columnCount > 1 {
-                            HStack(alignment: .top, spacing: 16) {
-                                ForEach(0..<columnCount, id: \.self) { colIndex in
-                                    LazyVStack(spacing: 16) {
-                                        ForEach(viewModel.columnItems(for: colIndex, totalColumns: columnCount)) { indexed in
+                        if containerWidth <= 0 {
+                            Color.clear
+                                .frame(maxWidth: .infinity, minHeight: 1)
+                        } else if columnCount > 1 {
+                            let chunks = AdaptiveLayoutHelper.chunkItems(
+                                from: viewModel.collections,
+                                batchSize: 12,
+                                idOf: \.id)
+                            LazyVStack(spacing: 16) {
+                                ForEach(chunks) { chunk in
+                                    MasonryLayout(columns: columnCount, spacing: 16) {
+                                        ForEach(chunk.items) { indexed in
                                             Button {
                                                 NavigationPreviewSeeder.seedCollection(indexed.item)
                                                 onCollectionSelect(indexed.item.id)
@@ -94,16 +102,16 @@ struct CollectionsFeedView: View {
                                     }
                                     .frame(maxWidth: .infinity, alignment: .top)
                                 }
+
+                                if viewModel.isLoading {
+                                    ProgressView()
+                                        .tint(.primary)
+                                        .padding(.vertical, 16)
+                                }
                             }
                             .padding(.horizontal, 12)
                             .padding(.top, 10)
                             .padding(.bottom, 80)
-
-                            if viewModel.isLoading {
-                                ProgressView()
-                                    .tint(.primary)
-                                    .padding(.vertical, 16)
-                            }
                         } else {
                             LazyVStack(spacing: 16) {
                                 ForEach(viewModel.columnItems(for: 0, totalColumns: 1)) { indexed in
@@ -187,7 +195,6 @@ struct CollectionMosaicCard: View {
         let widthPt = cardWidth ?? AdaptiveLayoutHelper.calculateCollectionCardWidthPt(
             containerWidth: containerWidth,
             columnCount: columnCount)
-        let widthPx = Int32(widthPt * scale)
         let sideWidthPt = (widthPt - 4) / 3
         let coverWidthPt = max(120, widthPt - sideWidthPt - 4)
         let sideWidthPx = Int32(sideWidthPt * scale)
@@ -324,11 +331,13 @@ struct CollectionMosaicCard: View {
         }
         .frame(width: widthPt, alignment: .leading)
         .matteSurface(cornerRadius: 16)
-        .onAppear {
-            _ = widthPx
-            if index >= viewModel.collections.count - max(4, columnCount * 2) {
+        .onPaginationTrigger(
+            shouldTrigger: AdaptiveLayoutHelper.shouldTriggerPagination(
+                currentIndex: index,
+                totalCount: viewModel.collections.count,
+                columnCount: columnCount),
+            onTrigger: {
                 viewModel.loadNextPage()
-            }
-        }
+            })
     }
 }

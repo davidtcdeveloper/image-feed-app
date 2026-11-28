@@ -21,7 +21,6 @@ final class SearchViewModel {
     private let viewModel: shared.UnifiedSearchViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
-    @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<Photo>]]] = [:]
 
     #if DEBUG
     init(
@@ -71,7 +70,6 @@ final class SearchViewModel {
                 }
                 if self.photos != state.photos {
                     self.photos = state.photos
-                    self.cachedBuckets.removeAll()
                 }
                 if self.collections != state.collections {
                     self.collections = state.collections
@@ -154,16 +152,6 @@ final class SearchViewModel {
 
     func clearHistory() {
         viewModel?.dispatch(intent: UnifiedSearchIntentClearHistory.shared)
-    }
-
-    func columnItems(for columnIndex: Int, totalColumns: Int) -> [AdaptiveLayoutHelper.IndexedItem<Photo>] {
-        guard totalColumns > 0 else { return [] }
-        if let buckets = cachedBuckets[totalColumns], columnIndex < buckets.count {
-            return buckets[columnIndex]
-        }
-        let buckets = AdaptiveLayoutHelper.partitionPhotosIntoColumns(from: photos, totalColumns: totalColumns)
-        cachedBuckets[totalColumns] = buckets
-        return columnIndex < buckets.count ? buckets[columnIndex] : []
     }
 
     deinit {
