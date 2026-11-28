@@ -30,6 +30,8 @@ Run `xcodegen generate --spec iosApp/project.yml` after any `project.yml` or sou
 | **Mode A: Fast Hosting *(Default)*** | [`UIVisualSnapshotTests.swift`](../../../iosApp/iosAppTests/UIVisualSnapshotTests.swift) (`UIHostingController` / `NSHostingView`) | ~2–5s | Typography, spacing, grids, cards/badges, color tokens, Light/Dark, Dynamic Type, empty/error states (~85% of specs). |
 | **Mode B: Window-Server** | [`UIWindowServerSnapshotUITests.swift`](../../../iosApp/iosAppUITests/UIWindowServerSnapshotUITests.swift) + Xcode `RenderPreview` | ~15–25s | Live `.ultraThinMaterial` blurs, OS 26 `.scrollEdgeEffectStyle(.soft)` & `.floatGlass()`, floating bars, detented sheets, macOS `NavigationSplitView` chrome (~15% of specs). |
 
+- Multi-column Apple grid changes must also capture iPad `.regular` (`3–5` column, `834×1194` portrait & `1194×834` landscape) Mode A snapshots and Mode B scrolled/topic-switch checks.
+
 - **Mode A (unsandboxed)**:
   ```bash
   xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:iosAppTests/UIVisualSnapshotTests CODE_SIGNING_ALLOWED=NO

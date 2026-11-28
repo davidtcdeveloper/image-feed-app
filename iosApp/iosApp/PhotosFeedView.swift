@@ -34,9 +34,6 @@ struct FeedScrollTrackingModifier: ViewModifier {
 #endif
 
 struct PhotosFeedTabView: View {
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) var sizeClass
-    #endif
     @State private var containerWidth: CGFloat = 0
     @State private var viewModel: FeedViewModel?
 
@@ -70,14 +67,6 @@ struct PhotosFeedTabView: View {
         self.externalDetailPresented = isDetailPresented
         self.coordinator = coordinator
         self._viewModel = State(initialValue: initialViewModel)
-    }
-
-    private var columnCount: Int {
-        #if os(iOS)
-        AdaptiveLayoutHelper.getColumnCount(containerWidth: containerWidth, sizeClass: sizeClass)
-        #else
-        AdaptiveLayoutHelper.getColumnCount(containerWidth: containerWidth)
-        #endif
     }
 
     private var isLegacyHeroOverlayActive: Bool {
@@ -118,7 +107,7 @@ struct PhotosFeedTabView: View {
                         }
                     } else {
                         ScrollView {
-                            LazyVStack(spacing: 8) {
+                            VStack(spacing: 8) {
                                 #if os(iOS)
                                 if #unavailable(iOS 18.0) {
                                     GeometryReader { proxy in
@@ -132,43 +121,38 @@ struct PhotosFeedTabView: View {
                                 }
                                 #endif
 
-                                HStack(alignment: .top, spacing: 8) {
-                                    ForEach(0..<columnCount, id: \.self) { colIndex in
-                                        LazyVStack(spacing: 8) {
-                                            ForEach(viewModel.columnItems(for: colIndex, totalColumns: columnCount)) { indexed in
-                                                let photo = indexed.item
-                                                PhotoGridCard(
-                                                    photo: photo,
-                                                    columnCount: columnCount,
-                                                    heroNamespace: heroNamespace,
-                                                    isHeroSource: selectedPhotoForHero?.id != photo.id,
-                                                    onSelect: {
-                                                        #if os(iOS)
-                                                        if #available(iOS 18.0, *) {
-                                                            AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                                                        } else {
-                                                            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-                                                                selectedPhotoForHero = photo
-                                                            }
-                                                        }
-                                                        #else
-                                                        AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                                                        #endif
-                                                    },
-                                                    onUserSelect: { username in
-                                                        AppNavigationDefaults.push(.user(username: username), onto: activePath)
-                                                    },
-                                                    onAppear: {
-                                                        if photo.id == viewModel.photos.last?.id {
-                                                            viewModel.loadNextPage()
-                                                        }
-                                                    })
-                                            }
-                                        }
-                                    }
-                                }
-                                .padding(.horizontal, 8)
-                                .padding(.top, 4)
+                                PhotoMasonryGrid(
+                                    photos: viewModel.photos,
+                                    onLoadMore: {
+                                        viewModel.loadNextPage()
+                                    },
+                                    cardContent: { indexed, columnCount, isUserHeroSource in
+                                        let photo = indexed.item
+                                        PhotoGridCard(
+                                            photo: photo,
+                                            columnCount: columnCount,
+                                            heroNamespace: heroNamespace,
+                                            isHeroSource: selectedPhotoForHero?.id != photo.id,
+                                            isUserHeroSource: isUserHeroSource,
+                                            onSelect: {
+                                                #if os(iOS)
+                                                if #available(iOS 18.0, *) {
+                                                    AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
+                                                } else {
+                                                    withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
+                                                        selectedPhotoForHero = photo
+                                                    }
+                                                }
+                                                #else
+                                                AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
+                                                #endif
+                                            },
+                                            onUserSelect: { username in
+                                                AppNavigationDefaults.push(.user(username: username), onto: activePath)
+                                            })
+                                    })
+                                    .padding(.horizontal, 8)
+                                    .padding(.top, 4)
 
                                 // Bottom Loading Indicator
                                 if viewModel.isLoading {
@@ -179,6 +163,7 @@ struct PhotosFeedTabView: View {
                             }
                             .padding(.bottom, 80)
                         }
+                        .accessibilityIdentifier("photos_feed_scroll_view")
                         .satinScrollEdge()
                         #if os(iOS)
                         .modifier(FeedScrollTrackingModifier { offset in
@@ -298,9 +283,7 @@ struct PhotosFeedTabView: View {
             namespace: categoryNamespace,
             isScrollEnabled: !isLegacyHeroOverlayActive && !isShaking)
         { slug in
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                viewModel.selectTopic(slug: slug)
-            }
+            viewModel.selectTopic(slug: slug)
         }
         .opacity(isLegacyHeroOverlayActive ? 0 : 1)
         .animation(.easeInOut(duration: 0.2), value: isLegacyHeroOverlayActive)
@@ -405,6 +388,7 @@ struct FeedCategoryBar: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 5)
+                    .animation(.spring(response: 0.35, dampingFraction: 0.8), value: selectedTopicSlug)
                     .macOSHorizontalScroll(isEnabled: isScrollEnabled, coordinator: scrollCoordinator)
                 }
                 .mask {

@@ -2,9 +2,6 @@ import shared
 import SwiftUI
 
 struct FavoritesTabView: View {
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
     @State private var containerWidth: CGFloat = 0
     @State private var viewModel: FavoritesViewModel?
 
@@ -36,14 +33,6 @@ struct FavoritesTabView: View {
         self.externalDetailPresented = isDetailPresented
         self.coordinator = coordinator
         self._viewModel = State(initialValue: initialViewModel)
-    }
-
-    private var columnCount: Int {
-        #if os(iOS)
-        AdaptiveLayoutHelper.getColumnCount(containerWidth: containerWidth, sizeClass: sizeClass)
-        #else
-        AdaptiveLayoutHelper.getColumnCount(containerWidth: containerWidth)
-        #endif
     }
 
     private var isLegacyHeroOverlayActive: Bool {
@@ -85,7 +74,7 @@ struct FavoritesTabView: View {
                         .padding(24)
                     } else {
                         ScrollView {
-                            LazyVStack(spacing: 8) {
+                            VStack(spacing: 8) {
                                 #if os(iOS)
                                 if #unavailable(iOS 18.0) {
                                     GeometryReader { proxy in
@@ -99,42 +88,37 @@ struct FavoritesTabView: View {
                                 }
                                 #endif
 
-                                HStack(alignment: .top, spacing: 8) {
-                                    ForEach(0..<columnCount, id: \.self) { colIndex in
-                                        LazyVStack(spacing: 8) {
-                                            ForEach(viewModel.columnItems(for: colIndex, totalColumns: columnCount)) { indexed in
-                                                let photo = indexed.item
-                                                PhotoGridCard(
-                                                    photo: photo,
-                                                    columnCount: columnCount,
-                                                    heroNamespace: heroNamespace,
-                                                    isHeroSource: selectedPhotoForHero?.id != photo.id,
-                                                    onSelect: {
-                                                        #if os(iOS)
-                                                        if #available(iOS 18.0, *) {
-                                                            AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                                                        } else {
-                                                            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-                                                                selectedPhotoForHero = photo
-                                                            }
-                                                        }
-                                                        #else
-                                                        AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                                                        #endif
-                                                    },
-                                                    onUserSelect: { username in
-                                                        AppNavigationDefaults.push(.user(username: username), onto: activePath)
-                                                    },
-                                                    contextMenu: {
-                                                        Button(role: .destructive) {
-                                                            viewModel.removeFavorite(photoId: photo.id)
-                                                        } label: {
-                                                            Label("Remove Bookmark", systemImage: "bookmark.slash")
-                                                        }
-                                                    })
+                                PhotoMasonryGrid(photos: viewModel.photos) { indexed, columnCount, isUserHeroSource in
+                                    let photo = indexed.item
+                                    PhotoGridCard(
+                                        photo: photo,
+                                        columnCount: columnCount,
+                                        heroNamespace: heroNamespace,
+                                        isHeroSource: selectedPhotoForHero?.id != photo.id,
+                                        isUserHeroSource: isUserHeroSource,
+                                        onSelect: {
+                                            #if os(iOS)
+                                            if #available(iOS 18.0, *) {
+                                                AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
+                                            } else {
+                                                withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
+                                                    selectedPhotoForHero = photo
+                                                }
                                             }
-                                        }
-                                    }
+                                            #else
+                                            AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
+                                            #endif
+                                        },
+                                        onUserSelect: { username in
+                                            AppNavigationDefaults.push(.user(username: username), onto: activePath)
+                                        },
+                                        contextMenu: {
+                                            Button(role: .destructive) {
+                                                viewModel.removeFavorite(photoId: photo.id)
+                                            } label: {
+                                                Label("Remove Bookmark", systemImage: "bookmark.slash")
+                                            }
+                                        })
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.top, 8)

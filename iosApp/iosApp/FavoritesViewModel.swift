@@ -12,7 +12,6 @@ final class FavoritesViewModel {
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
-    @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<Photo>]]] = [:]
 
     #if DEBUG
     init(
@@ -36,7 +35,6 @@ final class FavoritesViewModel {
                 guard let self, let state else { return }
                 if self.photos != state.photos {
                     self.photos = state.photos
-                    self.cachedBuckets.removeAll()
                 }
                 if self.isLoading != state.isLoading {
                     self.isLoading = state.isLoading
@@ -83,16 +81,6 @@ final class FavoritesViewModel {
 
     func removeFavorite(photoId: String) {
         viewModel?.dispatch(intent: FavoritesIntentRemoveFavorite(photoId: photoId))
-    }
-
-    func columnItems(for columnIndex: Int, totalColumns: Int) -> [AdaptiveLayoutHelper.IndexedItem<Photo>] {
-        guard totalColumns > 0 else { return [] }
-        if let buckets = cachedBuckets[totalColumns], columnIndex < buckets.count {
-            return buckets[columnIndex]
-        }
-        let buckets = AdaptiveLayoutHelper.partitionPhotosIntoColumns(from: photos, totalColumns: totalColumns)
-        cachedBuckets[totalColumns] = buckets
-        return columnIndex < buckets.count ? buckets[columnIndex] : []
     }
 
     deinit {

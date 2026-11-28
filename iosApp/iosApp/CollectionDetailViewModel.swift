@@ -15,7 +15,6 @@ final class CollectionDetailViewModel {
     private let viewModel: shared.CollectionDetailViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
-    @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<Photo>]]] = [:]
 
     #if DEBUG
     init(
@@ -48,7 +47,6 @@ final class CollectionDetailViewModel {
                 }
                 if self.photos != state.photos {
                     self.photos = state.photos
-                    self.cachedBuckets.removeAll()
                 }
                 if self.related != state.related {
                     self.related = state.related
@@ -96,16 +94,6 @@ final class CollectionDetailViewModel {
 
     func trackDownload(photo: Photo) {
         viewModel?.dispatch(intent: CollectionDetailIntentTrackDownload(photo: photo))
-    }
-
-    func columnItems(for columnIndex: Int, totalColumns: Int) -> [AdaptiveLayoutHelper.IndexedItem<Photo>] {
-        guard totalColumns > 0 else { return [] }
-        if let buckets = cachedBuckets[totalColumns], columnIndex < buckets.count {
-            return buckets[columnIndex]
-        }
-        let buckets = AdaptiveLayoutHelper.partitionPhotosIntoColumns(from: photos, totalColumns: totalColumns)
-        cachedBuckets[totalColumns] = buckets
-        return columnIndex < buckets.count ? buckets[columnIndex] : []
     }
 
     deinit {

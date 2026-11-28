@@ -42,6 +42,7 @@
 		77DD7523FD750E3FBF2AA564 /* SearchTopicCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E77BBA98D836B90ED7BBBD /* SearchTopicCard.swift */; };
 		7A93297FD50DEECBC004A4FE /* SurfaceTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 355FA29EB7BFBC3F64328FA0 /* SurfaceTokens.swift */; };
 		7CD188AD408A9B7B628A9229 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7BE4AACAB34743ADF91B179 /* SearchView.swift */; };
+		7D38BE25907A7F69CBD04A0C /* PhotoMasonryGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CCB6761AA16F9F03C7655E /* PhotoMasonryGrid.swift */; };
 		7D4946263FC90FB2B923795E /* AppNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02EE46E28A0C388B003C6A5 /* AppNavigation.swift */; };
 		7EAEB584FAE0282D32581552 /* AppErrorLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5836D61F2BB542DFF4DE297 /* AppErrorLocalization.swift */; };
 		7F1E257E25AF8707D7A5C639 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */; };
@@ -67,6 +68,7 @@
 		D30BBF1DA3439F2B44AED0E0 /* UIWindowServerSnapshotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5D095E525492E5CA4F66DD4 /* UIWindowServerSnapshotUITests.swift */; };
 		D6144E75806493D442FB3F80 /* MacOSContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD16CAACFB678079A24E49D4 /* MacOSContentView.swift */; };
 		D89A7B1B1229152F7F9F6224 /* PlatformToolbarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */; };
+		D8D2299BB3DF0F9CA3A81453 /* PhotoMasonryGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CCB6761AA16F9F03C7655E /* PhotoMasonryGrid.swift */; };
 		DE245D9F88A15119AC57206F /* MacOSContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD16CAACFB678079A24E49D4 /* MacOSContentView.swift */; };
 		E4B3B46351FE706B48A95B0C /* PhotoInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975F199E6542C0F8DCD0A6DC /* PhotoInspectorView.swift */; };
 		E59816914BF0472B21813D75 /* PlatformToolbarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */; };
@@ -107,6 +109,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		00CCB6761AA16F9F03C7655E /* PhotoMasonryGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoMasonryGrid.swift; sourceTree = "<group>"; };
 		057FDEBC3C3CD5B431773BAA /* PlatformNavigationShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformNavigationShell.swift; sourceTree = "<group>"; };
 		06D64FD58F855E3EB9CE9011 /* AnimationPrimitives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationPrimitives.swift; sourceTree = "<group>"; };
 		16DE983CFAE20E2FE08B8ED9 /* UIVisualSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIVisualSnapshotTests.swift; sourceTree = "<group>"; };
@@ -225,6 +228,7 @@
 				F02EE46E28A0C388B003C6A5 /* AppNavigation.swift */,
 				D770038D1F7151BB6C8BCBF3 /* MacOSHorizontalScrollBridge.swift */,
 				172E75FFB95BD5E03765FF29 /* PhotoGridCard.swift */,
+				00CCB6761AA16F9F03C7655E /* PhotoMasonryGrid.swift */,
 				057FDEBC3C3CD5B431773BAA /* PlatformNavigationShell.swift */,
 				53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */,
 				355FA29EB7BFBC3F64328FA0 /* SurfaceTokens.swift */,
@@ -480,6 +484,7 @@
 				3F35CDE47A27BAE616C98E9B /* PhotoDetailsViewModel.swift in Sources */,
 				7F96BBD695F15B8425BBB426 /* PhotoGridCard.swift in Sources */,
 				E4B3B46351FE706B48A95B0C /* PhotoInspectorView.swift in Sources */,
+				7D38BE25907A7F69CBD04A0C /* PhotoMasonryGrid.swift in Sources */,
 				54DE6EC0A2209B1FB090C9AE /* PhotosFeedView.swift in Sources */,
 				3F3B45BEE7B5B1A827F621FC /* PlatformNavigationShell.swift in Sources */,
 				E59816914BF0472B21813D75 /* PlatformToolbarButton.swift in Sources */,
@@ -538,6 +543,7 @@
 				104E088C972964D876F30E3C /* PhotoDetailsViewModel.swift in Sources */,
 				535FF8318A8B3AEC1965D612 /* PhotoGridCard.swift in Sources */,
 				E8C440FEBD8E451DC9A36F89 /* PhotoInspectorView.swift in Sources */,
+				D8D2299BB3DF0F9CA3A81453 /* PhotoMasonryGrid.swift in Sources */,
 				87DA6623DF10E6FB408DF02C /* PhotosFeedView.swift in Sources */,
 				0CA6244BB49070F1481BF003 /* PlatformNavigationShell.swift in Sources */,
 				D89A7B1B1229152F7F9F6224 /* PlatformToolbarButton.swift in Sources */,

@@ -23,6 +23,8 @@ Centralize all Apple surface tokens and modifiers in [`SurfaceTokens.swift`](../
 
 Never read `UIScreen.main.bounds.width` or `NSScreen.main?.frame.width` for grid columns or CDN image widths. Measure actual container geometry with `.measureContainerWidth($containerWidth)` and compute `pixelWidth = Int(containerPointWidth * AdaptiveLayoutHelper.displayScale())` (`UIScreen.main.scale` / `NSScreen.backingScaleFactor`) via [`AdaptiveLayoutHelper.swift`](../../../iosApp/iosApp/AdaptiveLayoutHelper.swift).
 
+Never place sibling or nested `LazyVStack` columns inside `HStack` for multi-column masonry grids; use [`PhotoMasonryGrid.swift`](../../../iosApp/iosApp/DesignSystem/PhotoMasonryGrid.swift) (`MasonryLayout` inside a single outer chunk `LazyVStack`), defer mounting columns until `containerWidth > 0`, scope selection-pill spring animations to the bar `HStack` (never unscoped `withAnimation` around grid updates), and gate pagination via `.onPaginationTrigger` (`index >= count - max(4, columnCount * 2)`).
+
 ## 3. Navigation Chrome & Satin Bars
 
 - Never configure opaque `UITabBarAppearance` / `UINavigationBarAppearance`.

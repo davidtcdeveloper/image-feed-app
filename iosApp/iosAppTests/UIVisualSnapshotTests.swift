@@ -58,6 +58,30 @@ final class UIVisualSnapshotTests: XCTestCase {
         IOSSnapshotCase(name: "photos_feed_compact_light", screen: .photosFeed, size: CGSize(width: 393, height: 852), style: .light, sizeClass: .compact),
         IOSSnapshotCase(name: "photos_feed_compact_dark", screen: .photosFeed, size: CGSize(width: 393, height: 852), style: .dark, sizeClass: .compact),
         IOSSnapshotCase(
+            name: "photos_feed_ipad_portrait_light",
+            screen: .photosFeed,
+            size: CGSize(width: 834, height: 1194),
+            style: .light,
+            sizeClass: .regular),
+        IOSSnapshotCase(
+            name: "photos_feed_ipad_portrait_dark",
+            screen: .photosFeed,
+            size: CGSize(width: 834, height: 1194),
+            style: .dark,
+            sizeClass: .regular),
+        IOSSnapshotCase(
+            name: "photos_feed_ipad_landscape_light",
+            screen: .photosFeed,
+            size: CGSize(width: 1194, height: 834),
+            style: .light,
+            sizeClass: .regular),
+        IOSSnapshotCase(
+            name: "photos_feed_ipad_landscape_dark",
+            screen: .photosFeed,
+            size: CGSize(width: 1194, height: 834),
+            style: .dark,
+            sizeClass: .regular),
+        IOSSnapshotCase(
             name: "collections_feed_compact_light",
             screen: .collectionsFeed,
             size: CGSize(width: 393, height: 852),
@@ -117,6 +141,12 @@ final class UIVisualSnapshotTests: XCTestCase {
             size: CGSize(width: 393, height: 852),
             style: .dark,
             sizeClass: .compact),
+        IOSSnapshotCase(
+            name: "user_profile_portfolio_ipad_portrait_light",
+            screen: .userProfilePortfolio,
+            size: CGSize(width: 834, height: 1194),
+            style: .light,
+            sizeClass: .regular),
         IOSSnapshotCase(
             name: "floating_tab_capsule_light",
             screen: .floatingTabCapsule,

@@ -148,6 +148,7 @@ struct CollectionDetailView: View {
 
                         // Collection Photos Grid
                         if !viewModel.photos.isEmpty {
+                            let curatorUsernames: Set<String> = viewModel.collection.map { [$0.user.username] } ?? []
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("Photos")
                                     .font(.headline)
@@ -155,28 +156,24 @@ struct CollectionDetailView: View {
                                     .padding(.horizontal, 16)
                                     .padding(.top, 24)
 
-                                HStack(alignment: .top, spacing: 8) {
-                                    ForEach(0..<columnCount, id: \.self) { colIndex in
-                                        LazyVStack(spacing: 8) {
-                                            ForEach(viewModel.columnItems(for: colIndex, totalColumns: columnCount)) { indexed in
-                                                let photo = indexed.item
-                                                let flatIndex = indexed.index
-                                                PhotoGridCard(
-                                                    photo: photo,
-                                                    columnCount: columnCount,
-                                                    onSelect: { onPhotoSelect(photo.id) },
-                                                    onUserSelect: onUserSelect,
-                                                    onAppear: {
-                                                        if photo.id == viewModel.photos.last?.id {
-                                                            viewModel.loadNextPhotosPage()
-                                                        }
-                                                    })
-                                                    .staggeredReveal(index: flatIndex)
-                                            }
-                                        }
-                                    }
-                                }
-                                .padding(.horizontal, 8)
+                                PhotoMasonryGrid(
+                                    photos: viewModel.photos,
+                                    excludedUserHeroUsernames: curatorUsernames,
+                                    onLoadMore: {
+                                        viewModel.loadNextPhotosPage()
+                                    },
+                                    cardContent: { indexed, gridColumnCount, isUserHeroSource in
+                                        let photo = indexed.item
+                                        let flatIndex = indexed.index
+                                        PhotoGridCard(
+                                            photo: photo,
+                                            columnCount: gridColumnCount,
+                                            isUserHeroSource: isUserHeroSource,
+                                            onSelect: { onPhotoSelect(photo.id) },
+                                            onUserSelect: onUserSelect)
+                                            .staggeredReveal(index: flatIndex)
+                                    })
+                                    .padding(.horizontal, 8)
                             }
                         }
 
@@ -290,6 +287,7 @@ struct CollectionDetailView: View {
                                 PhotoCardSkeleton(height: index % 2 == 0 ? 180 : 240)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .top)
                     }
                 }
                 .padding(.horizontal, 8)

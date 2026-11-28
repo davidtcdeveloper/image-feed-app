@@ -50,6 +50,12 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 - **Symptom & Evidence**: Rotating [`MainActivity`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) from portrait to landscape while on [`SearchScreen`](../androidApp/src/main/java/com/example/imagefeed/android/SearchScreen.kt#L249-L254) can cause `SearchBarDefaults.InputField`'s `BasicTextField` to receive initial window focus on recreation and trigger `ExpandedDockedSearchBar` automatically.
 - **Suggested Layer**: `specs/`
 
+### [OPEN] ISS-011: iOS 17 / macOS 14 Fallback Paths Lack Simulator Runtime Coverage
+- **Date / Context**: 2026-11-28 (Spec 93 — Apple iPad Masonry Grid Layout, Height Balancing & Pagination Hardening)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: Host Xcode installation only provides iOS 27.x simulators, so `#unavailable(iOS 18.0)` paths—specifically the `.onAppear` pagination fallback in [`PhotoMasonryGrid.swift`](../iosApp/iosApp/DesignSystem/PhotoMasonryGrid.swift#L98-L112) (which can trigger Page 2 on Chunk 0 mount for compact screens) and legacy hero overlays in [`PhotosFeedView.swift`](../iosApp/iosApp/PhotosFeedView.swift) / [`FavoritesView.swift`](../iosApp/iosApp/FavoritesView.swift)—are compile-checked only and not runtime-verified.
+- **Suggested Layer**: `.agents/skills/` | `wiki/`
+
 ---
 
 ## Dismissed Issues

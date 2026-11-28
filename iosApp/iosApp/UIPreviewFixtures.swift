@@ -11,6 +11,7 @@ enum UIFixtureScreen: String, CaseIterable {
     case searchResults
     case searchFilters
     case userProfileInsights
+    case userProfilePortfolio
     case navigationShell
     case navigationShellSearch
     case floatingTabCapsule
@@ -97,68 +98,104 @@ enum UIPreviewFixtures {
             position: nil),
         tags: [Tag(title: "alpine"), Tag(title: "architecture"), Tag(title: "minimal")])
 
+    private static func makeFixturePhoto(
+        id: String,
+        createdAt: String,
+        width: Int32,
+        height: Int32,
+        color: String,
+        blurHash: String? = nil,
+        description: String,
+        altDescription: String,
+        user: User) -> Photo
+    {
+        Photo(
+            id: id,
+            createdAt: createdAt,
+            width: width,
+            height: height,
+            color: color,
+            blurHash: blurHash,
+            description: description,
+            altDescription: altDescription,
+            urls: sampleUrls,
+            user: user,
+            links: samplePhoto.links,
+            exif: nil,
+            location: nil,
+            tags: nil)
+    }
+
     static let samplePhotos: [Photo] = [
         samplePhoto,
-        Photo(
-            id: "photo_2",
-            createdAt: "2026-10-11T14:00:00Z",
-            width: 4000,
-            height: 3000,
-            color: "#D4A373",
-            blurHash: "L5H2EC=PM+yV0g-mq.wG9c010J}I",
-            description: "Sunlit limestone courtyard.",
-            altDescription: "Limestone courtyard",
-            urls: sampleUrls,
-            user: userTwo,
-            links: samplePhoto.links,
-            exif: nil,
-            location: nil,
-            tags: nil),
-        Photo(
-            id: "photo_3",
-            createdAt: "2026-10-10T18:00:00Z",
-            width: 3200,
-            height: 4200,
-            color: "#2B5876",
-            blurHash: nil,
-            description: "Atlantic mist over basalt cliffs.",
-            altDescription: "Basalt cliffs",
-            urls: sampleUrls,
-            user: userOne,
-            links: samplePhoto.links,
-            exif: nil,
-            location: nil,
-            tags: nil),
-        Photo(
-            id: "photo_4",
-            createdAt: "2026-10-09T11:00:00Z",
-            width: 3600,
-            height: 2800,
-            color: "#52796F",
-            blurHash: nil,
-            description: "Mossy cedar canopy in winter light.",
-            altDescription: "Cedar canopy",
-            urls: sampleUrls,
-            user: userTwo,
-            links: samplePhoto.links,
-            exif: nil,
-            location: nil,
-            tags: nil),
-        Photo(
-            id: "photo_5",
-            createdAt: "2026-10-08T09:00:00Z",
-            width: 3000,
-            height: 3600,
-            color: "#6D597A",
-            blurHash: nil,
-            description: "Dusk reflection on slate fjord.",
-            altDescription: "Slate fjord",
-            urls: sampleUrls,
-            user: userOne,
-            links: samplePhoto.links,
-            exif: nil,
-            location: nil,
-            tags: nil),
+        makeFixturePhoto(
+            id: "photo_2", createdAt: "2026-10-11T14:00:00Z", width: 4000, height: 3000,
+            color: "#D4A373", blurHash: "L5H2EC=PM+yV0g-mq.wG9c010J}I",
+            description: "Sunlit limestone courtyard.", altDescription: "Limestone courtyard", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_3", createdAt: "2026-10-10T18:00:00Z", width: 3200, height: 4200,
+            color: "#2B5876", description: "Atlantic mist over basalt cliffs.",
+            altDescription: "Basalt cliffs", user: userOne),
+        makeFixturePhoto(
+            id: "photo_4", createdAt: "2026-10-09T11:00:00Z", width: 3600, height: 2800,
+            color: "#52796F", description: "Mossy cedar canopy in winter light.",
+            altDescription: "Cedar canopy", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_5", createdAt: "2026-10-08T09:00:00Z", width: 3000, height: 3600,
+            color: "#6D597A", description: "Dusk reflection on slate fjord.",
+            altDescription: "Slate fjord", user: userOne),
+        makeFixturePhoto(
+            id: "photo_6", createdAt: "2026-10-07T16:20:00Z", width: 4200, height: 2400,
+            color: "#C87D55", description: "Terracotta rooftops at golden hour.",
+            altDescription: "Terracotta rooftops", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_7", createdAt: "2026-10-06T12:15:00Z", width: 2400, height: 4200,
+            color: "#264653", description: "Towering pine trunks in alpine mist.",
+            altDescription: "Pine trunks in mist", user: userOne),
+        makeFixturePhoto(
+            id: "photo_8", createdAt: "2026-10-05T19:40:00Z", width: 4000, height: 2500,
+            color: "#2A9D8F", description: "Turquoise glacial cove from above.",
+            altDescription: "Glacial cove", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_9", createdAt: "2026-10-04T07:50:00Z", width: 4000, height: 2250,
+            color: "#E9C46A", description: "Desert ridge lines at first light.",
+            altDescription: "Desert ridge lines", user: userOne),
+        makeFixturePhoto(
+            id: "photo_10", createdAt: "2026-10-03T15:30:00Z", width: 2600, height: 4200,
+            color: "#3D5A80", description: "Spiral limestone staircase in shadow.",
+            altDescription: "Limestone staircase", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_11", createdAt: "2026-10-02T11:10:00Z", width: 3800, height: 2400,
+            color: "#BC6C25", description: "Autumn beech woodland trail.",
+            altDescription: "Autumn woodland trail", user: userOne),
+        makeFixturePhoto(
+            id: "photo_12", createdAt: "2026-10-01T08:45:00Z", width: 3200, height: 3200,
+            color: "#457B9D", description: "Geometric glass facade reflection.",
+            altDescription: "Glass facade reflection", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_13", createdAt: "2026-09-30T17:00:00Z", width: 2500, height: 4100,
+            color: "#354F52", description: "Basalt waterfall in heavy rain.",
+            altDescription: "Basalt waterfall", user: userOne),
+        makeFixturePhoto(
+            id: "photo_14", createdAt: "2026-09-29T13:20:00Z", width: 4000, height: 2600,
+            color: "#B56576", description: "Pastel twilight over coastal pier.",
+            altDescription: "Coastal pier twilight", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_15", createdAt: "2026-09-28T10:05:00Z", width: 3600, height: 2400,
+            color: "#6B705C", description: "Olive grove terrace in morning haze.",
+            altDescription: "Olive grove terrace", user: userOne),
+        makeFixturePhoto(
+            id: "photo_16", createdAt: "2026-09-27T16:40:00Z", width: 2800, height: 4200,
+            color: "#1D3557", description: "Nordic lighthouse in blue hour.",
+            altDescription: "Nordic lighthouse", user: userTwo),
+        makeFixturePhoto(
+            id: "photo_17", createdAt: "2026-09-26T09:30:00Z", width: 4000, height: 2800,
+            color: "#DDA15E", description: "Sandstone canyon warm bounce light.",
+            altDescription: "Sandstone canyon", user: userOne),
+        makeFixturePhoto(
+            id: "photo_18", createdAt: "2026-09-25T14:55:00Z", width: 3000, height: 3000,
+            color: "#4A4E69", description: "Minimal concrete courtyard shadow.",
+            altDescription: "Concrete courtyard", user: userTwo),
     ]
 
     static let sampleTopics: [Topic] = [
@@ -380,6 +417,21 @@ extension UIPreviewFixtures {
                 previewUser: userOne,
                 previewTab: .insights,
                 previewStats: sampleUserStats)
+            return AnyView(
+                NavigationStack {
+                    UserProfileView(
+                        username: userOne.username,
+                        initialViewModel: profileVm,
+                        onPhotoSelect: { _ in },
+                        onCollectionSelect: { _ in })
+                }
+                .environment(\.isUISnapshotMode, true))
+
+        case .userProfilePortfolio:
+            let profileVm = UserProfileViewModel(
+                previewUser: userOne,
+                previewTab: .portfolio,
+                previewPortfolioPhotos: samplePhotos)
             return AnyView(
                 NavigationStack {
                     UserProfileView(

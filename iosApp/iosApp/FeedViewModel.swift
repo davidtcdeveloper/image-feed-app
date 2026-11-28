@@ -18,7 +18,6 @@ final class FeedViewModel {
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var randomPhotoCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var randomPhotoViewModel: shared.RandomPhotoViewModel?
-    @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<Photo>]]] = [:]
 
     #if DEBUG
     init(
@@ -48,7 +47,6 @@ final class FeedViewModel {
                 guard let self, let state else { return }
                 if self.photos != state.photos {
                     self.photos = state.photos
-                    self.cachedBuckets.removeAll()
                 }
                 if self.topics != state.topics {
                     self.topics = state.topics
@@ -93,7 +91,17 @@ final class FeedViewModel {
     }
 
     func selectTopic(slug: String) {
-        viewModel?.dispatch(intent: FeedIntentSelectTopic(slug: slug))
+        if let viewModel {
+            viewModel.dispatch(intent: FeedIntentSelectTopic(slug: slug))
+        } else {
+            #if DEBUG
+            guard selectedTopicSlug != slug else { return }
+            selectedTopicSlug = slug
+            if photos.count > 3 {
+                photos = Array(photos.dropFirst(3)) + Array(photos.prefix(3))
+            }
+            #endif
+        }
     }
 
     func loadNextPage() {
@@ -138,16 +146,6 @@ final class FeedViewModel {
                 }
             }
         }
-    }
-
-    func columnItems(for columnIndex: Int, totalColumns: Int) -> [AdaptiveLayoutHelper.IndexedItem<Photo>] {
-        guard totalColumns > 0 else { return [] }
-        if let buckets = cachedBuckets[totalColumns], columnIndex < buckets.count {
-            return buckets[columnIndex]
-        }
-        let buckets = AdaptiveLayoutHelper.partitionPhotosIntoColumns(from: photos, totalColumns: totalColumns)
-        cachedBuckets[totalColumns] = buckets
-        return columnIndex < buckets.count ? buckets[columnIndex] : []
     }
 
     deinit {
