@@ -1,4 +1,4 @@
-# Specification 90: Apple iPad Masonry Grid Layout, Height Balancing & Pagination Hardening
+# Specification 93: Apple iPad Masonry Grid Layout, Height Balancing & Pagination Hardening
 
 **Status:** Approved
 

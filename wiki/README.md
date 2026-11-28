@@ -12,8 +12,8 @@ Welcome to the living documentation for the **Unsplash Image Feed** Kotlin Multi
 | **Procedural Runbooks** | [`.agents/skills/`](../.agents/skills) | Step-by-step build, test, styling, and issue workflows | Evolves via Issue Log Resolution |
 | **Living System Wiki** | `wiki/*.md` | Current architecture, business rules, design systems, & ADRs | Updated on each completed spec & Issue Log Resolution |
 | **Session Issue Queue** | [`wiki/issue-log.md`](issue-log.md) | Systemic conflicts, doc drift, skill gaps, & deferred tech debt | Appended post-session; triaged manually |
-| **Active Work Queue** | [`specs/`](../specs/README.md) | Draft or in-progress specifications + compact [`steps.md`](../specs/steps.md) index | Active until completion |
-| **Immutable Archive** | [`specs/archive/`](../specs/archive) | Finalized historical specifications (`Implemented (Final)`) | **Frozen / Read-only** |
+| **Active Work Queue** | [`specs/`](../specs/README.md) | Draft/approved specs, active [`researches/`](../specs/researches), & [`steps.md`](../specs/steps.md) index | Active until completion |
+| **Immutable Archive** | [`specs/archive/`](../specs/archive) | Finalized historical specs & [`researches/archive/`](../specs/researches/archive) | **Frozen / Read-only** |
 
 ---
 

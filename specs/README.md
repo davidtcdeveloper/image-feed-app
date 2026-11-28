@@ -9,27 +9,32 @@ This directory is the **active specification work queue** for the Unsplash Image
 
 ## Folder Structure
 
-* `specs/NN_<slug>.md` — Active or draft specifications currently in progress.
-* [`specs/steps.md`](steps.md) — Compact changelog & archive index mapping every specification ID (`01`..`75+`) to its archived spec and relevant wiki pages.
-* [`specs/researches/`](researches) — Exploratory architectural evaluations created prior to formal specifications.
-* [`specs/archive/`](archive) — Frozen historical specifications marked `**Status:** Implemented (Final)`.
+* `specs/NN_<slug>.md` — Active specifications (`Draft`, `Approved`, `In Progress`).
+* [`specs/steps.md`](steps.md) — Compact changelog & archive index mapping every spec (`01`..`94+`) and archived research to its wiki area.
+* `specs/researches/<slug>.md` — Active exploratory architectural/design evaluations (`Draft`, `Accepted`, `Decomposed`).
+* [`specs/researches/archive/`](researches/archive) — Frozen historical researches (`Completed`, `Superseded`, `Rejected`).
+* [`specs/archive/`](archive) — Frozen historical specifications (`Implemented (Final)`, `Superseded`, `Rejected`).
 
 ---
 
-## Specification Lifecycle ("Definition of Done")
+## Canonical Status Enums & Sizing
 
-1. **Draft / Active (`specs/NN_<name>.md`)**:
-   * Every new feature, refactoring, or fix starts as an active spec in `specs/`.
-   * Include **Wiki Impact** (and **Skill Impact**, only if adding a new reusable rule, prohibition, or tool command) listing affected [`wiki/`](../wiki/README.md) or [`.agents/skills/`](../.agents/skills) files.
-2. **Implement & Verify**:
-   * Execute implementation and pass all platform builds, tests, and linters defined in [`.agents/skills/verification-and-linting/SKILL.md`](../.agents/skills/verification-and-linting/SKILL.md).
-   * For UI specs, capture ephemeral Before/After snapshots and obtain user approval via the visual review gate in [`.agents/skills/ui-visual-review/SKILL.md`](../.agents/skills/ui-visual-review/SKILL.md).
-   * Populate a `## Verification Record` section in the spec listing **Verified** (exact commands and observed outcomes) and **Unverified / Gaps** (anything not locally verified and why).
-3. **Update Living Wiki, Skills & Capture Session Issues**:
-   * Update affected [`wiki/*.md`](../wiki/README.md) pages with lasting architecture, UI craft, component inventories, or business-rule changes.
-   * Update [`.agents/skills/*/SKILL.md`](../.agents/skills) **only** for new reusable rules, prohibitions, or tool commands—never append per-screen rollouts, file lists, or bugfix changelogs (keep each `SKILL.md` under **100 lines / 6 KB**, max 1 exemplar link per pattern, and `AGENTS.md` under **75 lines**).
-   * Log any newly discovered out-of-scope inconsistencies, doc drift, recurring verification gaps, or tooling friction in [`wiki/issue-log.md`](../wiki/issue-log.md) per [`.agents/skills/session-issue-capture/SKILL.md`](../.agents/skills/session-issue-capture/SKILL.md).
-4. **Finalize & Archive**:
-   * Confirm all acceptance criteria checkboxes (`- [x]`) and verify `## Verification Record` is complete.
-   * Set spec status to `**Status:** Implemented (Final)`.
-   * Move the spec to `specs/archive/NN_<name>.md` and append a 1-line row to the Spec Archive Index in [`specs/steps.md`](steps.md).
+* **Research Statuses**: `Draft` → `Accepted` → `Decomposed` *(Child Specs linked)* → `Completed` *(archived)* | `Superseded` / `Rejected` *(archived)*.
+* **Spec Statuses**: `Draft` → `Approved` → `In Progress` → `Implemented (Final)` *(archived)* | `Superseded` / `Rejected` *(archived)*.
+* **Collision-Safe ID Allocation**: Pick `NN = max(specs/, specs/archive/, main:specs/steps.md, active local branches' specs/) + 1`; re-verify against `main` immediately before merge.
+* **Spec Sizing**:
+  * **Standard Spec**: Problem/Context, Options Evaluated (when comparing approaches), Architecture/Workstreams, `Parent Research` (if any), `Depends On`, `Disjoint Ownership` (for parallel waves), `Target Files`, `Wiki Impact`, `Skill Impact` (default `None`), `- [ ]` Acceptance Criteria, Verification Plan.
+  * **Lite Bugfix Spec**: Symptom & Root Cause, Scoped Fix, `Target Files`, Regression Test / Visual Check, `Wiki/Skill Impact`, `- [ ]` Acceptance Criteria.
+
+---
+
+## Lifecycle Workflows
+
+1. **Research ([`research-lifecycle`](../.agents/skills/research-lifecycle/SKILL.md))**: Author or reconcile external research drafts in `specs/researches/` as `Draft` against living code and `wiki/` with zero code edits, approve to `Accepted`, decompose into wave-ordered child specs (`Decomposed`), and archive to `specs/researches/archive/` when all child specs complete.
+2. **Author & Approve ([`spec-author`](../.agents/skills/spec-author/SKILL.md))**: Draft with a collision-safe `NN` ID and stop for explicit user approval before coding.
+3. **Execute ([`spec-execute`](../.agents/skills/spec-execute/SKILL.md))**: Pick the lowest-`NN` `Approved` spec whose `Depends On` are archived, isolate worktree `spec_<NN>_<slug>`, run a pre-flight drift check against `main`, capture *Before* UI baselines, implement strictly in scope, pass [`verification-and-linting`](../.agents/skills/verification-and-linting/SKILL.md) and [`ui-visual-review`](../.agents/skills/ui-visual-review/SKILL.md), and stop for approval.
+4. **Complete & Archive ([`spec-complete`](../.agents/skills/spec-complete/SKILL.md))**:
+   * Confirm `- [x]` checkboxes and `## Verification Record` (`Verified` + `Unverified / Gaps`).
+   * Update affected [`wiki/*.md`](../wiki/README.md) pages; edit [`.agents/skills/*/SKILL.md`](../.agents/skills) **only** for net-new reusable rules or commands—avoid bloat by keeping skills lean with short imperative bullets and no per-screen rollouts, inventories, or boilerplate blocks (keep `AGENTS.md` under 75 lines).
+   * Log systemic issues in [`wiki/issue-log.md`](../wiki/issue-log.md) via [`session-issue-capture`](../.agents/skills/session-issue-capture/SKILL.md).
+   * Re-check `NN` collision, set `Implemented (Final)`, move to `specs/archive/NN_<slug>.md`, append a 1-line row to [`specs/steps.md`](steps.md), and archive any `Parent Research` whose child specs are all finalized.

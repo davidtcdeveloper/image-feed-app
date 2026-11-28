@@ -1,0 +1,29 @@
+---
+name: spec-complete
+description: >-
+  Finalize an implemented spec: verify criteria, sync wiki cleanly, capture
+  issues, archive spec and completed parent research, commit, and clean up.
+---
+
+# Specification Completion & Archival
+
+Execute every step in order before declaring a specification complete.
+
+## 1. Verify Acceptance & Verification Record
+1. Confirm every acceptance criterion checkbox is marked `- [x]`.
+2. Populate `## Verification Record` with **Verified** (exact commands and observed results) and **Unverified / Gaps** (anything not locally run and why).
+
+## 2. Sync Living Wiki & Guard Skills Against Bloat
+1. Update affected [`wiki/*.md`](../../../wiki/README.md) pages (and [`wiki/adr-index.md`](../../../wiki/adr-index.md) for architectural decisions) with lasting truth.
+2. Update `.agents/skills/*/SKILL.md` **only** for net-new reusable rules, prohibitions, or CLI commands—never append per-screen rollouts, file inventories, or bugfix changelogs. Keep [`AGENTS.md`](../../../AGENTS.md) under 75 lines and skills lean and free of boilerplate.
+3. Run [`session-issue-capture`](../session-issue-capture/SKILL.md) if systemic friction, doc drift, or unresolved verification gaps remain.
+
+## 3. Archive Spec & Auto-Close Parent Research
+1. Re-check `main`'s `specs/steps.md` and `specs/archive/` to confirm no other branch claimed `NN`; if a collision occurred, renumber the spec file, heading, and index row before archiving.
+2. Set `**Status:** Implemented (Final)`, shift `../` links if needed, move the file to `specs/archive/NN_<slug>.md`, and append a 1-line row to [`specs/steps.md`](../../../specs/steps.md).
+3. If linked to an active `specs/researches/` document and **all** of its `Child Specs` now reside in `specs/archive/`, follow [`research-lifecycle`](../research-lifecycle/SKILL.md) to mark it `Completed`, archive it to `specs/researches/archive/`, and register it in `specs/steps.md`.
+
+## 4. Hygiene, Commit & Worktree Cleanup
+1. Remove any temporary scratch files created during the session and verify all edited relative markdown links resolve.
+2. Commit using the [`AGENTS.md`](../../../AGENTS.md) trailer (`Spec: specs/archive/NN_<slug>.md` and `Model: <human-readable model name>`).
+3. When requested to merge, fast-forward/merge into `main` and remove the feature worktree and branch cleanly.

@@ -154,7 +154,7 @@ The codebase follows the **Shared MVI / Unidirectional Data Flow (UDF) Pattern**
 
 ### 📦 Modularization Architecture
 
-The codebase uses **Vertical Feature Modules with an Umbrella Framework** (**Option B: Vertical Feature Ownership**), completed across Specs 46–49 from the architectural research evaluation ([`specs/researches/modularization_evaluation.md`](specs/researches/modularization_evaluation.md)) and expanded with `:core:database` and `:feature:favorites` in [Spec 76](specs/archive/76_local_favorites_sqlite_storage_and_screen.md):
+The codebase uses **Vertical Feature Modules with an Umbrella Framework** (**Option B: Vertical Feature Ownership**), completed across Specs 46–49 from the architectural research evaluation ([`specs/researches/archive/modularization_evaluation.md`](specs/researches/archive/modularization_evaluation.md)) and expanded with `:core:database` and `:feature:favorites` in [Spec 76](specs/archive/76_local_favorites_sqlite_storage_and_screen.md):
 
 ```mermaid
 graph TD
