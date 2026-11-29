@@ -31,9 +31,10 @@ This directory is the **active specification work queue** for the Unsplash Image
 ## Lifecycle Workflows
 
 1. **Research ([`research-lifecycle`](../.agents/skills/research-lifecycle/SKILL.md))**: Author or reconcile external research drafts in `specs/researches/` as `Draft` against living code and `wiki/` with zero code edits, approve to `Accepted`, decompose into wave-ordered child specs (`Decomposed`), and archive to `specs/researches/archive/` when all child specs complete.
-2. **Author & Approve ([`spec-author`](../.agents/skills/spec-author/SKILL.md))**: Draft with a collision-safe `NN` ID and stop for explicit user approval before coding.
-3. **Execute ([`spec-execute`](../.agents/skills/spec-execute/SKILL.md))**: Pick the lowest-`NN` `Approved` spec whose `Depends On` are archived, isolate worktree `spec_<NN>_<slug>`, run a pre-flight drift check against `main`, capture *Before* UI baselines, implement strictly in scope, pass [`verification-and-linting`](../.agents/skills/verification-and-linting/SKILL.md) and [`ui-visual-review`](../.agents/skills/ui-visual-review/SKILL.md), and stop for approval.
-4. **Complete & Archive ([`spec-complete`](../.agents/skills/spec-complete/SKILL.md))**:
+2. **Author ([`spec-author`](../.agents/skills/spec-author/SKILL.md))**: Draft in `specs/NN_<slug>.md` with a collision-safe `NN` ID as `Draft` and stop for review.
+3. **Approve & Land ([`spec-approve`](../.agents/skills/spec-approve/SKILL.md))**: Validate draft spec(s), re-check `NN` against `main`, set `Approved`, commit, merge into `main`, and remove the authoring worktree.
+4. **Execute ([`spec-execute`](../.agents/skills/spec-execute/SKILL.md))**: Pick the lowest-`NN` `Approved` spec whose `Depends On` are archived, isolate worktree `spec_<NN>_<slug>`, run a pre-flight drift check against `main`, capture *Before* UI baselines, implement strictly in scope, pass [`verification-and-linting`](../.agents/skills/verification-and-linting/SKILL.md) and [`ui-visual-review`](../.agents/skills/ui-visual-review/SKILL.md), and stop for approval.
+5. **Complete & Archive ([`spec-complete`](../.agents/skills/spec-complete/SKILL.md))**:
    * Confirm `- [x]` checkboxes and `## Verification Record` (`Verified` + `Unverified / Gaps`).
    * Update affected [`wiki/*.md`](../wiki/README.md) pages; edit [`.agents/skills/*/SKILL.md`](../.agents/skills) **only** for net-new reusable rules or commands—avoid bloat by keeping skills lean with short imperative bullets and no per-screen rollouts, inventories, or boilerplate blocks (keep `AGENTS.md` under 75 lines).
    * Log systemic issues in [`wiki/issue-log.md`](../wiki/issue-log.md) via [`session-issue-capture`](../.agents/skills/session-issue-capture/SKILL.md).

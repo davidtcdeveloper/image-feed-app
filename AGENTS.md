@@ -6,7 +6,8 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
 ## Knowledge Base & Skills
 * [Project Wiki](wiki/README.md) — Architecture, business rules, design systems, ADRs, and [issue-log.md](wiki/issue-log.md).
 * [Research Lifecycle](.agents/skills/research-lifecycle/SKILL.md) — Author, reconcile external drafts, approve, decompose, and archive researches.
-* [Spec Authoring](.agents/skills/spec-author/SKILL.md) — Size, collision-safe number, draft, and approve specs.
+* [Spec Authoring](.agents/skills/spec-author/SKILL.md) — Size, collision-safe number, and draft specs in `specs/`.
+* [Spec Approval](.agents/skills/spec-approve/SKILL.md) — Approve draft specs, re-check IDs, commit, merge to `main`, and clean up worktree.
 * [Spec Execution](.agents/skills/spec-execute/SKILL.md) — Worktree pickup, drift check, scoped build, and visual/test gates.
 * [Spec Completion](.agents/skills/spec-complete/SKILL.md) — Finalize criteria, wiki sync, archival, and worktree cleanup.
 * [Session Issue Capture](.agents/skills/session-issue-capture/SKILL.md) — Log systemic conflicts, doc drift, and tooling friction into `wiki/issue-log.md`.
@@ -56,4 +57,4 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
 Spec: specs/[archive/]<actual-spec-file>.md
 Model: <model name>
 ```
-* **Specs & Researches**: Follow [`specs/README.md`](specs/README.md) via `research-lifecycle`, `spec-author`, `spec-execute`, and `spec-complete` (archiving finalized records into `specs/archive/` / `specs/researches/archive/` and indexing in [`specs/steps.md`](specs/steps.md)).
+* **Specs & Researches**: Follow [`specs/README.md`](specs/README.md) via `research-lifecycle`, `spec-author`, `spec-approve`, `spec-execute`, and `spec-complete` (archiving finalized records into `specs/archive/` / `specs/researches/archive/` and indexing in [`specs/steps.md`](specs/steps.md)).

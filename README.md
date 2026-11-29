@@ -187,7 +187,7 @@ flowchart LR
 ```
 
 1. **Research (Optional)** — Major architectural or cross-cutting explorations start in `specs/researches/` via [`research-lifecycle`](.agents/skills/research-lifecycle/SKILL.md).
-2. **Spec Author (Default Entry Point)** — Features, refactors, and bugfixes are drafted under `specs/NN_<slug>.md` with collision-safe IDs via [`spec-author`](.agents/skills/spec-author/SKILL.md) and require explicit human approval before execution.
+2. **Spec Author & Approve (Default Entry Point)** — Features, refactors, and bugfixes are drafted under `specs/NN_<slug>.md` with collision-safe IDs via [`spec-author`](.agents/skills/spec-author/SKILL.md), then approved, pre-merge ID checked, committed, merged to `main`, and cleaned up via [`spec-approve`](.agents/skills/spec-approve/SKILL.md) before execution.
 3. **Spec Execute** — Agents isolate work in a git worktree, run drift checks, capture ephemeral Before/After UI snapshots ([`ui-visual-review`](.agents/skills/ui-visual-review/SKILL.md)), and pass cross-platform builds and linters via [`spec-execute`](.agents/skills/spec-execute/SKILL.md).
 4. **Spec Complete & Knowledge Evolution** — Finalized specs sync [`wiki/`](wiki/README.md), move to immutable [`specs/archive/`](specs/archive), and register in [`specs/steps.md`](specs/steps.md) via [`spec-complete`](.agents/skills/spec-complete/SKILL.md). Systemic friction is logged to [`wiki/issue-log.md`](wiki/issue-log.md) and triaged on demand.
 
