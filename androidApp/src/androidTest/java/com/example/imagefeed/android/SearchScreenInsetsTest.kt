@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -22,7 +25,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -397,5 +403,71 @@ class SearchScreenInsetsTest {
             searchBarBounds.left.value,
             BOUNDS_TOLERANCE_DP,
         )
+    }
+
+    @Test
+    fun collapsedSearchBarIgnoresWindowFocusOnConfigurationRecreationAndExpandsOnTap() {
+        var simulateLandscapeRecreation by mutableStateOf(false)
+        var isSearchActive by mutableStateOf(false)
+        var triggerFocusSearch: (() -> Unit)? = null
+
+        composeTestRule.setContent {
+            val widthDp = if (simulateLandscapeRecreation) EXPANDED_WIDTH_DP else COMPACT_WIDTH_DP
+            val heightDp = if (simulateLandscapeRecreation) EXPANDED_HEIGHT_DP else COMPACT_HEIGHT_DP
+            key(simulateLandscapeRecreation) {
+                val hostView = LocalView.current
+                val focusManager = LocalFocusManager.current
+                triggerFocusSearch = {
+                    hostView.requestFocus()
+                    focusManager.moveFocus(FocusDirection.Next)
+                }
+                PreviewScaffold(
+                    widthDp = widthDp,
+                    heightDp = heightDp,
+                    darkTheme = false,
+                ) { _, _ ->
+                    SearchScreenContent(
+                        state = UiPreviewFixtures.searchDiscoveryState.copy(isSearchActive = isSearchActive),
+                        onQueryChange = {},
+                        onSearchSubmit = {},
+                        onSetSearchActive = { isSearchActive = it },
+                        onSelectColor = {},
+                        onSelectSearchType = {},
+                        onApplyFilters = {},
+                        onRefresh = {},
+                        onLoadMore = {},
+                        onRemoveHistoryEntry = {},
+                        onClearHistory = {},
+                        onBack = {},
+                        onPhotoClick = {},
+                        onUserClick = {},
+                        onCollectionClick = {},
+                    )
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle {
+            simulateLandscapeRecreation = true
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle {
+            triggerFocusSearch?.invoke()
+        }
+        composeTestRule.waitForIdle()
+
+        assertTrue("Expected collapsed SearchBar to stay inactive after recreation focus", !isSearchActive)
+        composeTestRule.onNodeWithTag(EXPANDED_SEARCH_BAR_TAG).assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag(SEARCH_BAR_TAG).performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue("Expected SearchBar tap to activate search", isSearchActive)
+        composeTestRule.onNodeWithTag(EXPANDED_SEARCH_BAR_TAG).assertIsDisplayed()
+        composeTestRule
+            .onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(EXPANDED_SEARCH_BAR_TAG)))
+            .assertExists()
+        composeTestRule.onNode(isFocused()).assertExists()
     }
 }

@@ -330,6 +330,17 @@ enum UIPreviewFixtures {
 extension UIPreviewFixtures {
     static func makeView(for screen: UIFixtureScreen) -> AnyView {
         switch screen {
+        case .photoDetails, .photosFeed, .collectionsFeed, .collectionDetail, .favorites:
+            makePrimaryFeedView(for: screen)
+        case .searchResults, .searchFilters, .userProfileInsights, .userProfilePortfolio:
+            makeDiscoveryAndProfileView(for: screen)
+        case .navigationShell, .navigationShellSearch, .floatingTabCapsule:
+            makeNavigationShellView(for: screen)
+        }
+    }
+
+    private static func makePrimaryFeedView(for screen: UIFixtureScreen) -> AnyView {
+        switch screen {
         case .photoDetails:
             let detailsVm = PhotoDetailsViewModel(
                 previewPhoto: samplePhoto,
@@ -387,6 +398,13 @@ extension UIPreviewFixtures {
                 FavoritesTabView(initialViewModel: favoritesVm)
                     .environment(\.isUISnapshotMode, true))
 
+        default:
+            return AnyView(EmptyView())
+        }
+    }
+
+    private static func makeDiscoveryAndProfileView(for screen: UIFixtureScreen) -> AnyView {
+        switch screen {
         case .searchResults:
             let searchVm = SearchViewModel(
                 previewQuery: "alpine",
@@ -442,8 +460,8 @@ extension UIPreviewFixtures {
                 }
                 .environment(\.isUISnapshotMode, true))
 
-        case .navigationShell, .navigationShellSearch, .floatingTabCapsule:
-            return makeNavigationShellView(for: screen)
+        default:
+            return AnyView(EmptyView())
         }
     }
 

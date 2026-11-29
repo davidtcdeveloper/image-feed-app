@@ -23,7 +23,7 @@ Use this skill whenever a change touches UI layout, themes, typography, navigati
 - Target stateless `@Preview` functions (Compact Light/Dark, Expanded `900x700`) in `androidApp/.../*Screen.kt` (check existing `@Preview` blocks in the edited screen or `designsystem/`).
 
 ### Apple (`iosApp` & `macosApp`) — Two-Tier Matrix
-Run `xcodegen generate --spec iosApp/project.yml` after any `project.yml` or source-list change, and pass `SNAPSHOT_OUTPUT_DIR` (`TEST_RUNNER_SNAPSHOT_OUTPUT_DIR`, `SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR`, `SNAPSHOT_OUTPUT_DIR`) to route PNGs into the artifact directory.
+Run `xcodegen generate --spec iosApp/project.yml` after any `project.yml` or source-list change. Pass `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>"` (plus `SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR="<output-dir>"` on iOS Simulator) to route PNGs into the artifact directory, and resolve an unambiguous simulator `id=<UDID>` (or `OS=<version>`) via `xcrun simctl list devices available` when multiple runtimes exist.
 
 | Mode | Target | Speed | When to Use |
 | :--- | :--- | :--- | :--- |
@@ -34,12 +34,12 @@ Run `xcodegen generate --spec iosApp/project.yml` after any `project.yml` or sou
 
 - **Mode A (unsandboxed)**:
   ```bash
-  xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:iosAppTests/UIVisualSnapshotTests CODE_SIGNING_ALLOWED=NO
-  xcodebuild test -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' -only-testing:macosAppTests/UIVisualSnapshotTests CODE_SIGNING_ALLOWED=NO
+  TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>" SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR="<output-dir>" xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>' -only-testing:iosAppTests/UIVisualSnapshotTests CODE_SIGNING_ALLOWED=NO
+  TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>" xcodebuild test -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' -only-testing:macosAppTests/UIVisualSnapshotTests CODE_SIGNING_ALLOWED=NO
   ```
 - **Mode B (iOS Simulator only; use `Xcode MCP RenderPreview` on `#Preview` blocks for macOS live blurs to avoid TCC prompts)**:
   ```bash
-  xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:iosAppUITests/UIWindowServerSnapshotUITests CODE_SIGNING_ALLOWED=NO
+  TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>" SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR="<output-dir>" xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>' -only-testing:iosAppUITests/UIWindowServerSnapshotUITests CODE_SIGNING_ALLOWED=NO
   ```
 
 ## 3. Mandatory Before / After Gate
