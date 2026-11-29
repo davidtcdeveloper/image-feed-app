@@ -41,13 +41,14 @@ description: >-
 ## 3. Formatting & Static Analysis
 
 - **Kotlin**: `./gradlew ktlintFormat` | `./gradlew ktlintCheck detekt` | `./gradlew -p build-logic :convention:ktlintCheck`
-- **Swift**: `swiftformat .` | `swiftformat --lint .` | `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests`
+- **Swift**: `swiftformat .` | `swiftformat --lint .` | `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
 
 ## 4. Verification Policies & Hygiene
 
 ### Platform Build Policy
 - Changes to `:core:*`, `:feature:*`, `shared/`, or `iosApp/` must pass **BOTH** `:androidApp:assembleDebug` and the iOS Simulator `xcodebuild`. Never assume Kotlin compilation guarantees Swift compilation.
 - **Apple-specific changes** (`iosApp/**`, `appleMain`/`iosMain`/`macosMain`, or K/N target/framework Gradle config) must **also** pass the `macosApp` build. Changes confined to `commonMain` need only Android + iOS.
+- **OS-Availability Fallbacks**: Compile-check `#unavailable(iOS 18/26)` / `#available` fallback paths against `deploymentTarget` (`17.0` iOS / `14.0` macOS), cover extracted state/layout logic with unit tests, and record missing legacy simulator runtimes (`iOS 17–25` / `macOS 14–15`) in the spec's `Unverified / Gaps`.
 
 ### Zero Compiler Warning Policy
 Monitor and fix all compiler warnings and deprecations immediately after significant changes across Kotlin/Native, Android, `iosApp`, and `macosApp`.

@@ -49,11 +49,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -189,6 +192,7 @@ fun SearchScreenContent(
     val adaptiveLayoutInfo = LocalAdaptiveLayoutInfo.current
     val isCompact = adaptiveLayoutInfo.isCompactWidth
     val isInspection = LocalInspectionMode.current
+    val isInTouchMode = LocalInputModeManager.current.inputMode == InputMode.Touch
 
     LaunchedEffect(pullToRefreshState.distanceFraction) {
         if (pullToRefreshState.distanceFraction >= 1f) {
@@ -245,12 +249,15 @@ fun SearchScreenContent(
         }
     }
 
-    val searchInputField = @Composable {
+    val searchInputField: @Composable (Boolean) -> Unit = { canFocus ->
         SearchBarDefaults.InputField(
             textFieldState = textFieldState,
             searchBarState = searchBarState,
             onSearch = onSearchSubmit,
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .focusProperties { this.canFocus = canFocus },
             placeholder = {
                 Text(
                     stringResource(R.string.search_input_prompt),
@@ -322,9 +329,11 @@ fun SearchScreenContent(
                 modifier = Modifier.windowInsetsPadding(SearchBarDefaults.windowInsets),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val allowCollapsedFocus =
+                    !isInTouchMode || state.isSearchActive || searchBarState.targetValue == SearchBarValue.Expanded
                 SearchBar(
                     state = searchBarState,
-                    inputField = searchInputField,
+                    inputField = { searchInputField(allowCollapsedFocus) },
                     modifier =
                         Modifier
                             .padding(
@@ -337,7 +346,7 @@ fun SearchScreenContent(
                 if (isCompact) {
                     ExpandedFullScreenSearchBar(
                         state = searchBarState,
-                        inputField = searchInputField,
+                        inputField = { searchInputField(true) },
                         modifier = Modifier.testTag(EXPANDED_SEARCH_BAR_TAG),
                     ) {
                         SearchSuggestionsAndHistory(
@@ -350,7 +359,7 @@ fun SearchScreenContent(
                 } else {
                     ExpandedDockedSearchBar(
                         state = searchBarState,
-                        inputField = searchInputField,
+                        inputField = { searchInputField(true) },
                         modifier = Modifier.testTag(EXPANDED_SEARCH_BAR_TAG),
                         properties = PopupProperties(focusable = true, blurBehindRadius = 16.dp),
                     ) {

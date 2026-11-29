@@ -20,51 +20,51 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 
 ## Open Issues
 
-### [OPEN] ISS-006: Upstream KSP `2.3.6` `nonSelfDeps` Blocks Global Gradle Isolated Projects
-- **Date / Context**: 2026-11-23 (Spec 78 — `build-logic` Convention Plugins & Isolated Projects Readiness)
-- **Category**: `tooling-friction`
-- **Symptom & Evidence**: Running `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` fails during `:core:database:kspAndroidMain` task creation (`Project ':core:database' cannot access task dependencies directly` in `KSP 2.3.6` `KspSubpluginKt.nonSelfDeps`). All 12 non-KSP modules pass strict Isolated Projects with 0 violations, so `org.gradle.unsafe.isolated-projects=true` remains unset in [`gradle.properties`](../gradle.properties) until KSP is upgraded past `2.3.6` and `:androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` passes with 0 problems.
-- **Suggested Layer**: `wiki/` | `specs/`
-
-### [OPEN] ISS-007: `.swiftformat` and `.swiftlint.yml` Conflict on Opening Braces and Trailing Commas
-- **Date / Context**: 2026-11-25 (Spec 83 — Apple DesignSystem Modularization & Light-Mode Hygiene)
-- **Category**: `tooling-friction`
-- **Symptom & Evidence**: [`.swiftformat`](../.swiftformat) (`--commas always`, `--wrapparameters before-first`) formats multiline initializers with `{` on a new line and keeps trailing commas in array literals, triggering SwiftLint `opening_brace` and `trailing_comma` warnings under [`.swiftlint.yml`](../.swiftlint.yml) during `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests`.
-- **Suggested Layer**: `.agents/skills/` | `specs/`
-
-### [OPEN] ISS-008: Wave-2 Spec Ownership Lists Drifted After Spec 83 Extraction (`for: .tabBar` & `⌘F`)
-- **Date / Context**: 2026-11-26 (Spec 87 — Apple Float Navigation Shell & macOS Search)
-- **Category**: `wiki-drift`
-- **Symptom & Evidence**: [Spec 87](../specs/archive/87_apple_float_navigation_shell_and_macos_search.md) and [Spec 88](../specs/88_apple_satin_headers_zoom_transitions_and_unified_routes.md) were drafted before Spec 83 extracted `PhotosFeedView.swift`, so Spec 87's Disjoint Ownership note prohibited touching `PhotosFeedView.swift`, `CollectionsFeedView.swift`, `FavoritesView.swift`, and `SearchView.swift` even though Spec 83 had copied unconditional `.toolbar(.hidden, for: .tabBar)` into all four files (hiding the iOS 26+ `TabView` bar) and `.keyboardShortcut("f", modifiers: .command)` into `PhotosFeedView.swift`. Resolved for Spec 87 via `adaptiveTabBarVisibility()` and `openRootSearch` / `searchFocusTrigger`; check [`specs/88_apple_satin_headers_zoom_transitions_and_unified_routes.md`](../specs/88_apple_satin_headers_zoom_transitions_and_unified_routes.md) references (`ContentView.swift` lines vs extracted `PhotosFeedView.swift` / `SearchTabView`) during Spec 88 implementation.
-- **Suggested Layer**: `specs/`
-
-### [OPEN] ISS-009: `ui-visual-review` Apple Snapshot Commands Omit `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR` on macOS & Ambiguous Simulator Name
-- **Date / Context**: 2026-11-26 (Spec 89 — Apple Photo Details Editorial Parity & Glass Morphing)
-- **Category**: `skill-gap`
-- **Symptom & Evidence**: In [`.agents/skills/ui-visual-review/SKILL.md`](../.agents/skills/ui-visual-review/SKILL.md#L47-L55), running `SNAPSHOT_OUTPUT_DIR=... xcodebuild test -scheme macosApp -only-testing:macosAppTests/UIVisualSnapshotTests` without `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR` drops the env var inside `macosApp` test runner (`UIVisualSnapshotTests.swift` falls back to temporary directory and deletes PNGs on teardown), and `-destination 'platform=iOS Simulator,name=iPhone 18 Pro'` becomes ambiguous when multiple iOS runtimes (for example iOS 27.0 and 27.2) have an `iPhone 18 Pro` simulator unless an OS version or device UDID (`id=...`) is specified.
-- **Suggested Layer**: `.agents/skills/`
-
-### [OPEN] ISS-010: `SearchScreen` `InputField` Acquires Window Focus on Configuration Rotation
-- **Date / Context**: 2026-11-26 (Spec 91 — Android Search Bar Edge-to-Edge Window Insets Fix)
-- **Category**: `code-inconsistency`
-- **Symptom & Evidence**: Rotating [`MainActivity`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) from portrait to landscape while on [`SearchScreen`](../androidApp/src/main/java/com/example/imagefeed/android/SearchScreen.kt#L249-L254) can cause `SearchBarDefaults.InputField`'s `BasicTextField` to receive initial window focus on recreation and trigger `ExpandedDockedSearchBar` automatically.
-- **Suggested Layer**: `specs/`
-
-### [OPEN] ISS-011: iOS 17 / macOS 14 Fallback Paths Lack Simulator Runtime Coverage
-- **Date / Context**: 2026-11-28 (Spec 93 — Apple iPad Masonry Grid Layout, Height Balancing & Pagination Hardening)
-- **Category**: `verification-gap`
-- **Symptom & Evidence**: Host Xcode installation only provides iOS 27.x simulators, so `#unavailable(iOS 18.0)` paths—specifically the `.onAppear` pagination fallback in [`PhotoMasonryGrid.swift`](../iosApp/iosApp/DesignSystem/PhotoMasonryGrid.swift#L98-L112) (which can trigger Page 2 on Chunk 0 mount for compact screens) and legacy hero overlays in [`PhotosFeedView.swift`](../iosApp/iosApp/PhotosFeedView.swift) / [`FavoritesView.swift`](../iosApp/iosApp/FavoritesView.swift)—are compile-checked only and not runtime-verified.
-- **Suggested Layer**: `.agents/skills/` | `wiki/`
+*(Queue clear — all triaged items have been resolved or explicitly dismissed below.)*
 
 ---
 
 ## Dismissed Issues
 
-*(None yet — intentional trade-offs or rejected proposals closed as `[DISMISSED]` with an explicit rationale are recorded here so future sessions do not re-flag them.)*
+### [DISMISSED] ISS-006: Upstream KSP `2.3.6` `nonSelfDeps` Blocks Global Gradle Isolated Projects
+- **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-23 in Spec 78)
+- **Category**: `tooling-friction`
+- **Symptom & Evidence**: Running `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` fails during `:core:database:kspAndroidMain` task creation (`Project ':core:database' cannot access task dependencies directly` in `KSP 2.3.6` `KspSubpluginKt.nonSelfDeps`).
+- **Rationale**: Intentional upstream deferral per [`specs/archive/78_gradle_build_logic_convention_plugins.md`](../specs/archive/78_gradle_build_logic_convention_plugins.md). All `12/13` non-KSP modules pass strict Isolated Projects with zero violations and standard configuration caching (`org.gradle.configuration-cache=true`) works across all targets; documented the Isolated Projects status and intentional omission of `org.gradle.unsafe.isolated-projects=true` in [`wiki/architecture-and-modules.md`](architecture-and-modules.md). Re-evaluate only when upgrading KSP past `2.3.6` and verifying `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true`.
 
 ---
 
 ## Resolved Issues
+
+### [RESOLVED] ISS-007: `.swiftformat` and `.swiftlint.yml` Conflict on Opening Braces and Trailing Commas
+- **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-25 in Spec 83)
+- **Category**: `tooling-friction`
+- **Symptom & Evidence**: [`.swiftformat`](../.swiftformat) (`--commas always`, `--wrapparameters before-first`) formats multiline initializers with `{` on a new line and retains trailing commas in collection literals, triggering SwiftLint `opening_brace` and `trailing_comma` warnings under [`.swiftlint.yml`](../.swiftlint.yml).
+- **Resolution**: Added `opening_brace` and `trailing_comma` to `disabled_rules` in [`.swiftlint.yml`](../.swiftlint.yml) so `.swiftformat` owns brace wrapping and trailing commas while SwiftLint enforces static rules, split `UIPreviewFixtures.makeView(for:)` in [`UIPreviewFixtures.swift`](../iosApp/iosApp/UIPreviewFixtures.swift) to clear its `function_body_length` error, and documented the tool split in [`.agents/skills/verification-and-linting/SKILL.md`](../.agents/skills/verification-and-linting/SKILL.md) (`swiftformat --lint .` `0/36` and `swiftlint` `0` serious violations).
+
+### [RESOLVED] ISS-008: Wave-2 Spec Ownership Lists Drifted After Spec 83 Extraction (`for: .tabBar` & `⌘F`)
+- **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-26 in Spec 87)
+- **Category**: `wiki-drift`
+- **Symptom & Evidence**: Wave-2 Apple specs (`Spec 87` / `Spec 88`) were drafted prior to Spec 83 extracting `PhotosFeedView.swift`, leaving stale `ContentView.swift` line/ownership references until reconciled during Wave 2.
+- **Resolution**: Spec 88 reconciled extracted file ownership (`PhotosFeedView.swift`, `SearchView.swift`, `AppNavigation.swift`) and completed archival at [`specs/archive/88_apple_satin_headers_zoom_transitions_and_unified_routes.md`](../specs/archive/88_apple_satin_headers_zoom_transitions_and_unified_routes.md), and Spec 94 codified a mandatory Pre-Flight Drift & Research Review gate in [`.agents/skills/spec-execute/SKILL.md`](../.agents/skills/spec-execute/SKILL.md).
+
+### [RESOLVED] ISS-009: `ui-visual-review` Apple Snapshot Commands Omit `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR` on macOS & Ambiguous Simulator Name
+- **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-26 in Spec 89)
+- **Category**: `skill-gap`
+- **Symptom & Evidence**: [`.agents/skills/ui-visual-review/SKILL.md`](../.agents/skills/ui-visual-review/SKILL.md) omitted `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR` on `xcodebuild test` invocations (verified empirically that `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR` must be set as a leading shell env var on `macosApp` rather than a trailing build setting) and used `-destination 'platform=iOS Simulator,name=iPhone 18 Pro'`, which is ambiguous across multiple installed iOS 27.x runtimes.
+- **Resolution**: Updated [`.agents/skills/ui-visual-review/SKILL.md`](../.agents/skills/ui-visual-review/SKILL.md) Mode A and Mode B commands to pass leading `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR` (and `SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR` on iOS Simulator) and disambiguated `-destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>'` via `xcrun simctl list devices available`, verified by writing all `13` `macos_*.png` snapshots into an ephemeral artifact check directory.
+
+### [RESOLVED] ISS-010: `SearchScreen` `InputField` Acquires Window Focus on Configuration Rotation
+- **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-26 in Spec 91)
+- **Category**: `code-inconsistency`
+- **Symptom & Evidence**: Rotating [`MainActivity`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) from portrait to landscape while on [`SearchScreen`](../androidApp/src/main/java/com/example/imagefeed/android/SearchScreen.kt) could cause `SearchBarDefaults.InputField`'s `BasicTextField` to receive initial window focus on recreation and auto-expand `ExpandedDockedSearchBar` via M3's touch-mode `onFocusChanged` handler.
+- **Resolution**: Parameterized `searchInputField(canFocus)` in [`SearchScreen.kt`](../androidApp/src/main/java/com/example/imagefeed/android/SearchScreen.kt) using `Modifier.focusProperties { this.canFocus = canFocus }` so collapsed `SearchBar` disables touch-mode initial focus (`!isInTouchMode || state.isSearchActive || searchBarState.targetValue == SearchBarValue.Expanded`) while explicit user taps (`DetectClickFromInteractionSource`), hardware-keyboard navigation, and expanded search bars (`canFocus = true`) remain unaffected; added regression test `collapsedSearchBarIgnoresWindowFocusOnConfigurationRecreationAndExpandsOnTap` in [`SearchScreenInsetsTest.kt`](../androidApp/src/androidTest/java/com/example/imagefeed/android/SearchScreenInsetsTest.kt) and verified on `Resizable_Experimental` AVD (`:androidApp:connectedDebugAndroidTest`).
+
+### [RESOLVED] ISS-011: iOS 17 / macOS 14 Fallback Paths Lack Simulator Runtime Coverage
+- **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-28 in Spec 93)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: Host Xcode (`27.2`) only ships `iOS 27.x` simulator runtimes, leaving `#unavailable(iOS 18.0)` / `#unavailable(iOS 26.0)` fallbacks (such as `.onAppear` pagination in [`PhotoMasonryGrid.swift`](../iosApp/iosApp/DesignSystem/PhotoMasonryGrid.swift) and legacy hero/tab-bar paths) compile-checked only.
+- **Resolution**: Codified OS-availability fallback verification requirements in [`.agents/skills/verification-and-linting/SKILL.md`](../.agents/skills/verification-and-linting/SKILL.md) (compile-check against `deploymentTarget` `17.0`/`14.0`, unit-test extracted state/layout math, and document missing legacy OS runtimes in `Unverified / Gaps`) and documented the Chunk-0 `.onAppear` eager pagination behavior (`FeedViewModel` deduplicated) in [`wiki/performance-and-memory.md`](performance-and-memory.md).
 
 ### [RESOLVED] ISS-001: Pre-Modularization Paths and Absolute Links in Skills
 - **Date / Context**: 2026-11-22 (Issue Log Resolution — originally logged 2026-11-21 in Spec 75)

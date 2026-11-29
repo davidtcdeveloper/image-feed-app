@@ -5,6 +5,11 @@ excluded:
   - iosApp/iosApp.xcodeproj
   - iosApp/iosApp/Assets.xcassets
 
+# Formatting (brace placement for wrapped signatures & trailing commas) is enforced by .swiftformat.
+disabled_rules:
+  - opening_brace
+  - trailing_comma
+
 line_length:
   warning: 160
   error: 200
