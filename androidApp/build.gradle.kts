@@ -1,4 +1,4 @@
-import com.example.imagefeed.buildlogic.readLocalProperty
+import com.example.imagefeed.buildlogic.localPropertyProvider
 
 plugins {
     alias(libs.plugins.imagefeed.android.application)
@@ -7,8 +7,7 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
-// Read Google Maps API Key from local.properties
-val googleMapsApiKey = readLocalProperty("google.maps.api.key")
+val googleMapsApiKey = localPropertyProvider("google.maps.api.key")
 
 configure<com.android.build.api.dsl.ApplicationExtension> {
     namespace = "com.example.imagefeed.android"
@@ -17,7 +16,6 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = googleMapsApiKey
     }
     buildTypes {
         getByName("release") {
@@ -41,6 +39,12 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+    onVariants { variant ->
+        variant.manifestPlaceholders.put("GOOGLE_MAPS_API_KEY", googleMapsApiKey)
     }
 }
 
@@ -84,9 +88,8 @@ dependencies {
     // Tooling/Test
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit")
+    testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }

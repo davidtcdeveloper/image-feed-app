@@ -20,19 +20,19 @@ graph TD
     end
 
     subgraph Features["Vertical Feature Modules (VM + Repo + ApiClient + Fakes)"]
-        Feed[":feature:feed"]
-        Details[":feature:details"]
-        Favorites[":feature:favorites"]
-        Search[":feature:search"]
-        Collections[":feature:collections"]
-        Profile[":feature:profile"]
+        Feed[":feature-feed"]
+        Details[":feature-details"]
+        Favorites[":feature-favorites"]
+        Search[":feature-search"]
+        Collections[":feature-collections"]
+        Profile[":feature-profile"]
     end
 
     subgraph Core["Foundational Core Modules"]
-        Database[":core:database (Room KMP, BundledSQLiteDriver, FavoritesRepository)"]
-        Network[":core:network (Ktor Engine, AppErrorMapper, PhotoDownloadTracker, CollectionsExt)"]
-        Mvi[":core:mvi (MviViewModel, UiState, UiIntent, UiEffect, CommonFlow)"]
-        Model[":core:model (Photo, PhotoCollection, Topic, AppError, Statistics)"]
+        Database[":core-database (Room KMP, BundledSQLiteDriver, FavoritesRepository)"]
+        Network[":core-network (Ktor Engine, AppErrorMapper, PhotoDownloadTracker, CollectionsExt)"]
+        Mvi[":core-mvi (MviViewModel, UiState, UiIntent, UiEffect, CommonFlow)"]
+        Model[":core-model (Photo, PhotoCollection, Topic, AppError, Statistics)"]
     end
 
     Android --> Shared
@@ -44,15 +44,15 @@ graph TD
     Network --> Model
 ```
 
-* **Foundational Core (`:core:*`)**:
-  * `:core:model`: Pure `@Serializable` domain entities ([`Photo.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt), [`AppError.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/AppError.kt), `PhotoCollection`, `Topic`, `Statistics`), shared HSL/hex tonal swatch & accent engine ([`PhotoColorEngine.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/color/PhotoColorEngine.kt)), and ephemeral Frame-0 metadata LRU cache ([`NavigationPreviewCache.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/cache/NavigationPreviewCache.kt), `maxEntries = 16`).
-  * `:core:mvi`: Shared MVI contracts and lifecycle base class ([`MviViewModel.kt`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt), [`CommonFlow.kt`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/CommonFlow.kt)).
-  * `:core:network`: Ktor client factory ([`HttpClientFactory.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/HttpClientFactory.kt)), [`AppErrorMapper.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/AppErrorMapper.kt), [`PhotoDownloadTracker.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/PhotoDownloadTracker.kt), [`CollectionsExt.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/CollectionsExt.kt), and [`AppScope.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/di/AppScope.kt).
-  * `:core:database`: Local Room KMP + `sqlite-bundled` storage ([`FavoritesDatabase.kt`](../core/database/src/commonMain/kotlin/com/example/imagefeed/core/database/FavoritesDatabase.kt), [`FavoritesRepository.kt`](../core/database/src/commonMain/kotlin/com/example/imagefeed/core/database/FavoritesRepository.kt)). KSP (`room-compiler`) runs exclusively inside `:core:database`; Android initializes context via [`SharedAndroidInitializer`](../shared/src/androidMain/kotlin/com/example/imagefeed/di/SharedAndroidInitializer.kt), and Apple scopes storage by bundle ID with an `InMemoryFavoritesRepository` fallback in bare Kotlin/Native test executables ([`FavoritesDatabase.apple.kt`](../core/database/src/appleMain/kotlin/com/example/imagefeed/core/database/FavoritesDatabase.apple.kt)).
-* **Vertical Feature Modules (`:feature:*`)**:
-  * `:feature:feed`, `:feature:details`, `:feature:favorites`, `:feature:search`, `:feature:collections`, `:feature:profile` each own their API clients, repositories/storage integrations, Metro `@BindingContainer` modules, ViewModels, feature-local models (`PhotoStats`, `UserStats`), and `commonTest` suites.
+* **Foundational Core (`:core-*`)**:
+  * `:core-model`: Pure `@Serializable` domain entities ([`Photo.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt), [`AppError.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/AppError.kt), `PhotoCollection`, `Topic`, `Statistics`), shared HSL/hex tonal swatch & accent engine ([`PhotoColorEngine.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/color/PhotoColorEngine.kt)), and ephemeral Frame-0 metadata LRU cache ([`NavigationPreviewCache.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/cache/NavigationPreviewCache.kt), `maxEntries = 16`).
+  * `:core-mvi`: Shared MVI contracts and lifecycle base class ([`MviViewModel.kt`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt), [`CommonFlow.kt`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/CommonFlow.kt)).
+  * `:core-network`: Ktor client factory ([`HttpClientFactory.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/HttpClientFactory.kt)), [`AppErrorMapper.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/AppErrorMapper.kt), [`PhotoDownloadTracker.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/PhotoDownloadTracker.kt), [`CollectionsExt.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/CollectionsExt.kt), and [`AppScope.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/di/AppScope.kt).
+  * `:core-database`: Local Room KMP + `sqlite-bundled` storage ([`FavoritesDatabase.kt`](../core/database/src/commonMain/kotlin/com/example/imagefeed/core/database/FavoritesDatabase.kt), [`FavoritesRepository.kt`](../core/database/src/commonMain/kotlin/com/example/imagefeed/core/database/FavoritesRepository.kt)). KSP (`room-compiler`) runs exclusively inside `:core-database`; Android initializes context via [`SharedAndroidInitializer`](../shared/src/androidMain/kotlin/com/example/imagefeed/di/SharedAndroidInitializer.kt), and Apple scopes storage by bundle ID with an `InMemoryFavoritesRepository` fallback in bare Kotlin/Native test executables ([`FavoritesDatabase.apple.kt`](../core/database/src/appleMain/kotlin/com/example/imagefeed/core/database/FavoritesDatabase.apple.kt)).
+* **Vertical Feature Modules (`:feature-*`)**:
+  * `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` each own their API clients, repositories/storage integrations, Metro `@BindingContainer` modules, ViewModels, feature-local models (`PhotoStats`, `UserStats`), and `commonTest` suites.
 * **Umbrella Module (`:shared`)**:
-  * [`shared/build.gradle.kts`](../shared/build.gradle.kts) builds the static Apple framework (`baseName = "shared"`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, selectively exporting `:core:model`, `:core:mvi`, and all six `:feature:*` modules while keeping `:core:network` and `:core:database` `implementation`-scoped to minimize ObjC/Swift bridging overhead and hide internal Room types.
+  * [`shared/build.gradle.kts`](../shared/build.gradle.kts) builds the static Apple framework (`baseName = "shared"`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, selectively exporting `:core-model`, `:core-mvi`, and all six `:feature-*` modules while keeping `:core-network` and `:core-database` `implementation`-scoped to minimize ObjC/Swift bridging overhead and hide internal Room types.
 
 ---
 
@@ -88,13 +88,15 @@ graph TD
 
 ## 5. Build Infrastructure (`build-logic` Convention Plugins)
 
-* **Included Build**: [`build-logic/convention`](../build-logic/convention/build.gradle.kts) is included via `pluginManagement.includeBuild("build-logic")` in [`settings.gradle.kts`](../settings.gradle.kts) and shares [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) through [`build-logic/settings.gradle.kts`](../build-logic/settings.gradle.kts). It compiles with `java-gradle-plugin` + `kotlin.jvm` (Java `21` target, required by Metro `1.6.0`) without `kotlin-dsl`.
+* **Included Build**: [`build-logic/convention`](../build-logic/convention/build.gradle.kts) is included via `pluginManagement.includeBuild("build-logic")` in [`settings.gradle.kts`](../settings.gradle.kts) (which maps flat logical names `:core-*` and `:feature-*` via `.projectDir` to avoid empty intermediate projects) and shares [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) through [`build-logic/settings.gradle.kts`](../build-logic/settings.gradle.kts). Both settings files use repository `content { }` filtering (`google()`, `gradlePluginPortal()`, `mavenCentral()`). `:convention` compiles with `java-gradle-plugin` + `kotlin.jvm` pinned via `java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }` and `kotlin { jvmToolchain(21) }` (required by Metro `1.6.0`) without `kotlin-dsl`.
 * **Single-Classloader Contract**: External plugin artifacts are declared `compileOnly(...)` in `build-logic:convention`, while root [`build.gradle.kts`](../build.gradle.kts) retains `apply false` plugin declarations (and zero `subprojects {}` blocks) so all 13 modules resolve AGP, KGP, and third-party Gradle plugins through one shared root classloader.
 * **Convention Plugins**:
-  * `imagefeed.quality` ([`QualityConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/QualityConventionPlugin.kt)): Applies and configures `ktlint` and `detekt` strictly on concrete modules (skipping empty `:core` and `:feature` containers).
+  * `imagefeed.quality` ([`QualityConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/QualityConventionPlugin.kt)): Applies and configures `ktlint` and `detekt` strictly on concrete modules.
   * `imagefeed.kmp.library` ([`KmpLibraryConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/KmpLibraryConventionPlugin.kt)): Applies KMP, AGP KMP Library, and `imagefeed.quality`, configures `jvmToolchain(17)`, `"android"` target (`compileSdk`, `minSdk`, `withHostTest {}`), `iosArm64()`, `iosSimulatorArm64()`, and `macosArm64()`.
+  * `imagefeed.kmp.feature` ([`KmpFeatureConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/KmpFeatureConventionPlugin.kt)): Applies `imagefeed.kmp.library`, `org.jetbrains.kotlin.plugin.serialization`, and `imagefeed.metro`, and wires shared `commonMain` (`:core-model`, `:core-mvi`, `:core-network`, `androidx-lifecycle-viewmodel`, `kotlinx-coroutines-core`, `bundles.ktor-common`, `kotlin-serialization-json`) and `commonTest` (`kotlin("test")`, `kotlinx-coroutines-test`, `ktor-client-mock`) dependencies across all six `:feature-*` modules.
   * `imagefeed.metro` ([`MetroConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/MetroConventionPlugin.kt)): Applies `dev.zacsweers.metro` with `enabled = true`, `debug = false`.
   * `imagefeed.android.application` ([`AndroidApplicationConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidApplicationConventionPlugin.kt)): Applies `com.android.application` and `imagefeed.quality` with catalog SDKs, Java `17` `compileOptions`, and `jvmToolchain(17)`.
   * `imagefeed.android.test` ([`AndroidTestConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidTestConventionPlugin.kt)): Applies `com.android.test` and `imagefeed.quality` with catalog SDKs and `jvmToolchain(17)`.
-* **Isolated `local.properties` Access**: [`AndroidSdkConfig.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidSdkConfig.kt) provides `Project.readLocalProperty(key)` backed by `providers.fileContents(isolated.rootProject.projectDirectory.file("local.properties"))`.
-* **Isolated Projects Status**: `12/13` non-KSP modules pass `-Dorg.gradle.unsafe.isolated-projects=true` with zero violations; `org.gradle.unsafe.isolated-projects=true` remains intentionally omitted in [`gradle.properties`](../gradle.properties) until upstream KSP fixes `KspSubpluginKt.nonSelfDeps` inside `:core:database` (currently KSP `2.3.6`).
+* **Lazy `local.properties` & `BuildKonfig` Generation**: [`AndroidSdkConfig.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidSdkConfig.kt) exposes `Project.localPropertyProvider(key)` backed by `providers.fileContents(isolated.rootProject.projectDirectory.file("local.properties"))` with `.orElse("")` fallback, wired lazily into `androidApp`'s `androidComponents { onVariants { ... } }` `manifestPlaceholders` and `:core-network`'s cacheable [`GenerateBuildKonfigTask`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/GenerateBuildKonfigTask.kt) without configuration-time `.get()` / `.orNull`.
+* **TestKit Verification**: [`ConventionPluginsTest.kt`](../build-logic/convention/src/test/kotlin/com/example/imagefeed/buildlogic/ConventionPluginsTest.kt) validates all registered convention plugins, configuration-cache reuse, and lazy `local.properties` wiring via `./gradlew -p build-logic :convention:test`.
+* **Isolated Projects Status**: `12/13` non-KSP modules pass `-Dorg.gradle.unsafe.isolated-projects=true` with zero violations; `org.gradle.unsafe.isolated-projects=true` remains intentionally omitted in [`gradle.properties`](../gradle.properties) until upstream KSP fixes `KspSubpluginKt.nonSelfDeps` inside `:core-database` (currently KSP `2.3.6`).

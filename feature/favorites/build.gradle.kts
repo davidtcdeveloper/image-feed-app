@@ -1,6 +1,5 @@
 plugins {
-    alias(libs.plugins.imagefeed.kmp.library)
-    alias(libs.plugins.imagefeed.metro)
+    alias(libs.plugins.imagefeed.kmp.feature)
 }
 
 kotlin {
@@ -10,17 +9,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":core:model"))
-            api(project(":core:mvi"))
-            implementation(project(":core:network"))
-            implementation(project(":core:database"))
-            implementation(libs.androidx.lifecycle.viewmodel)
-            implementation(libs.kotlin.coroutines.core)
-        }
-
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-            implementation(libs.kotlinx.coroutines.test)
+            implementation(project(":core-database"))
         }
     }
 }

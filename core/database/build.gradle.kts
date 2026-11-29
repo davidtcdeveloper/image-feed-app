@@ -16,11 +16,11 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":core:model"))
-            implementation(project(":core:network"))
+            api(project(":core-model"))
+            implementation(project(":core-network"))
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)
-            implementation(libs.kotlin.coroutines.core)
+            implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlin.serialization.json)
         }
 

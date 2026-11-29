@@ -1,14 +1,18 @@
-import com.codingfeline.buildkonfig.compiler.FieldSpec.Type
-import com.example.imagefeed.buildlogic.readLocalProperty
+import com.example.imagefeed.buildlogic.GenerateBuildKonfigTask
+import com.example.imagefeed.buildlogic.localPropertyProvider
 
 plugins {
     alias(libs.plugins.imagefeed.kmp.library)
-    alias(libs.plugins.buildkonfig)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.imagefeed.metro)
 }
 
-val unsplashApiKey = readLocalProperty("unsplash.api.key")
+val generateBuildKonfig =
+    tasks.register<GenerateBuildKonfigTask>("generateBuildKonfig") {
+        packageName.set("com.example.imagefeed.core.network")
+        unsplashApiKey.set(localPropertyProvider("unsplash.api.key"))
+        outputDir.set(layout.buildDirectory.dir("generated/source/buildkonfig/commonMain"))
+    }
 
 kotlin {
     android {
@@ -16,11 +20,14 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies {
-            api(project(":core:model"))
-            api(libs.ktor.client.core)
-            implementation(libs.bundles.ktor.common)
-            implementation(libs.kotlin.coroutines.core)
+        commonMain {
+            kotlin.srcDir(generateBuildKonfig)
+            dependencies {
+                api(project(":core-model"))
+                api(libs.ktor.client.core)
+                implementation(libs.bundles.ktor.common)
+                implementation(libs.kotlinx.coroutines.core)
+            }
         }
 
         androidMain.dependencies {
@@ -36,12 +43,5 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
         }
-    }
-}
-
-buildkonfig {
-    packageName = "com.example.imagefeed.core.network"
-    defaultConfigs {
-        buildConfigField(Type.STRING, "UNSPLASH_API_KEY", unsplashApiKey)
     }
 }

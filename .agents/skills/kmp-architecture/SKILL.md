@@ -11,8 +11,8 @@ description: >-
 
 ## 1. Module Boundaries & Swift Interop
 
-- Business logic, domain models, networking, persistence, and MVI presentation live in shared Kotlin (`:core:*`, `:feature:*`, `:shared` umbrella; see [`wiki/architecture-and-modules.md`](../../../wiki/architecture-and-modules.md) for module topology).
-- `:shared` exports `:core:model`, `:core:mvi`, and `:feature:*` to Apple while keeping `:core:network` and `:core:database` `implementation`-scoped so internal types stay hidden from ObjC/Swift.
+- Business logic, domain models, networking, persistence, and MVI presentation live in shared Kotlin (`:core-*`, `:feature-*`, `:shared` umbrella; see [`wiki/architecture-and-modules.md`](../../../wiki/architecture-and-modules.md) for module topology).
+- `:shared` exports `:core-model`, `:core-mvi`, and `:feature-*` to Apple while keeping `:core-network` and `:core-database` `implementation`-scoped so internal types stay hidden from ObjC/Swift.
 - `androidApp`, `iosApp`, and `macosApp` remain thin declarative shells; never duplicate data parsing or pagination logic in platform UI.
 - **Cross-Language Auditing**: Before removing or renaming shared declarations, search both Kotlin (`androidApp/`, `core/`, `feature/`, `shared/`) and Swift (`iosApp/`). Account for Swift interop names (e.g., Kotlin `description` → Swift `description_`), and annotate Swift-only declarations with:
   ```kotlin

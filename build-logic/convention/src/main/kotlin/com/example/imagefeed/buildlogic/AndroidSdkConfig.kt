@@ -3,6 +3,7 @@ package com.example.imagefeed.buildlogic
 import com.android.build.api.dsl.CompileSdkSpec
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.provider.Provider
 import java.io.StringReader
 import java.util.Properties
 
@@ -19,7 +20,7 @@ internal fun Project.androidSdkConfig(): AndroidSdkConfig {
     fun versionInt(alias: String): Int =
         libs
             .findVersion(alias)
-            .get()
+            .orElseThrow()
             .requiredVersion
             .toInt()
 
@@ -38,14 +39,13 @@ internal fun CompileSdkSpec.configureFromCatalog(sdk: AndroidSdkConfig) {
         }
 }
 
-fun Project.readLocalProperty(key: String): String {
-    val content =
-        providers
-            .fileContents(isolated.rootProject.projectDirectory.file("local.properties"))
-            .asText
-            .orNull
-            ?: return ""
-    val properties = Properties()
-    properties.load(StringReader(content))
-    return properties.getProperty(key, "")
-}
+@Suppress("UnstableApiUsage")
+fun Project.localPropertyProvider(key: String): Provider<String> =
+    providers
+        .fileContents(isolated.rootProject.projectDirectory.file("local.properties"))
+        .asText
+        .map { content ->
+            val properties = Properties()
+            properties.load(StringReader(content))
+            properties.getProperty(key, "")
+        }.orElse("")

@@ -13,35 +13,35 @@ kotlin {
         binaries.framework {
             baseName = "shared"
             isStatic = true
-            export(project(":core:model"))
-            export(project(":core:mvi"))
-            export(project(":feature:details"))
-            export(project(":feature:favorites"))
-            export(project(":feature:feed"))
-            export(project(":feature:search"))
-            export(project(":feature:collections"))
-            export(project(":feature:profile"))
+            export(dependencies.project(":core-model"))
+            export(dependencies.project(":core-mvi"))
+            export(dependencies.project(":feature-details"))
+            export(dependencies.project(":feature-favorites"))
+            export(dependencies.project(":feature-feed"))
+            export(dependencies.project(":feature-search"))
+            export(dependencies.project(":feature-collections"))
+            export(dependencies.project(":feature-profile"))
         }
     }
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":core:model"))
-            api(project(":core:mvi"))
-            implementation(project(":core:database"))
-            implementation(project(":core:network"))
-            api(project(":feature:details"))
-            api(project(":feature:favorites"))
-            api(project(":feature:feed"))
-            api(project(":feature:search"))
-            api(project(":feature:collections"))
-            api(project(":feature:profile"))
+            api(project(":core-model"))
+            api(project(":core-mvi"))
+            implementation(project(":core-database"))
+            implementation(project(":core-network"))
+            api(project(":feature-details"))
+            api(project(":feature-favorites"))
+            api(project(":feature-feed"))
+            api(project(":feature-search"))
+            api(project(":feature-collections"))
+            api(project(":feature-profile"))
 
             // Lifecycle ViewModel (KMP)
             implementation(libs.androidx.lifecycle.viewmodel)
 
             // Coroutines & Concurrency
-            implementation(libs.kotlin.coroutines.core)
+            implementation(libs.kotlinx.coroutines.core)
         }
 
         commonTest.dependencies {

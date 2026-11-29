@@ -96,8 +96,8 @@ The codebase uses **Vertical Feature Ownership** with a `:shared` umbrella frame
 | :--- | :--- | :--- |
 | **Platform Shells** | `:androidApp`, `iosApp` / `macosApp` | Thin Compose and SwiftUI shells observing shared state flows |
 | **Umbrella** | `:shared` | Aggregates Metro `@DependencyGraph` and exports the static Apple framework (`shared`) |
-| **Vertical Features** | `:feature:feed`, `:feature:details`, `:feature:favorites`, `:feature:search`, `:feature:collections`, `:feature:profile` | Self-contained slices owning ViewModels, repositories, API clients, and `commonTest` suites |
-| **Foundational Core** | `:core:model`, `:core:mvi`, `:core:network`, `:core:database` | `@Serializable` models & `PhotoColorEngine`, MVI base contracts, Ktor client & `BuildKonfig`, Room KMP + `sqlite-bundled` |
+| **Vertical Features** | `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` | Self-contained slices owning ViewModels, repositories, API clients, and `commonTest` suites |
+| **Foundational Core** | `:core-model`, `:core-mvi`, `:core-network`, `:core-database` | `@Serializable` models & `PhotoColorEngine`, MVI base contracts, Ktor client & `BuildKonfig`, Room KMP + `sqlite-bundled` |
 | **Tooling & Perf** | `build-logic`, `:benchmark` | Gradle convention plugins (`imagefeed.*`) and Android Macrobenchmark / Baseline Profiles |
 
 For the full module dependency graph, Metro DI wiring, coroutine teardown contracts, and historical decisions, see **[Architecture & Modules](wiki/architecture-and-modules.md)** and the **[ADR Index](wiki/adr-index.md)**.
@@ -158,7 +158,7 @@ You can also open the root folder in **Android Studio** (`androidApp` run config
 
 # Kotlin formatting & static analysis
 ./gradlew ktlintCheck detekt
-./gradlew -p build-logic :convention:ktlintCheck
+./gradlew -p build-logic :convention:ktlintCheck :convention:test
 ./gradlew ktlintFormat
 
 # Swift formatting & linting

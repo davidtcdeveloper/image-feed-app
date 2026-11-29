@@ -26,7 +26,7 @@ Follow [`FeedViewModelTest.kt`](../../../feature/feed/src/commonTest/kotlin/com/
 Prioritize end-to-end ViewModel flows: initial load & non-duplicating pagination, topic/filter switching, pull-to-refresh state & error clearing, network error recovery/retry, search debouncing & multi-facet switching, and `viewModel.clear()` cancellation.
 
 ```bash
-./gradlew allTests                    # Full shared KMP suite (or :feature:<name>:allTests)
+./gradlew allTests                    # Full shared KMP suite (or :feature-<name>:allTests)
 ./gradlew :shared:macosArm64Test      # Fast Apple Kotlin/Native target test
 ```
 When ViewModel models or contracts change, also verify platform compilation (`:androidApp:assembleDebug`, `:shared:compileKotlinIosSimulatorArm64`).

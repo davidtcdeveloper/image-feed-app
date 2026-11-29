@@ -10,7 +10,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.androidx.lifecycle.viewmodel)
-            implementation(libs.kotlin.coroutines.core)
+            implementation(libs.kotlinx.coroutines.core)
         }
 
         commonTest.dependencies {

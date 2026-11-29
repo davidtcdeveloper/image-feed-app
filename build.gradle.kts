@@ -11,7 +11,6 @@ plugins {
     alias(libs.plugins.baselineprofile) apply false
 
     // Build and analysis tools
-    alias(libs.plugins.buildkonfig) apply false
     alias(libs.plugins.metro) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
