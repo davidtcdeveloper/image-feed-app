@@ -30,7 +30,7 @@ Use [`specs/README.md`](../../../specs/README.md) as the canonical contract for 
 2. Break the work into wave-ordered, parallelizable specifications via [`spec-author`](../spec-author/SKILL.md), assigning explicit `Depends On` IDs and `Disjoint Ownership` file boundaries per wave.
 3. Audit whether any generated spec requires `Wiki Impact` or `Skill Impact` (default `None` unless adding a net-new reusable rule or command).
 4. Add a `Child Specs` table/list linking every created `specs/NN_<slug>.md` file in the research header and update status to `**Status:** Decomposed`.
-5. Before merging a decomposed wave into `main`, run [`spec-author`](../spec-author/SKILL.md)'s pre-merge ID check and update any shifted `Child Specs` and inter-spec `Depends On` links in the same commit.
+5. When the user approves a decomposed wave to land on `main`, use [`spec-approve`](../spec-approve/SKILL.md) to run the pre-merge ID check, update any shifted `Child Specs` and inter-spec `Depends On` links, commit, merge, and clean up the worktree.
 
 ## 5. Archive (`Completed` | `Superseded` | `Rejected`)
 1. Transition to `Completed` once all linked `Child Specs` reside in `specs/archive/`, or to `Superseded` / `Rejected` when replaced or declined.

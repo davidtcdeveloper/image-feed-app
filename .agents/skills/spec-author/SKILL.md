@@ -1,8 +1,8 @@
 ---
 name: spec-author
 description: >-
-  Draft, size, number without collisions, and approve specifications in specs/
-  prior to implementation.
+  Draft, size, and collision-safely number specifications in specs/ prior to
+  approval and implementation.
 ---
 
 # Specification Authoring
@@ -19,11 +19,7 @@ Follow [`specs/README.md`](../../../specs/README.md) for canonical status enums,
 2. Never reuse an archived or in-flight `NN` ID.
 3. If multiple specs are authored in one batch, assign consecutive `NN` IDs cleanly in dependency order.
 
-## 3. Set Status & Respect the Human Gate
-1. Default new specs to `**Status:** Draft`. Only set `**Status:** Approved` when the user explicitly requests approval.
-2. When approving an existing `Draft` spec, verify `Depends On`, `Target Files`, and `Wiki Impact` are still accurate before setting `**Status:** Approved`.
-3. **Stop before coding**: never start implementing a newly authored spec in the same turn unless the user explicitly instructed both authoring and implementation.
-
-## 4. Pre-Merge ID & Reference Check
-1. Before merging a spec-only branch (or batch) into `main`, inspect `git ls-tree --name-only main specs/ specs/archive/` and `main:specs/steps.md`.
-2. If another branch claimed `NN` on `main` in the meantime, renumber the spec filename, `# Specification NN:` heading, any intra-wave `Depends On` or parent research `Child Specs` links, and the commit message before merging.
+## 3. Set Draft Status & Hand Off
+1. Default new specs to `**Status:** Draft`.
+2. **Stop before coding**: never start implementing a newly authored spec in the same turn unless explicitly instructed.
+3. When the user approves the spec(s) to land on `main`, hand off to [`spec-approve`](../spec-approve/SKILL.md) to run the pre-merge ID check, mark `Approved`, commit, merge into `main`, and clean up the worktree.
