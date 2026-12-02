@@ -87,4 +87,14 @@ class AdaptiveUtilsTest {
             )
         assertEquals(144.dp, threeButtonResult)
     }
+
+    @Test
+    fun computeExifGridColumnsAdaptsToInspectorPaneWidth() {
+        assertEquals(2, computeExifGridColumns(0))
+        assertEquals(2, computeExifGridColumns(360))
+        assertEquals(2, computeExifGridColumns(378))
+        assertEquals(2, computeExifGridColumns(519))
+        assertEquals(4, computeExifGridColumns(520))
+        assertEquals(4, computeExifGridColumns(720))
+    }
 }

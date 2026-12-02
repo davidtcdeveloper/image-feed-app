@@ -25,6 +25,8 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -57,6 +59,9 @@ private const val DEFAULT_ZOOM_SCALE = 1f
 private const val EXPECTED_DOUBLE_TAP_SCALE = 2.5f
 private const val ZOOM_TOLERANCE = 0.05f
 private const val TALL_CONTENT_HEIGHT_DP = 1600
+private const val EXPLICIT_CANVAS_HEIGHT_DP = 500
+private const val COMPACT_VIEWPORT_HEIGHT_DP = 892
+private const val MIN_FULL_CANVAS_HEIGHT_FRACTION = 0.8f
 private const val MAX_COMPACT_TOOLBAR_HEIGHT_DP = 80
 
 @RunWith(AndroidJUnit4::class)
@@ -82,7 +87,6 @@ class PhotoDetailsImmersiveTest {
                     animatedVisibilityScope = visibilityScope,
                     photo = samplePhoto,
                     painter = ColorPainter(Color.DarkGray),
-                    aspectRatio = samplePhoto.width.toFloat() / samplePhoto.height.toFloat(),
                     isDualPane = false,
                     onUserClick = {},
                 )
@@ -129,11 +133,14 @@ class PhotoDetailsImmersiveTest {
                             .verticalScroll(scrollState),
                 ) {
                     PhotoCanvasPane(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(EXPLICIT_CANVAS_HEIGHT_DP.dp),
                         sharedTransitionScope = sharedScope,
                         animatedVisibilityScope = visibilityScope,
                         photo = samplePhoto,
                         painter = ColorPainter(Color.DarkGray),
-                        aspectRatio = samplePhoto.width.toFloat() / samplePhoto.height.toFloat(),
                         isDualPane = false,
                         onUserClick = {},
                     )
@@ -307,14 +314,15 @@ class PhotoDetailsImmersiveTest {
 
     @OptIn(ExperimentalSharedTransitionApi::class)
     @Test
-    fun photoDetailsScreenCompactRendersSatinTopBarCanvasAndFloatingToolbar() {
+    fun photoDetailsScreenCompactRendersFloatingOrbsFullCanvasAndPeekSheet() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val title = context.getString(R.string.details_title)
         val backDesc = context.getString(R.string.content_desc_back)
+        val inspectDesc = context.getString(R.string.details_action_inspect_accessibility)
         val openWebDesc = context.getString(R.string.details_action_open_web)
+        val photographerName = UiPreviewFixtures.samplePhoto.user.name
 
         composeTestRule.setContent {
-            PreviewScaffold(widthDp = 412, heightDp = 892, darkTheme = false) { sharedScope, visibilityScope ->
+            PreviewScaffold(widthDp = 412, heightDp = COMPACT_VIEWPORT_HEIGHT_DP, darkTheme = false) { sharedScope, visibilityScope ->
                 PhotoDetailsScreen(
                     sharedTransitionScope = sharedScope,
                     animatedVisibilityScope = visibilityScope,
@@ -329,16 +337,72 @@ class PhotoDetailsImmersiveTest {
             }
         }
 
-        composeTestRule.onNodeWithText(title).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(backDesc).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(inspectDesc).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(openWebDesc).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(PHOTO_CANVAS_IMAGE_TAG).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(PHOTO_TOOLBAR_TAG).assertIsDisplayed()
-        val toolbarBounds = composeTestRule.onNodeWithTag(PHOTO_TOOLBAR_TAG).getUnclippedBoundsInRoot()
+
+        val canvasNode = composeTestRule.onNodeWithTag(PHOTO_CANVAS_IMAGE_TAG).assertIsDisplayed()
+        val canvasBounds = canvasNode.getUnclippedBoundsInRoot()
+        assertTrue(
+            "Expected compact full-screen canvas height >= 80% of viewport, was ${canvasBounds.height}",
+            canvasBounds.height >= (COMPACT_VIEWPORT_HEIGHT_DP * MIN_FULL_CANVAS_HEIGHT_FRACTION).dp,
+        )
+
+        val toolbarNode = composeTestRule.onNodeWithTag(PHOTO_TOOLBAR_TAG).assertIsDisplayed()
+        val toolbarBounds = toolbarNode.getUnclippedBoundsInRoot()
         assertTrue(
             "Expected compact HorizontalFloatingToolbar height (<= $MAX_COMPACT_TOOLBAR_HEIGHT_DP.dp), " +
                 "was ${toolbarBounds.height}",
             toolbarBounds.height <= MAX_COMPACT_TOOLBAR_HEIGHT_DP.dp,
         )
+
+        val attributionNode = composeTestRule.onAllNodesWithText(photographerName).onFirst().assertIsDisplayed()
+        val attributionBounds = attributionNode.getUnclippedBoundsInRoot()
+        assertTrue(
+            "Expected peek sheet photographer attribution above floating toolbar " +
+                "(bottom=${attributionBounds.bottom}, toolbarTop=${toolbarBounds.top})",
+            attributionBounds.bottom <= toolbarBounds.top,
+        )
+
+        composeTestRule.onNodeWithTag(PHOTO_DETAILS_INSPECT_ORB_TAG).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(PHOTO_HIDDEN_ATTRIBUTION_PILL_TAG).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(PHOTO_DETAILS_INSPECT_ORB_TAG).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(PHOTO_HIDDEN_ATTRIBUTION_PILL_TAG).assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    @Test
+    fun photoDetailsScreenDualPaneRendersSideBySideCanvasAndInspector() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val backDesc = context.getString(R.string.content_desc_back)
+        val openWebDesc = context.getString(R.string.details_action_open_web)
+
+        composeTestRule.setContent {
+            PreviewScaffold(widthDp = 900, heightDp = 700, darkTheme = false) { sharedScope, visibilityScope ->
+                PhotoDetailsScreen(
+                    sharedTransitionScope = sharedScope,
+                    animatedVisibilityScope = visibilityScope,
+                    state = UiPreviewFixtures.photoDetailsState,
+                    onRetry = {},
+                    onTrackDownload = {},
+                    onToggleFavorite = {},
+                    onBack = {},
+                    onUserClick = {},
+                    onTagClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription(backDesc).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(openWebDesc).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(PHOTO_DETAILS_INSPECT_ORB_TAG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(PHOTO_CANVAS_IMAGE_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(PHOTO_TOOLBAR_TAG).assertIsDisplayed()
+        composeTestRule.onAllNodesWithText(UiPreviewFixtures.samplePhoto.user.name).onFirst().assertIsDisplayed()
+        composeTestRule.onNodeWithText("f/2.8").assertIsDisplayed()
+        composeTestRule.onNodeWithText("160").assertIsDisplayed()
     }
 }

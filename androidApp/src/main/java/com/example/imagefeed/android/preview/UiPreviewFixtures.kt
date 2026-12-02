@@ -443,7 +443,6 @@ fun PhotoCanvasPaneCompactPreview() {
                 animatedVisibilityScope = visibilityScope,
                 photo = photo,
                 painter = ColorPainter(ambientTint ?: MaterialTheme.colorScheme.primaryContainer),
-                aspectRatio = photo.width.toFloat() / photo.height.toFloat(),
                 isDualPane = false,
                 ambientTint = ambientTint,
                 onUserClick = {},

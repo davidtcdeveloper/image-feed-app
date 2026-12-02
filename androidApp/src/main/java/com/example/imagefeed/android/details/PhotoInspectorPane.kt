@@ -14,10 +14,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Grid
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,7 +68,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.example.imagefeed.android.R
-import com.example.imagefeed.android.adaptive.LocalAdaptiveLayoutInfo
+import com.example.imagefeed.android.computeExifGridColumns
 import com.example.imagefeed.android.designsystem.LocalAppSharedTransition
 import com.example.imagefeed.android.theme.PhotoSwatch
 import com.example.imagefeed.android.theme.deriveTonalSwatches
@@ -82,6 +84,7 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -91,6 +94,7 @@ fun PhotoInspectorPane(
     stats: PhotoStats?,
     showPhotographerHeader: Boolean = false,
     enableAvatarSharedElement: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     onUserClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -102,7 +106,7 @@ fun PhotoInspectorPane(
     Column(
         modifier =
             modifier
-                .padding(16.dp),
+                .padding(contentPadding),
     ) {
         // Optional photographer header in dual-pane sidebar
         if (showPhotographerHeader) {
@@ -306,34 +310,36 @@ fun PhotoInspectorPane(
                     } ?: "--"
                 val isoVal = exif.iso?.toString() ?: "--"
 
-                val isCompact = LocalAdaptiveLayoutInfo.current.isCompactWidth
-                Grid(
-                    modifier = Modifier.fillMaxWidth(),
-                    config = {
-                        repeat(if (isCompact) 2 else 4) { column(1.fr) }
-                        gap(8.dp)
-                    },
-                ) {
-                    ExifBentoCell(
-                        icon = Icons.Default.Camera,
-                        label = stringResource(R.string.details_exif_aperture),
-                        value = apertureVal,
-                    )
-                    ExifBentoCell(
-                        icon = Icons.Default.Timer,
-                        label = stringResource(R.string.details_exif_exposure),
-                        value = shutterVal,
-                    )
-                    ExifBentoCell(
-                        icon = Icons.Default.Lens,
-                        label = stringResource(R.string.details_exif_focal_length),
-                        value = focalVal,
-                    )
-                    ExifBentoCell(
-                        icon = Icons.Default.Iso,
-                        label = stringResource(R.string.details_exif_iso),
-                        value = isoVal,
-                    )
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val exifColumnCount = computeExifGridColumns(maxWidth.value.roundToInt())
+                    Grid(
+                        modifier = Modifier.fillMaxWidth(),
+                        config = {
+                            repeat(exifColumnCount) { column(1.fr) }
+                            gap(8.dp)
+                        },
+                    ) {
+                        ExifBentoCell(
+                            icon = Icons.Default.Camera,
+                            label = stringResource(R.string.details_exif_aperture),
+                            value = apertureVal,
+                        )
+                        ExifBentoCell(
+                            icon = Icons.Default.Timer,
+                            label = stringResource(R.string.details_exif_exposure),
+                            value = shutterVal,
+                        )
+                        ExifBentoCell(
+                            icon = Icons.Default.Lens,
+                            label = stringResource(R.string.details_exif_focal_length),
+                            value = focalVal,
+                        )
+                        ExifBentoCell(
+                            icon = Icons.Default.Iso,
+                            label = stringResource(R.string.details_exif_iso),
+                            value = isoVal,
+                        )
+                    }
                 }
             }
         }

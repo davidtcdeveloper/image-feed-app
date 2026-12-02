@@ -1,7 +1,6 @@
 package com.example.imagefeed.android.details
 
 import android.content.Context
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,16 +40,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.blur.BlurRadiusSpec
-import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
@@ -84,14 +77,7 @@ internal const val MIN_ZOOM_SCALE = 1f
 internal const val MAX_ZOOM_SCALE = 4f
 internal const val DOUBLE_TAP_ZOOM_SCALE = 2.5f
 private const val ZOOM_EPSILON = 0.01f
-private const val COMPACT_MIN_ASPECT_RATIO = 0.6f
-private const val COMPACT_MAX_ASPECT_RATIO = 1.8f
-private const val ATTRIBUTION_BLUR_START_FRACTION = 0.72f
 private const val DUAL_PANE_SCRIM_ALPHA = 0.78f
-private const val COMPACT_SCRIM_MID_STOP = 0.35f
-private const val COMPACT_SCRIM_MID_ALPHA = 0.84f
-private const val COMPACT_SCRIM_BOTTOM_ALPHA = 0.96f
-private val ATTRIBUTION_BLUR_MAX_RADIUS = 14.dp
 
 const val PHOTO_CANVAS_IMAGE_TAG = "photo_canvas_image"
 
@@ -180,17 +166,6 @@ internal fun calculateDoubleTapTarget(
         }
     }
 
-internal fun canApplyProgressiveBlur(
-    enabled: Boolean,
-    sdkInt: Int,
-    isInspection: Boolean,
-    reducedMotion: Boolean,
-): Boolean =
-    enabled &&
-        sdkInt >= Build.VERSION_CODES.TIRAMISU &&
-        !isInspection &&
-        !reducedMotion
-
 internal fun isReducedMotionActive(context: Context): Boolean =
     try {
         Settings.Global.getFloat(
@@ -210,11 +185,11 @@ fun PhotoCanvasPane(
     animatedVisibilityScope: AnimatedVisibilityScope? = LocalAppSharedTransition.current?.animatedVisibilityScope,
     photo: Photo,
     painter: Painter,
-    aspectRatio: Float,
     isDualPane: Boolean,
     onUserClick: (String) -> Unit,
     ambientTint: Color? = null,
     enableAvatarSharedElement: Boolean = true,
+    onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val isInspection = LocalInspectionMode.current
@@ -226,7 +201,6 @@ fun PhotoCanvasPane(
     var offset by remember(photo.id) { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var zoomAnimJob by remember(photo.id) { mutableStateOf<Job?>(null) }
-    val isZoomed by remember(photo.id) { derivedStateOf { scale > MIN_ZOOM_SCALE + ZOOM_EPSILON } }
 
     DisposableEffect(photo.id) {
         onDispose {
@@ -263,15 +237,6 @@ fun PhotoCanvasPane(
             }
         }
 
-    val containerModifier =
-        if (isDualPane) {
-            modifier.fillMaxSize()
-        } else {
-            modifier
-                .fillMaxWidth()
-                .aspectRatio(aspectRatio.coerceIn(COMPACT_MIN_ASPECT_RATIO, COMPACT_MAX_ASPECT_RATIO))
-        }
-
     val photoSharedElementModifier =
         if (sharedTransitionScope != null && animatedVisibilityScope != null) {
             with(sharedTransitionScope) {
@@ -286,7 +251,8 @@ fun PhotoCanvasPane(
 
     Box(
         modifier =
-            containerModifier
+            modifier
+                .fillMaxSize()
                 .background(ambientBrush)
                 .clipToBounds()
                 .onSizeChanged { newSize ->
@@ -303,8 +269,9 @@ fun PhotoCanvasPane(
                     .fillMaxSize()
                     .testTag(PHOTO_CANVAS_IMAGE_TAG)
                     .semantics { photoZoomScale = scale }
-                    .pointerInput(photo.id, isReducedMotion) {
+                    .pointerInput(photo.id, isReducedMotion, onTap) {
                         detectTapGestures(
+                            onTap = onTap?.let { handler -> { handler() } },
                             onDoubleTap = { tapOffset ->
                                 zoomAnimJob?.cancel()
                                 val start = PhotoZoomTransform(scale = scale, offset = offset)
@@ -342,9 +309,8 @@ fun PhotoCanvasPane(
                         scaleY = scale
                         translationX = offset.x
                         translationY = offset.y
-                    }.attributionBottomProgressiveBlur(enabled = !isZoomed)
-                    .then(photoSharedElementModifier),
-            contentScale = if (isDualPane) ContentScale.Fit else ContentScale.Crop,
+                    }.then(photoSharedElementModifier),
+            contentScale = ContentScale.Fit,
         )
 
         if (isDualPane) {
@@ -353,13 +319,6 @@ fun PhotoCanvasPane(
                 enableAvatarSharedElement = enableAvatarSharedElement,
                 onUserClick = onUserClick,
                 modifier = Modifier.align(Alignment.BottomStart),
-            )
-        } else {
-            CompactAttributionOverlay(
-                photo = photo,
-                enableAvatarSharedElement = enableAvatarSharedElement,
-                onUserClick = onUserClick,
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
@@ -461,132 +420,6 @@ private fun DualPaneAttributionOverlay(
                     modifier = Modifier.size(16.dp),
                 )
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun CompactAttributionOverlay(
-    photo: Photo,
-    enableAvatarSharedElement: Boolean,
-    onUserClick: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalPlatformContext.current
-    val sharedTransition = LocalAppSharedTransition.current
-    val scrimSurface = MaterialTheme.colorScheme.surface
-
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        COMPACT_SCRIM_MID_STOP to scrimSurface.copy(alpha = COMPACT_SCRIM_MID_ALPHA),
-                        1f to scrimSurface.copy(alpha = COMPACT_SCRIM_BOTTOM_ALPHA),
-                    ),
-                ).padding(top = 36.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onUserClick(photo.user.username)
-                    },
-        ) {
-            val avatarPainter =
-                rememberAsyncImagePainter(
-                    model =
-                        ImageRequest
-                            .Builder(context)
-                            .data(photo.user.profileImage.medium)
-                            .crossfade(true)
-                            .build(),
-                )
-            val baseAvatarModifier = Modifier.size(44.dp)
-            val avatarModifier =
-                if (enableAvatarSharedElement && photo.user.username.isNotBlank() && sharedTransition != null) {
-                    with(sharedTransition.sharedTransitionScope) {
-                        baseAvatarModifier.sharedElement(
-                            sharedContentState = rememberSharedContentState(key = "avatar_${photo.user.username}"),
-                            animatedVisibilityScope = sharedTransition.animatedVisibilityScope,
-                        )
-                    }
-                } else {
-                    baseAvatarModifier
-                }
-
-            Image(
-                painter = avatarPainter,
-                contentDescription = stringResource(R.string.content_desc_photographer_avatar),
-                contentScale = ContentScale.Crop,
-                modifier =
-                    avatarModifier
-                        .clip(CircleShape)
-                        .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = photo.user.name,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (photo.user.username.isNotEmpty()) {
-                    Text(
-                        text = "@${photo.user.username}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = stringResource(R.string.search_user_card_view_profile_accessibility),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-/**
- * Applies a subtle progressive vertical blur over the bottom attribution region of a photo
- * strictly on API 33+ when reduced motion and inspection mode are inactive, degrading
- * gracefully to the tonal scrim on API 29-32.
- */
-@Composable
-private fun Modifier.attributionBottomProgressiveBlur(enabled: Boolean = true): Modifier {
-    val context = LocalContext.current
-    val isInspection = LocalInspectionMode.current
-    val reducedMotion = remember(context) { isReducedMotionActive(context) }
-    val shouldBlur =
-        canApplyProgressiveBlur(
-            enabled = enabled,
-            sdkInt = Build.VERSION.SDK_INT,
-            isInspection = isInspection,
-            reducedMotion = reducedMotion,
-        )
-    return if (!shouldBlur) {
-        this
-    } else {
-        blur {
-            blurRadiusSpec =
-                BlurRadiusSpec.verticalGradient(
-                    listOf(
-                        BlurStop(fraction = ATTRIBUTION_BLUR_START_FRACTION, radius = 0.dp),
-                        BlurStop(fraction = 1f, radius = ATTRIBUTION_BLUR_MAX_RADIUS),
-                    ),
-                )
-            edgeTreatment = BlurredEdgeTreatment.Rectangle
         }
     }
 }

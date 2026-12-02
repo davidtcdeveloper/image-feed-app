@@ -46,6 +46,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 private val DEFAULT_SATIN_BLUR_RADIUS = 16.dp
 private const val DEFAULT_SATIN_END_FRACTION = 0.18f
 
+internal fun canApplyProgressiveBlur(
+    enabled: Boolean,
+    sdkInt: Int,
+    isInspection: Boolean,
+    reducedMotion: Boolean,
+): Boolean =
+    enabled &&
+        sdkInt >= Build.VERSION_CODES.TIRAMISU &&
+        !isInspection &&
+        !reducedMotion
+
 private fun isReducedMotionActive(context: Context): Boolean =
     try {
         Settings.Global.getFloat(
@@ -74,10 +85,12 @@ fun Modifier.satinProgressiveBlur(
     val reducedMotion = remember(context) { isReducedMotionActive(context) }
 
     val canApplyRenderEffectBlur =
-        enabled &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !isInspection &&
-            !reducedMotion
+        canApplyProgressiveBlur(
+            enabled = enabled,
+            sdkInt = Build.VERSION.SDK_INT,
+            isInspection = isInspection,
+            reducedMotion = reducedMotion,
+        )
 
     val blurredModifier =
         if (canApplyRenderEffectBlur) {

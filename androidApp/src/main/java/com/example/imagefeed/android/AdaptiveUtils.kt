@@ -63,6 +63,7 @@ private const val WIDTH_EXPANDED_ULTRA_DP = 1200
 private const val WIDTH_EXPANDED_LARGE_DP = 840
 private const val WIDTH_MEDIUM_DP = 600
 private const val WIDTH_COLLECTIONS_EXPANDED_DP = 900
+private const val WIDTH_EXIF_FOUR_COL_DP = 520
 
 private const val PHOTO_CELL_ULTRA_DP = 240
 private const val PHOTO_CELL_LARGE_DP = 220
@@ -74,6 +75,10 @@ private const val MIN_COLS_ULTRA = 5
 private const val MIN_COLS_LARGE = 4
 private const val MIN_COLS_MEDIUM = 3
 private const val COLS_COMPACT = 2
+private const val EXIF_COLS_NARROW = 2
+private const val EXIF_COLS_WIDE = 4
+
+fun computeExifGridColumns(widthDp: Int): Int = if (widthDp >= WIDTH_EXIF_FOUR_COL_DP) EXIF_COLS_WIDE else EXIF_COLS_NARROW
 
 fun computeGridColumns(screenWidthDp: Int): StaggeredGridCells =
     when {

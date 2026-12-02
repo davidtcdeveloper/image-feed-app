@@ -5,6 +5,7 @@ package com.example.imagefeed.android.details
 import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.example.imagefeed.android.designsystem.canApplyProgressiveBlur
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
