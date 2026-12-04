@@ -1,11 +1,11 @@
 # Detachable Photo Detail Window — Cross-Platform Feasibility & Architecture Evaluation
 
-* **Status:** Accepted
+* **Status:** Decomposed
 * **Date:** 2026-12-04
 * **Source:** Internal product & architecture feasibility exploration
 * **Target Platforms:** macOS (`14.0+`, `macosApp`), iPadOS (`17.0+`, `iosApp`), Android (`minSdk 29`, `targetSdk 37`, `androidApp` tablets/foldables/desktop windowing)
 * **Scope:** Multi-window detachment of Photo Details across shared KMP (`:feature-details`, `:core-model`, `:core-database`, `:shared`), Apple SwiftUI (`iosApp/iosApp/**`, `iosApp/project.yml`, `Localizable.xcstrings`), and Android Compose (`android/core-ui/**`, `android/feature-details/**`, `androidApp/**`, `AndroidManifest.xml`, `android/feature-details/src/main/res/values/strings.xml`).
-* **Child Specs:** Pending
+* **Child Specs:** [`98`](../98_details_shared_ttl_cache.md) (shared TTL cache), [`99`](../99_apple_detachable_photo_detail_window.md) (Apple multi-window), [`100`](../100_android_detachable_photo_detail_window.md) (Android multi-window) — all Wave 1, parallel
 
 ---
 
