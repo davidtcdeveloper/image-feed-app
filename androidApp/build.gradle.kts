@@ -49,6 +49,8 @@ configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
 }
 
 dependencies {
+    implementation(project(":android-core-ui"))
+    implementation(project(":android-feature-details"))
     implementation(project(":shared"))
 
     // Jetpack Compose
@@ -76,10 +78,6 @@ dependencies {
     // Coil (Image Loading)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-
-    // Google Maps Integration
-    implementation(libs.play.services.maps)
-    implementation(libs.maps.compose)
 
     // Baseline Profile & Performance Tooling
     implementation(libs.androidx.profileinstaller)

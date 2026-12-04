@@ -11,7 +11,9 @@ Completed across Specs 46–49 (`specs/archive/46_*` through `49_*`), the projec
 ```mermaid
 graph TD
     subgraph Platform["Platform UI Shells (Thin Declarative Views)"]
-        Android["androidApp (Compose + Nav 3)"]
+        Android["androidApp (Nav 3 + 5 Feature UIs)"]
+        AndroidDetailsUI[":android-feature-details (PhotoDetails UI + Maps)"]
+        AndroidCoreUI[":android-core-ui (DesignSystem, Components, Theme)"]
         Apple["iosApp / macosApp (SwiftUI)"]
     end
 
@@ -35,7 +37,9 @@ graph TD
         Model[":core-model (Photo, PhotoCollection, Topic, AppError, Statistics)"]
     end
 
-    Android --> Shared
+    Android --> AndroidDetailsUI & AndroidCoreUI & Shared
+    AndroidDetailsUI --> AndroidCoreUI & Details & Mvi & Model
+    AndroidCoreUI --> Model
     Apple --> Shared
     Shared --> Feed & Details & Favorites & Search & Collections & Profile
     Feed & Search & Collections & Profile --> Network & Mvi & Model
@@ -53,8 +57,8 @@ graph TD
   * `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` each own their API clients, repositories/storage integrations, Metro `@BindingContainer` modules, ViewModels, feature-local models (`PhotoStats`, `UserStats`), and `commonTest` suites.
 * **Umbrella Module (`:shared`)**:
   * [`shared/build.gradle.kts`](../shared/build.gradle.kts) builds the static Apple framework (`baseName = "shared"`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, selectively exporting `:core-model`, `:core-mvi`, and all six `:feature-*` modules while keeping `:core-network` and `:core-database` `implementation`-scoped to minimize ObjC/Swift bridging overhead and hide internal Room types.
-* **UI Shell Layering (Spec 96)**:
-  * Both `:androidApp` (`MainActivity`/`navigation` → `features/*` → `designsystem`/`components`/`theme`/`adaptive`/`util`) and `iosApp/iosApp` (`App`/`Navigation` → `Features/*` → `DesignSystem`) enforce acyclic one-way dependencies guarded on Android by [`UiPackageBoundaryTest.kt`](../androidApp/src/test/java/com/example/imagefeed/android/UiPackageBoundaryTest.kt).
+* **UI Shell Layering (Specs 96–97)**:
+  * Android physically isolates `:android-core-ui` (`android/core-ui`, depending solely on `:core-model`) and `:android-feature-details` (`android/feature-details`, isolating `play-services-maps`, `maps-compose`, and `R.raw.map_style_dark`) via flat project mappings in `settings.gradle.kts`, while `:androidApp` guards its remaining 5 feature packages via [`UiPackageBoundaryTest.kt`](../androidApp/src/test/java/com/example/imagefeed/android/UiPackageBoundaryTest.kt). `iosApp/iosApp` (`App`/`Navigation` → `Features/*` → `DesignSystem`) enforces acyclic one-way folder boundaries.
 
 ---
 
@@ -91,14 +95,15 @@ graph TD
 ## 5. Build Infrastructure (`build-logic` Convention Plugins)
 
 * **Included Build**: [`build-logic/convention`](../build-logic/convention/build.gradle.kts) is included via `pluginManagement.includeBuild("build-logic")` in [`settings.gradle.kts`](../settings.gradle.kts) (which maps flat logical names `:core-*` and `:feature-*` via `.projectDir` to avoid empty intermediate projects) and shares [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) through [`build-logic/settings.gradle.kts`](../build-logic/settings.gradle.kts). Both settings files use repository `content { }` filtering (`google()`, `gradlePluginPortal()`, `mavenCentral()`). `:convention` compiles with `java-gradle-plugin` + `kotlin.jvm` pinned via `java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }` and `kotlin { jvmToolchain(21) }` (required by Metro `1.6.0`) without `kotlin-dsl`.
-* **Single-Classloader Contract**: External plugin artifacts are declared `compileOnly(...)` in `build-logic:convention`, while root [`build.gradle.kts`](../build.gradle.kts) retains `apply false` plugin declarations (and zero `subprojects {}` blocks) so all 13 modules resolve AGP, KGP, and third-party Gradle plugins through one shared root classloader.
+* **Single-Classloader Contract**: External plugin artifacts are declared `compileOnly(...)` in `build-logic:convention`, while root [`build.gradle.kts`](../build.gradle.kts) retains `apply false` plugin declarations (and zero `subprojects {}` blocks) so all 15 modules resolve AGP, KGP, and third-party Gradle plugins through one shared root classloader.
 * **Convention Plugins**:
   * `imagefeed.quality` ([`QualityConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/QualityConventionPlugin.kt)): Applies and configures `ktlint` and `detekt` strictly on concrete modules.
   * `imagefeed.kmp.library` ([`KmpLibraryConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/KmpLibraryConventionPlugin.kt)): Applies KMP, AGP KMP Library, and `imagefeed.quality`, configures `jvmToolchain(17)`, `"android"` target (`compileSdk`, `minSdk`, `withHostTest {}`), `iosArm64()`, `iosSimulatorArm64()`, and `macosArm64()`.
   * `imagefeed.kmp.feature` ([`KmpFeatureConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/KmpFeatureConventionPlugin.kt)): Applies `imagefeed.kmp.library`, `org.jetbrains.kotlin.plugin.serialization`, and `imagefeed.metro`, and wires shared `commonMain` (`:core-model`, `:core-mvi`, `:core-network`, `androidx-lifecycle-viewmodel`, `kotlinx-coroutines-core`, `bundles.ktor-common`, `kotlin-serialization-json`) and `commonTest` (`kotlin("test")`, `kotlinx-coroutines-test`, `ktor-client-mock`) dependencies across all six `:feature-*` modules.
   * `imagefeed.metro` ([`MetroConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/MetroConventionPlugin.kt)): Applies `dev.zacsweers.metro` with `enabled = true`, `debug = false`.
   * `imagefeed.android.application` ([`AndroidApplicationConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidApplicationConventionPlugin.kt)): Applies `com.android.application` and `imagefeed.quality` with catalog SDKs, Java `17` `compileOptions`, and `jvmToolchain(17)`.
+  * `imagefeed.android.compose.library` ([`AndroidComposeLibraryConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidComposeLibraryConventionPlugin.kt)): Applies `com.android.library`, `org.jetbrains.kotlin.plugin.compose`, and `imagefeed.quality` with catalog SDKs, Compose enabled, Java `17` `compileOptions`, and `jvmToolchain(17)`.
   * `imagefeed.android.test` ([`AndroidTestConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidTestConventionPlugin.kt)): Applies `com.android.test` and `imagefeed.quality` with catalog SDKs and `jvmToolchain(17)`.
 * **Lazy `local.properties` & `BuildKonfig` Generation**: [`AndroidSdkConfig.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidSdkConfig.kt) exposes `Project.localPropertyProvider(key)` backed by `providers.fileContents(isolated.rootProject.projectDirectory.file("local.properties"))` with `.orElse("")` fallback, wired lazily into `androidApp`'s `androidComponents { onVariants { ... } }` `manifestPlaceholders` and `:core-network`'s cacheable [`GenerateBuildKonfigTask`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/GenerateBuildKonfigTask.kt) without configuration-time `.get()` / `.orNull`.
 * **TestKit Verification**: [`ConventionPluginsTest.kt`](../build-logic/convention/src/test/kotlin/com/example/imagefeed/buildlogic/ConventionPluginsTest.kt) validates all registered convention plugins, configuration-cache reuse, and lazy `local.properties` wiring via `./gradlew -p build-logic :convention:test`.
-* **Isolated Projects Status**: `12/13` non-KSP modules pass `-Dorg.gradle.unsafe.isolated-projects=true` with zero violations; `org.gradle.unsafe.isolated-projects=true` remains intentionally omitted in [`gradle.properties`](../gradle.properties) until upstream KSP fixes `KspSubpluginKt.nonSelfDeps` inside `:core-database` (currently KSP `2.3.6`).
+* **Isolated Projects Status**: `14/15` non-KSP modules pass `-Dorg.gradle.unsafe.isolated-projects=true` with zero violations; `org.gradle.unsafe.isolated-projects=true` remains intentionally omitted in [`gradle.properties`](../gradle.properties) until upstream KSP fixes `KspSubpluginKt.nonSelfDeps` inside `:core-database` (currently KSP `2.3.6`).

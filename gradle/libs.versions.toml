@@ -105,6 +105,7 @@ androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", 
 # Build Logic Plugin Classpath
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-compose-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 kotlin-serialization-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-serialization", version.ref = "kotlin" }
 metro-gradlePlugin = { group = "dev.zacsweers.metro", name = "gradle-plugin", version.ref = "metro" }
 ktlint-gradlePlugin = { group = "org.jlleitschuh.gradle", name = "ktlint-gradle", version.ref = "ktlint" }
@@ -141,4 +142,5 @@ imagefeed-kmp-library = { id = "imagefeed.kmp.library" }
 imagefeed-kmp-feature = { id = "imagefeed.kmp.feature" }
 imagefeed-metro = { id = "imagefeed.metro" }
 imagefeed-android-application = { id = "imagefeed.android.application" }
+imagefeed-android-compose-library = { id = "imagefeed.android.compose.library" }
 imagefeed-android-test = { id = "imagefeed.android.test" }

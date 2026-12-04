@@ -55,6 +55,7 @@ import com.example.imagefeed.android.util.rememberBlurHashPlaceholder
 import com.example.imagefeed.model.PhotoCollection
 import com.example.imagefeed.model.User
 import com.example.imagefeed.presentation.profile.ProfileTab
+import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 @Composable
 fun ProfileTabSelector(
@@ -251,8 +252,8 @@ fun CollectionRowLayout(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     val photosCount =
-                        pluralStringResource(R.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos)
-                    val curatedBy = stringResource(R.string.collections_curated_by)
+                        pluralStringResource(CoreUiR.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos)
+                    val curatedBy = stringResource(CoreUiR.string.collections_curated_by)
                     Text(
                         text = "$photosCount  ·  $curatedBy ${collection.user.name}",
                         style = MaterialTheme.typography.bodySmall,

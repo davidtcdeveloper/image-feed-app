@@ -13,13 +13,13 @@ Use this skill whenever a change touches UI layout, themes, typography, navigati
 ## 1. Ephemeral Storage & Fixtures
 
 - **Zero Git PNGs**: Never commit snapshot PNGs. Save captures exclusively under `<Artifact Directory Path>/ui-review/<spec-id>/before/<platform>/` and `.../after/<platform>/`.
-- Keep previews/snapshots offline and Unsplash-compliant using color/BlurHash placeholders and static fixtures ([`CorePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/CorePreviewFixtures.kt), [`FeaturePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/FeaturePreviewFixtures.kt), [`UIPreviewFixtures.swift`](../../../iosApp/iosApp/Preview/UIPreviewFixtures.swift))—never fetch or store real Unsplash images.
+- Keep previews/snapshots offline and Unsplash-compliant using color/BlurHash placeholders and static fixtures ([`CorePreviewFixtures.kt`](../../../android/core-ui/src/main/java/com/example/imagefeed/android/preview/CorePreviewFixtures.kt), [`DetailsPreviewFixtures.kt`](../../../android/feature-details/src/main/java/com/example/imagefeed/android/features/details/DetailsPreviewFixtures.kt), [`FeaturePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/FeaturePreviewFixtures.kt), [`UIPreviewFixtures.swift`](../../../iosApp/iosApp/Preview/UIPreviewFixtures.swift))—never fetch or store real Unsplash images.
 
 ## 2. Platform Capture Tools
 
 ### Android — Compose Preview Sidecar
 - **Precondition**: Ensure `local.properties` sets `sdk.dir` in worktrees and check `~/.android/cli/sidecars/compose-preview.json` via `curl -s <URL>/api/status`. If the log shows an outdated CLI, run `android update` (unsandboxed) then `POST http://127.0.0.1:<PORT>/__launcher/retry`.
-- **Render**: `POST <URL>/api/session` with header `X-Sidecar-Conversation: <conversation-id>`, `"project_dir"`, `"reference": "gradle://.?:androidApp@debug"`, `"fqns"`, `"output_dir"`, and `"wait": true`. Never invoke `android preview render` directly.
+- **Render**: `POST <URL>/api/session` with header `X-Sidecar-Conversation: <conversation-id>`, `"project_dir"`, `"reference": "gradle://.?:<module>@debug"` (`androidApp`, `android-core-ui`, or `android-feature-details`), `"fqns"`, `"output_dir"`, and `"wait": true`. Never invoke `android preview render` directly.
 - Target stateless `@Preview` functions (Compact Light/Dark, Expanded `900x700`) in `androidApp/.../*Screen.kt` (check existing `@Preview` blocks in the edited screen or `designsystem/`).
 
 ### Apple (`iosApp` & `macosApp`) — Two-Tier Matrix

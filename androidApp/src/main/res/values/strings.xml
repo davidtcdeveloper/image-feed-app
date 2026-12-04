@@ -9,21 +9,12 @@
     <string name="nav_back">Back</string>
     <string name="nav_search_accessibility">Search</string>
     <string name="nav_shuffle_accessibility">Shuffle</string>
-    <string name="nav_rail_expand_accessibility">Expand navigation rail</string>
-    <string name="nav_rail_collapse_accessibility">Collapse navigation rail</string>
-    <string name="nav_rail_state_expanded">Expanded</string>
-    <string name="nav_rail_state_collapsed">Collapsed</string>
     <string name="macos_sidebar_prompt">Select a category from the sidebar</string>
 
     <!-- Feed Screen -->
     <string name="feed_title">Feed</string>
     <string name="feed_editorial_tab">Editorial</string>
-    <string name="feed_randomize_accessibility">Randomize</string>
-    <string name="feed_user_profile_accessibility">User profile</string>
-    <string name="feed_shake_loading">🎲 Shaking up a random photo…</string>
-    <string name="feed_error_title">Error Loading Feed</string>
     <string name="feed_error_unknown">Unknown error</string>
-    <string name="feed_action_retry">Retry</string>
 
     <!-- Favorites Screen -->
     <string name="favorites_title">Favorites</string>
@@ -32,10 +23,6 @@
 
     <!-- Curated Collections Feed -->
     <string name="collections_title">CURATED COLLECTIONS</string>
-    <string name="collections_curated_by">Curated by</string>
-    <string name="collections_preview_1_accessibility">Preview photo 1</string>
-    <string name="collections_preview_2_accessibility">Preview photo 2</string>
-    <string name="collections_curator_avatar_accessibility">Curator profile image</string>
     <string name="collections_error_loading">Failed to load collections</string>
 
     <!-- Collection Details -->
@@ -79,37 +66,6 @@
     <string name="search_filter_color_green">Green</string>
     <string name="search_filter_color_teal">Teal</string>
     <string name="search_filter_color_blue">Blue</string>
-    <string name="search_user_card_view_profile_accessibility">View Profile</string>
-
-    <!-- Photo Details & EXIF Telemetry -->
-    <string name="details_title">Details</string>
-    <string name="details_action_open_web">Open in Web</string>
-    <string name="details_action_download">Download High Resolution</string>
-    <string name="details_action_download_accessibility">Download photo</string>
-    <string name="details_action_inspect_accessibility">Inspect photo details</string>
-    <string name="details_error_loading">Failed to load details</string>
-    <string name="details_placeholder_prompt">Select a photo to view high-resolution imagery, EXIF telemetry, and photographer insights.</string>
-    <string name="details_stat_views">Views</string>
-    <string name="details_stat_downloads">Downloads</string>
-    <string name="details_stat_likes">Likes</string>
-    <string name="details_views_trend_header">HISTORICAL VIEWS (LAST 30 DAYS)</string>
-    <string name="details_trend_30_day">30-Day Trend</string>
-    <string name="details_metric_peak">Peak: %1$s</string>
-    <string name="details_metric_min">Min: %1$s</string>
-    <string name="details_color_palette_header">COLOR PALETTE</string>
-    <string name="details_copied_to_clipboard">Copied %1$s to clipboard</string>
-    <string name="details_exif_header">CAMERA &amp; LENS SPECS</string>
-    <string name="details_exif_camera">Camera</string>
-    <string name="details_exif_aperture">Aperture</string>
-    <string name="details_exif_exposure">Exposure Time</string>
-    <string name="details_exif_focal_length">Focal Length</string>
-    <string name="details_exif_iso">ISO</string>
-    <string name="details_location_header">LOCATION</string>
-    <string name="details_location_pin_accessibility">Location Pin</string>
-    <string name="details_location_open_maps">Open in Google Maps</string>
-    <string name="details_location_fallback_title">Photo Location</string>
-    <string name="details_location_unknown">Unknown Coordinates</string>
-    <string name="details_related_tags_header">RELATED TAGS</string>
 
     <!-- User Profile & Insights -->
     <string name="profile_title_fallback">Profile</string>
@@ -133,40 +89,14 @@
     <string name="profile_action_open_browser_accessibility">Open Profile in Browser</string>
 
     <!-- System Errors -->
-    <string name="error_network">No internet connection. Please check your network.</string>
-    <string name="error_timeout">The server took too long to respond. Please try again.</string>
-    <string name="error_not_found">The requested item could not be found.</string>
-    <string name="error_server">Server error (%1$d). Please try again later.</string>
     <string name="error_random_photo">Failed to load random photo. Please try again.</string>
-    <string name="error_unknown">An unexpected error occurred.</string>
 
     <!-- Additional UI Keys -->
-    <string name="action_retry">Retry</string>
     <string name="search_failed">Search failed</string>
     <string name="profile_error_loading">Failed to load profile</string>
-    <string name="details_error_photo">Failed to load photo</string>
-    <string name="details_metric_latest">Latest: %1$s</string>
-    <string name="details_download_full">Full</string>
-    <string name="details_download_raw">RAW</string>
-    <string name="details_share_title">Share Photo</string>
-    <string name="details_share_error">Unable to share photo</string>
-    <string name="details_share_subject_fallback">Unsplash Photo</string>
-    <string name="details_bookmark_saved">Saved to bookmarks</string>
-    <string name="details_bookmark_removed">Removed from bookmarks</string>
-    <string name="details_bookmark_add">Bookmark</string>
-    <string name="details_bookmark_remove">Remove Bookmark</string>
-    <string name="details_download_error">Could not open download link</string>
-    <string name="details_location_lat_lon">Lat: %1$s, Lon: %2$s</string>
-    <string name="details_location_captured">Captured Location</string>
-    <string name="details_clipboard_hex_label">Hex Color</string>
-    <string name="content_desc_photographer_avatar">Photographer avatar</string>
-    <string name="content_desc_map_launcher">Map Launcher</string>
-    <string name="content_desc_back">Back</string>
     <string name="content_desc_history">History</string>
     <string name="content_desc_delete">Delete</string>
     <string name="content_desc_selected">Selected</string>
     <string name="content_desc_location">Location</string>
     <string name="content_desc_open_in_browser">Open in Browser</string>
-    <string name="content_desc_share">Share</string>
 </resources>
-

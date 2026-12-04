@@ -94,7 +94,7 @@ The codebase uses **Vertical Feature Ownership** with a `:shared` umbrella frame
 
 | Layer | Modules | Responsibility |
 | :--- | :--- | :--- |
-| **Platform Shells** | `:androidApp`, `iosApp` / `macosApp` | Thin Compose and SwiftUI shells observing shared state flows |
+| **Platform Shells** | `:androidApp`, `:android-core-ui`, `:android-feature-details`, `iosApp` / `macosApp` | Thin Compose and SwiftUI shells (`:android-core-ui` for DesignSystem/theme, `:android-feature-details` for isolated Details + Maps) |
 | **Umbrella** | `:shared` | Aggregates Metro `@DependencyGraph` and exports the static Apple framework (`shared`) |
 | **Vertical Features** | `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` | Self-contained slices owning ViewModels, repositories, API clients, and `commonTest` suites |
 | **Foundational Core** | `:core-model`, `:core-mvi`, `:core-network`, `:core-database` | `@Serializable` models & `PhotoColorEngine`, MVI base contracts, Ktor client & `BuildKonfig`, Room KMP + `sqlite-bundled` |
@@ -154,7 +154,7 @@ You can also open the root folder in **Android Studio** (`androidApp` run config
 ./gradlew allTests
 
 # Android unit tests
-./gradlew :androidApp:testDebugUnitTest
+./gradlew :android-core-ui:testDebugUnitTest :android-feature-details:testDebugUnitTest :androidApp:testDebugUnitTest
 
 # Kotlin formatting & static analysis
 ./gradlew ktlintCheck detekt

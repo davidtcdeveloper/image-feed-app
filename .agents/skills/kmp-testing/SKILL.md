@@ -11,7 +11,7 @@ description: >-
 
 - Prefer integration/package-level tests driving `MviViewModel` via `viewModel.dispatch(intent)` and asserting emitted `state` and `effects`.
 - **Prohibited**: Asserting private implementation details, helper call counts, or intermediate private transitions.
-- Shared business/MVI logic is gated by `./gradlew allTests` (which includes `macosArm64Test`); platform UI shells use `androidApp/src/test`, `androidApp/src/androidTest`, and snapshot suites in [`ui-visual-review`](../ui-visual-review/SKILL.md).
+- Shared business/MVI logic is gated by `./gradlew allTests` (which includes `macosArm64Test`); platform UI shells use `android/{core-ui,feature-details}/src/{test,androidTest}`, `androidApp/src/{test,androidTest}`, and snapshot suites in [`ui-visual-review`](../ui-visual-review/SKILL.md).
 
 ## 2. Canonical Test Pattern
 

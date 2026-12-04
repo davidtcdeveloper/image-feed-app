@@ -24,6 +24,7 @@ ktlint {
 dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.kotlin.compose.gradlePlugin)
     compileOnly(libs.kotlin.serialization.gradlePlugin)
     compileOnly(libs.metro.gradlePlugin)
     compileOnly(libs.ktlint.gradlePlugin)
@@ -73,6 +74,10 @@ gradlePlugin {
         register("androidApplication") {
             id = "imagefeed.android.application"
             implementationClass = "com.example.imagefeed.buildlogic.AndroidApplicationConventionPlugin"
+        }
+        register("androidComposeLibrary") {
+            id = "imagefeed.android.compose.library"
+            implementationClass = "com.example.imagefeed.buildlogic.AndroidComposeLibraryConventionPlugin"
         }
         register("androidTest") {
             id = "imagefeed.android.test"

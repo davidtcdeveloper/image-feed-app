@@ -89,6 +89,7 @@ import com.example.imagefeed.presentation.collection.CollectionDetailState
 import com.example.imagefeed.presentation.collection.CollectionDetailViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -189,7 +190,7 @@ fun CollectionDetailScreenContent(
                         )
                         state.collection?.let {
                             Text(
-                                text = pluralStringResource(R.plurals.collections_photos_count, it.totalPhotos, it.totalPhotos),
+                                text = pluralStringResource(CoreUiR.plurals.collections_photos_count, it.totalPhotos, it.totalPhotos),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -442,7 +443,7 @@ fun CollectionDetailHeader(
 
                 Column {
                     Text(
-                        text = stringResource(R.string.collections_curated_by),
+                        text = stringResource(CoreUiR.string.collections_curated_by),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -469,7 +470,7 @@ fun CollectionDetailHeader(
             )
 
             Text(
-                text = pluralStringResource(R.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos),
+                text = pluralStringResource(CoreUiR.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
@@ -595,7 +596,7 @@ fun RelatedCollectionCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = pluralStringResource(R.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos),
+                    text = pluralStringResource(CoreUiR.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.8f),
                 )
