@@ -62,6 +62,10 @@ include(":feature-profile")
 project(":feature-profile").projectDir = file("feature/profile")
 
 include(":shared")
+include(":android-core-ui")
+project(":android-core-ui").projectDir = file("android/core-ui")
+include(":android-feature-details")
+project(":android-feature-details").projectDir = file("android/feature-details")
 include(":androidApp")
 include(":benchmark")
 

@@ -73,6 +73,7 @@ import com.example.imagefeed.model.User
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 private const val PAGINATION_PHOTO_THRESHOLD = 6
 private const val PAGINATION_COLLECTION_THRESHOLD = 4
@@ -324,8 +325,8 @@ fun CollectionRowCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     val photosCount =
-                        pluralStringResource(R.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos)
-                    val curatedBy = stringResource(R.string.collections_curated_by)
+                        pluralStringResource(CoreUiR.plurals.collections_photos_count, collection.totalPhotos, collection.totalPhotos)
+                    val curatedBy = stringResource(CoreUiR.string.collections_curated_by)
                     Text(
                         text = "$photosCount  ·  $curatedBy ${collection.user.name}",
                         style = MaterialTheme.typography.bodySmall,
@@ -493,7 +494,7 @@ fun UserRowCard(
 
             Icon(
                 imageVector = Icons.Default.PlayArrow,
-                contentDescription = stringResource(R.string.search_user_card_view_profile_accessibility),
+                contentDescription = stringResource(CoreUiR.string.search_user_card_view_profile_accessibility),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
             )

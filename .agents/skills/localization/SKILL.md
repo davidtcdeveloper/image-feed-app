@@ -11,7 +11,7 @@ description: >-
 ## 1. Zero Hardcoded Strings
 
 - Hardcoded user-visible text in Compose or SwiftUI is prohibited. Externalize all labels, titles, errors, actions, and accessibility strings:
-  - **Android**: [`strings.xml`](../../../androidApp/src/main/res/values/strings.xml) and [`plurals.xml`](../../../androidApp/src/main/res/values/plurals.xml).
+  - **Android**: [`strings.xml`](../../../androidApp/src/main/res/values/strings.xml), [`core-ui/strings.xml`](../../../android/core-ui/src/main/res/values/strings.xml) (plus `plurals.xml` under `android.nonTransitiveRClass=true`), and [`feature-details/strings.xml`](../../../android/feature-details/src/main/res/values/strings.xml).
   - **Apple**: [`Localizable.xcstrings`](../../../iosApp/iosApp/Localizable.xcstrings).
 - **Exceptions**: API topic slugs (`"nature"`, `"travel"`), logging, analytics IDs, and SF Symbol / Material icon names.
 
@@ -20,7 +20,7 @@ description: >-
 Never construct raw user-facing error strings in shared code:
 - **Shared Model**: [`AppError`](../../../core/model/src/commonMain/kotlin/com/example/imagefeed/model/AppError.kt) (`Network`, `Timeout`, `NotFound`, `Server(code)`, `Unknown(rawMessage)`).
 - **Mapping**: Map network/HTTP exceptions in [`AppErrorMapper`](../../../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/AppErrorMapper.kt).
-- **Platform Resolution**: Resolve strings via [`AppErrorLocalization.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/util/AppErrorLocalization.kt) on Android and [`AppErrorLocalization.swift`](../../../iosApp/iosApp/DesignSystem/AppErrorLocalization.swift) on Apple.
+- **Platform Resolution**: Resolve strings via [`AppErrorLocalization.kt`](../../../android/core-ui/src/main/java/com/example/imagefeed/android/util/AppErrorLocalization.kt) on Android and [`AppErrorLocalization.swift`](../../../iosApp/iosApp/DesignSystem/AppErrorLocalization.swift) on Apple.
 
 ## 3. Interpolation & Pluralization
 

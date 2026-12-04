@@ -65,6 +65,7 @@ import com.example.imagefeed.presentation.favorites.FavoritesState
 import com.example.imagefeed.presentation.favorites.FavoritesViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 @Composable
 fun FavoritesScreen(
@@ -84,7 +85,7 @@ fun FavoritesScreen(
                 is FavoritesEffect.ShowFavoriteRemovedSnackbar -> {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     launch {
-                        snackbarHostState.showSnackbar(context.getString(R.string.details_bookmark_removed))
+                        snackbarHostState.showSnackbar(context.getString(CoreUiR.string.details_bookmark_removed))
                     }
                 }
                 is FavoritesEffect.ShowErrorSnackbar -> {
@@ -255,7 +256,7 @@ fun FavoritesScreenContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Bookmark,
-                                    contentDescription = stringResource(R.string.details_bookmark_remove),
+                                    contentDescription = stringResource(CoreUiR.string.details_bookmark_remove),
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp),
                                 )

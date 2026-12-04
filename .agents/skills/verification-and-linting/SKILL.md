@@ -22,7 +22,7 @@ description: >-
   Run module-scoped tasks (e.g., `./gradlew :feature-<name>:allTests`, `./gradlew :shared:macosArm64Test`) for fast checks.
 - **Android debug build, unit tests & AndroidTest compilation**:
   ```bash
-  ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin
+  ./gradlew :android-core-ui:testDebugUnitTest :android-core-ui:compileDebugAndroidTestKotlin :android-feature-details:testDebugUnitTest :android-feature-details:compileDebugAndroidTestKotlin :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin
   ```
 - **Kotlin/Native Apple compilation**:
   ```bash

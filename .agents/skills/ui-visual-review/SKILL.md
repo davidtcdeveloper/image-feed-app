@@ -13,7 +13,7 @@ Use this skill whenever a change touches UI layout, themes, typography, navigati
 ## 1. Ephemeral Storage & Fixtures
 
 - **Zero Git PNGs**: Never commit snapshot PNGs. Save captures exclusively under `<Artifact Directory Path>/ui-review/<spec-id>/before/<platform>/` and `.../after/<platform>/`.
-- Keep previews/snapshots offline and Unsplash-compliant using color/BlurHash placeholders and static fixtures ([`CorePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/CorePreviewFixtures.kt), [`FeaturePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/FeaturePreviewFixtures.kt), [`UIPreviewFixtures.swift`](../../../iosApp/iosApp/Preview/UIPreviewFixtures.swift))—never fetch or store real Unsplash images.
+- Keep previews/snapshots offline and Unsplash-compliant using color/BlurHash placeholders and static fixtures ([`CorePreviewFixtures.kt`](../../../android/core-ui/src/main/java/com/example/imagefeed/android/preview/CorePreviewFixtures.kt), [`DetailsPreviewFixtures.kt`](../../../android/feature-details/src/main/java/com/example/imagefeed/android/features/details/DetailsPreviewFixtures.kt), [`FeaturePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/FeaturePreviewFixtures.kt), [`UIPreviewFixtures.swift`](../../../iosApp/iosApp/Preview/UIPreviewFixtures.swift))—never fetch or store real Unsplash images.
 
 ## 2. Platform Capture Tools
 
@@ -21,7 +21,7 @@ Use [`scripts/ui-snapshot.sh`](../../../scripts/ui-snapshot.sh) (unsandboxed) fo
 
 ### Android — Compose Preview Sidecar
 - **Precondition**: Ensure `local.properties` sets `sdk.dir` in worktrees and run `./scripts/ui-snapshot.sh android-status`. If the log shows an outdated CLI, run `android update` (unsandboxed) then `./scripts/ui-snapshot.sh android-retry`.
-- **Render**: `./scripts/ui-snapshot.sh android-render <conversation-id> <output-dir> <fqn1> [fqn2 ...]` (posts to `/api/session` with `gradle://.?:androidApp@debug` and `"wait": true`). Never invoke `android preview render` directly.
+- **Render**: `./scripts/ui-snapshot.sh android-render <conversation-id> <output-dir> <fqn1> [fqn2 ...]` (posts to `/api/session` with `gradle://.?:<module>@debug` for `androidApp`, `android-core-ui`, or `android-feature-details`, and `"wait": true`). Never invoke `android preview render` directly.
 - Target stateless `@Preview` functions (Compact Light/Dark, Expanded `900x700`) in `androidApp/.../*Screen.kt` (check existing `@Preview` blocks in the edited screen or `designsystem/`).
 
 ### Apple (`iosApp` & `macosApp`) — Two-Tier Matrix

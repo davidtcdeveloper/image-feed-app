@@ -416,6 +416,74 @@ class ConventionPluginsTest {
         assertFalse(Files.readString(mergedManifest).contains("test-maps-key"))
     }
 
+    @Test
+    fun `android compose library convention plugin configures compose library with configuration cache`() {
+        val projectDir = tempDir.resolve("android-compose-library-fixture")
+        initRootFixture(
+            projectDir = projectDir,
+            includes = listOf(":android-core-ui"),
+            includeSdkLocalProperty = true,
+        )
+
+        val libDir = projectDir.resolve("android-core-ui")
+        Files.createDirectories(libDir.resolve("src/main/kotlin/com/example/coreui"))
+        Files.writeString(
+            libDir.resolve("build.gradle.kts"),
+            """
+            plugins {
+                id("imagefeed.android.compose.library")
+            }
+
+            android {
+                namespace = "com.example.imagefeed.android.core.ui"
+            }
+
+            dependencies {
+                implementation(platform(libs.androidx.compose.bom))
+                implementation(libs.androidx.compose.ui)
+            }
+            """.trimIndent() + "\n",
+        )
+        Files.writeString(
+            libDir.resolve("src/main/kotlin/com/example/coreui/Greeting.kt"),
+            """
+            package com.example.coreui
+
+            import androidx.compose.runtime.Composable
+
+            @Composable
+            fun greeting(): Int = 42
+            """.trimIndent() + "\n",
+        )
+
+        val env = withAndroidHomeEnv()
+        val first =
+            runner(
+                projectDir,
+                ":android-core-ui:compileDebugKotlin",
+                ":android-core-ui:ktlintCheck",
+                ":android-core-ui:detekt",
+                "--configuration-cache",
+            ).withEnvironment(env).build()
+
+        assertEquals(TaskOutcome.SUCCESS, first.task(":android-core-ui:compileDebugKotlin")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, first.task(":android-core-ui:ktlintCheck")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, first.task(":android-core-ui:detekt")?.outcome)
+
+        val second =
+            runner(
+                projectDir,
+                ":android-core-ui:compileDebugKotlin",
+                ":android-core-ui:ktlintCheck",
+                ":android-core-ui:detekt",
+                "--configuration-cache",
+            ).withEnvironment(env).build()
+        assertTrue(
+            second.output.contains("Reusing configuration cache"),
+            "Expected configuration cache reuse on second run, got:\n${second.output}",
+        )
+    }
+
     private fun initRootFixture(
         projectDir: Path,
         includes: List<String>,

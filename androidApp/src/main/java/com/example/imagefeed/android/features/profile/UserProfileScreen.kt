@@ -73,6 +73,7 @@ import com.example.imagefeed.presentation.profile.UserProfileState
 import com.example.imagefeed.presentation.profile.UserProfileViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -137,7 +138,7 @@ fun UserProfileScreenContent(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.content_desc_back),
+                            contentDescription = stringResource(CoreUiR.string.content_desc_back),
                         )
                     }
                 },
@@ -205,7 +206,7 @@ fun UserProfileScreenContent(
                     Button(
                         onClick = { onRetry() },
                     ) {
-                        Text(stringResource(R.string.action_retry))
+                        Text(stringResource(CoreUiR.string.action_retry))
                     }
                 }
             } else {

@@ -49,6 +49,7 @@ import com.example.imagefeed.android.theme.ExpressiveLoadingIndicator
 import com.example.imagefeed.model.AppError
 import com.example.imagefeed.profile.model.UserStats
 import kotlin.math.roundToInt
+import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 private val ChartDateFormatter: java.time.format.DateTimeFormatter =
     java.time.format.DateTimeFormatter
@@ -268,7 +269,7 @@ fun InteractiveTimelineChart(
                     style = MaterialTheme.typography.labelSmall,
                 )
                 Text(
-                    text = stringResource(R.string.details_metric_peak, formatStatValue(maxVal.toInt())),
+                    text = stringResource(CoreUiR.string.details_metric_peak, formatStatValue(maxVal.toInt())),
                     color = onSurfaceColor,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 )

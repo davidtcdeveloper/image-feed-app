@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Photo Details & EXIF Telemetry -->
+    <string name="details_title">Details</string>
+    <string name="details_action_open_web">Open in Web</string>
+    <string name="details_action_download">Download High Resolution</string>
+    <string name="details_action_download_accessibility">Download photo</string>
+    <string name="details_action_inspect_accessibility">Inspect photo details</string>
+    <string name="details_error_loading">Failed to load details</string>
+    <string name="details_placeholder_prompt">Select a photo to view high-resolution imagery, EXIF telemetry, and photographer insights.</string>
+    <string name="details_stat_views">Views</string>
+    <string name="details_stat_downloads">Downloads</string>
+    <string name="details_stat_likes">Likes</string>
+    <string name="details_views_trend_header">HISTORICAL VIEWS (LAST 30 DAYS)</string>
+    <string name="details_trend_30_day">30-Day Trend</string>
+    <string name="details_metric_min">Min: %1$s</string>
+    <string name="details_color_palette_header">COLOR PALETTE</string>
+    <string name="details_copied_to_clipboard">Copied %1$s to clipboard</string>
+    <string name="details_exif_header">CAMERA &amp; LENS SPECS</string>
+    <string name="details_exif_camera">Camera</string>
+    <string name="details_exif_aperture">Aperture</string>
+    <string name="details_exif_exposure">Exposure Time</string>
+    <string name="details_exif_focal_length">Focal Length</string>
+    <string name="details_exif_iso">ISO</string>
+    <string name="details_location_header">LOCATION</string>
+    <string name="details_location_pin_accessibility">Location Pin</string>
+    <string name="details_location_open_maps">Open in Google Maps</string>
+    <string name="details_location_fallback_title">Photo Location</string>
+    <string name="details_location_unknown">Unknown Coordinates</string>
+    <string name="details_related_tags_header">RELATED TAGS</string>
+    <string name="details_error_photo">Failed to load photo</string>
+    <string name="details_metric_latest">Latest: %1$s</string>
+    <string name="details_download_full">Full</string>
+    <string name="details_download_raw">RAW</string>
+    <string name="details_share_title">Share Photo</string>
+    <string name="details_share_error">Unable to share photo</string>
+    <string name="details_share_subject_fallback">Unsplash Photo</string>
+    <string name="details_bookmark_saved">Saved to bookmarks</string>
+    <string name="details_bookmark_add">Bookmark</string>
+    <string name="details_download_error">Could not open download link</string>
+    <string name="details_location_lat_lon">Lat: %1$s, Lon: %2$s</string>
+    <string name="details_location_captured">Captured Location</string>
+    <string name="details_clipboard_hex_label">Hex Color</string>
+    <string name="content_desc_photographer_avatar">Photographer avatar</string>
+    <string name="content_desc_map_launcher">Map Launcher</string>
+    <string name="content_desc_share">Share</string>
+</resources>

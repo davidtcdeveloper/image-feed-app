@@ -91,6 +91,7 @@ import com.example.imagefeed.presentation.search.UnifiedSearchViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.roundToInt
+import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 private const val SKELETON_COLLECTION_COUNT = 4
 private val SEARCH_BAR_MAX_WIDTH = 720.dp
@@ -268,7 +269,7 @@ fun SearchScreenContent(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.content_desc_back),
+                            contentDescription = stringResource(CoreUiR.string.content_desc_back),
                         )
                     }
                 }

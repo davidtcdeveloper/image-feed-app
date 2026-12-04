@@ -59,7 +59,7 @@ class UiPackageBoundaryTest {
                 ?.sortedBy { it.name }
                 .orEmpty()
         assertEquals(
-            listOf("collections", "details", "favorites", "feed", "profile", "search"),
+            listOf("collections", "favorites", "feed", "profile", "search"),
             featureDirs.map { it.name },
         )
 
@@ -103,69 +103,5 @@ class UiPackageBoundaryTest {
             violations += "${file.name}: direct AppRoute reference"
         }
         return violations
-    }
-
-    @Test
-    fun foundationPackagesHaveOneWayAcyclicDependencies() {
-        val forbiddenInTheme =
-            listOf(
-                "com.example.imagefeed.android.designsystem",
-                "com.example.imagefeed.android.features",
-                "com.example.imagefeed.android.navigation",
-                "com.example.imagefeed.android.preview",
-                "com.example.imagefeed.android.components",
-                "com.example.imagefeed.di.MetroHelper",
-            )
-        val forbiddenInDesignSystem =
-            listOf(
-                "com.example.imagefeed.android.features",
-                "com.example.imagefeed.android.navigation",
-                "com.example.imagefeed.android.preview",
-                "com.example.imagefeed.di.MetroHelper",
-            )
-        val forbiddenInSharedPrimitives =
-            listOf(
-                "com.example.imagefeed.android.features",
-                "com.example.imagefeed.android.navigation",
-                "com.example.imagefeed.android.preview",
-                "com.example.imagefeed.di.MetroHelper",
-            )
-
-        val violations = mutableListOf<String>()
-
-        fun checkLayer(
-            layerDir: String,
-            forbiddenPrefixes: List<String>,
-        ) {
-            for (file in kotlinFilesUnder(layerDir)) {
-                val content = file.readText()
-                for (imp in extractImports(file)) {
-                    if (forbiddenPrefixes.any { prefix -> imp.startsWith(prefix) }) {
-                        violations += "$layerDir/${file.name}: forbidden import '$imp'"
-                    }
-                }
-                if (content.contains("MetroHelper")) {
-                    violations += "$layerDir/${file.name}: direct MetroHelper reference"
-                }
-            }
-        }
-
-        checkLayer("theme", forbiddenInTheme)
-        checkLayer("designsystem", forbiddenInDesignSystem)
-        checkLayer("components", forbiddenInSharedPrimitives)
-        checkLayer("adaptive", forbiddenInSharedPrimitives)
-        checkLayer("util", forbiddenInSharedPrimitives)
-
-        val coreFixtures = File(androidMainRoot, "preview/CorePreviewFixtures.kt")
-        assertTrue(coreFixtures.isFile, "Expected preview/CorePreviewFixtures.kt to exist")
-        for (imp in extractImports(coreFixtures)) {
-            if (imp.startsWith("com.example.imagefeed.android.features") ||
-                imp.startsWith("com.example.imagefeed.presentation.")
-            ) {
-                violations += "preview/CorePreviewFixtures.kt: forbidden import '$imp'"
-            }
-        }
-
-        assertTrue(violations.isEmpty(), "Foundation boundary violations:\n${violations.joinToString("\n")}")
     }
 }

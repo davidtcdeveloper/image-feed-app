@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation Chrome & Feed Accessibility -->
+    <string name="nav_rail_expand_accessibility">Expand navigation rail</string>
+    <string name="nav_rail_collapse_accessibility">Collapse navigation rail</string>
+    <string name="nav_rail_state_expanded">Expanded</string>
+    <string name="nav_rail_state_collapsed">Collapsed</string>
+    <string name="feed_randomize_accessibility">Randomize</string>
+    <string name="feed_user_profile_accessibility">User profile</string>
+    <string name="feed_shake_loading">🎲 Shaking up a random photo…</string>
+    <string name="feed_error_title">Error Loading Feed</string>
+    <string name="feed_action_retry">Retry</string>
+
+    <!-- Collection Card Accessibility -->
+    <string name="collections_preview_1_accessibility">Preview photo 1</string>
+    <string name="collections_preview_2_accessibility">Preview photo 2</string>
+    <string name="collections_curator_avatar_accessibility">Curator profile image</string>
+
+    <!-- System Errors -->
+    <string name="error_network">No internet connection. Please check your network.</string>
+    <string name="error_timeout">The server took too long to respond. Please try again.</string>
+    <string name="error_not_found">The requested item could not be found.</string>
+    <string name="error_server">Server error (%1$d). Please try again later.</string>
+    <string name="error_unknown">An unexpected error occurred.</string>
+
+    <!-- Shared Cross-Feature Keys -->
+    <string name="action_retry">Retry</string>
+    <string name="collections_curated_by">Curated by</string>
+    <string name="content_desc_back">Back</string>
+    <string name="details_bookmark_remove">Remove Bookmark</string>
+    <string name="details_bookmark_removed">Removed from bookmarks</string>
+    <string name="details_metric_peak">Peak: %1$s</string>
+    <string name="search_user_card_view_profile_accessibility">View Profile</string>
+</resources>
