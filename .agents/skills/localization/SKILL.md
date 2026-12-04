@@ -20,7 +20,7 @@ description: >-
 Never construct raw user-facing error strings in shared code:
 - **Shared Model**: [`AppError`](../../../core/model/src/commonMain/kotlin/com/example/imagefeed/model/AppError.kt) (`Network`, `Timeout`, `NotFound`, `Server(code)`, `Unknown(rawMessage)`).
 - **Mapping**: Map network/HTTP exceptions in [`AppErrorMapper`](../../../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/AppErrorMapper.kt).
-- **Platform Resolution**: Resolve strings via [`AppErrorLocalization.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/util/AppErrorLocalization.kt) on Android and [`AppErrorLocalization.swift`](../../../iosApp/iosApp/AppErrorLocalization.swift) on Apple.
+- **Platform Resolution**: Resolve strings via [`AppErrorLocalization.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/util/AppErrorLocalization.kt) on Android and [`AppErrorLocalization.swift`](../../../iosApp/iosApp/DesignSystem/AppErrorLocalization.swift) on Apple.
 
 ## 3. Interpolation & Pluralization
 

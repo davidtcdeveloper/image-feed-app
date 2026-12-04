@@ -13,18 +13,20 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import com.example.imagefeed.android.CollectionDetailScreen
-import com.example.imagefeed.android.CollectionsFeedScreen
-import com.example.imagefeed.android.FavoritesScreen
-import com.example.imagefeed.android.FeedScreen
-import com.example.imagefeed.android.PhotoDetailPlaceholder
-import com.example.imagefeed.android.PhotoDetailsScreen
-import com.example.imagefeed.android.ProvidePaneWidth
-import com.example.imagefeed.android.SearchScreen
-import com.example.imagefeed.android.UserProfileScreen
+import com.example.imagefeed.android.adaptive.ProvidePaneWidth
 import com.example.imagefeed.android.designsystem.ProvideAppSharedTransition
+import com.example.imagefeed.android.features.collections.CollectionDetailScreen
+import com.example.imagefeed.android.features.collections.CollectionsFeedScreen
+import com.example.imagefeed.android.features.details.PhotoDetailPlaceholder
+import com.example.imagefeed.android.features.details.PhotoDetailsScreen
+import com.example.imagefeed.android.features.favorites.FavoritesScreen
+import com.example.imagefeed.android.features.feed.FeedScreen
+import com.example.imagefeed.android.features.profile.UserProfileScreen
+import com.example.imagefeed.android.features.search.SearchScreen
 import com.example.imagefeed.di.MetroHelper
 import com.example.imagefeed.model.PhotoCollection
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun <T> dropUnlessResumedWithArg(block: (T) -> Unit): (T) -> Unit {
@@ -57,7 +59,10 @@ fun EntryProviderScope<NavKey>.feedSection(
                         viewModel(key = "feed") {
                             MetroHelper.getFeedViewModel()
                         },
-                    reselectEvents = navigator.reselectEvents,
+                    reselectEvents =
+                        androidx.compose.runtime.remember(navigator.reselectEvents) {
+                            navigator.reselectEvents.filter { it == AppRoute.Feed }.map { }
+                        },
                     onPhotoClick =
                         dropUnlessResumedWithArg { photo ->
                             MetroHelper.seedPhotoPreview(photo)
@@ -95,7 +100,10 @@ fun EntryProviderScope<NavKey>.collectionsSection(
                         viewModel(key = "collections") {
                             MetroHelper.getCollectionsFeedViewModel()
                         },
-                    reselectEvents = navigator.reselectEvents,
+                    reselectEvents =
+                        androidx.compose.runtime.remember(navigator.reselectEvents) {
+                            navigator.reselectEvents.filter { it == AppRoute.Collections }.map { }
+                        },
                     onCollectionClick =
                         dropUnlessResumedWithArg { collection ->
                             MetroHelper.seedCollectionPreview(collection)
@@ -123,7 +131,6 @@ fun EntryProviderScope<NavKey>.collectionsSection(
         ) {
             ProvidePaneWidth {
                 CollectionDetailScreen(
-                    collectionId = key.collectionId,
                     viewModel =
                         viewModel(key = "collection_${key.collectionId}") {
                             MetroHelper.getCollectionDetailViewModel(key.collectionId)
@@ -169,7 +176,10 @@ fun EntryProviderScope<NavKey>.favoritesSection(
                         viewModel(key = "favorites") {
                             MetroHelper.getFavoritesViewModel()
                         },
-                    reselectEvents = navigator.reselectEvents,
+                    reselectEvents =
+                        androidx.compose.runtime.remember(navigator.reselectEvents) {
+                            navigator.reselectEvents.filter { it == AppRoute.Favorites }.map { }
+                        },
                     onPhotoClick =
                         dropUnlessResumedWithArg { photo ->
                             MetroHelper.seedPhotoPreview(photo)
@@ -207,7 +217,10 @@ fun EntryProviderScope<NavKey>.searchSection(
                         viewModel(key = if (key.query.isEmpty()) "search_root" else "search_tag_${key.query}") {
                             MetroHelper.getUnifiedSearchViewModel()
                         },
-                    reselectEvents = navigator.reselectEvents,
+                    reselectEvents =
+                        androidx.compose.runtime.remember(navigator.reselectEvents) {
+                            navigator.reselectEvents.filter { it is AppRoute.Search }.map { }
+                        },
                     onBack = dropUnlessResumed { navigator.goBack() },
                     onPhotoClick =
                         dropUnlessResumedWithArg { photo ->
@@ -255,15 +268,15 @@ fun EntryProviderScope<NavKey>.photoDetailsSection(
                 PhotoDetailsScreen(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = LocalNavAnimatedContentScope.current,
-                    photoId = key.photoId,
                     viewModel =
                         viewModel(key = "photo_${key.photoId}") {
                             MetroHelper.getPhotoDetailsViewModel(key.photoId)
                         },
                     onBack = dropUnlessResumed { navigator.goBack() },
                     onUserClick =
-                        dropUnlessResumedWithArg { username ->
-                            navigator.navigate(AppRoute.UserProfile(username))
+                        dropUnlessResumedWithArg { user ->
+                            MetroHelper.seedUserPreview(user)
+                            navigator.navigate(AppRoute.UserProfile(user.username))
                         },
                     onTagClick =
                         dropUnlessResumedWithArg { tag ->
@@ -288,7 +301,6 @@ fun EntryProviderScope<NavKey>.userProfileSection(
         ) {
             ProvidePaneWidth {
                 UserProfileScreen(
-                    username = key.username,
                     viewModel =
                         viewModel(key = "user_${key.username}") {
                             MetroHelper.getUserProfileViewModel(key.username)

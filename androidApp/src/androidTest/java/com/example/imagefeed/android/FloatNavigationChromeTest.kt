@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -28,12 +29,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.imagefeed.android.designsystem.ApertureRandomizeButton
 import com.example.imagefeed.android.designsystem.ExpressiveNavigationRail
 import com.example.imagefeed.android.designsystem.FloatingBottomNavigationBar
-import com.example.imagefeed.android.designsystem.MorphPolygonShape
-import com.example.imagefeed.android.designsystem.PolygonShape
+import com.example.imagefeed.android.designsystem.NavigationDestinationItem
+import com.example.imagefeed.android.features.details.PhotoDetailPlaceholder
 import com.example.imagefeed.android.navigation.AppRoute
 import com.example.imagefeed.android.navigation.TOP_LEVEL_DESTINATIONS
 import com.example.imagefeed.android.theme.ExpressiveShapeTokens
 import com.example.imagefeed.android.theme.ImageFeedTheme
+import com.example.imagefeed.android.theme.MorphPolygonShape
+import com.example.imagefeed.android.theme.PolygonShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,9 +64,17 @@ class FloatNavigationChromeTest {
         composeTestRule.setContent {
             ImageFeedTheme {
                 var selectedRoute by remember { mutableStateOf<AppRoute>(AppRoute.Feed) }
+                val destinationItems =
+                    TOP_LEVEL_DESTINATIONS.map { dest ->
+                        NavigationDestinationItem(
+                            key = dest.route,
+                            icon = dest.icon,
+                            label = stringResource(dest.labelRes),
+                        )
+                    }
                 FloatingBottomNavigationBar(
-                    destinations = TOP_LEVEL_DESTINATIONS,
-                    selectedRoute = selectedRoute,
+                    destinations = destinationItems,
+                    selectedKey = selectedRoute,
                     onDestinationClick = { route, isReselected ->
                         clicks += route to isReselected
                         selectedRoute = route
@@ -101,9 +112,17 @@ class FloatNavigationChromeTest {
 
         composeTestRule.setContent {
             ImageFeedTheme {
+                val destinationItems =
+                    TOP_LEVEL_DESTINATIONS.map { dest ->
+                        NavigationDestinationItem(
+                            key = dest.route,
+                            icon = dest.icon,
+                            label = stringResource(dest.labelRes),
+                        )
+                    }
                 ExpressiveNavigationRail(
-                    destinations = TOP_LEVEL_DESTINATIONS,
-                    selectedRoute = AppRoute.Feed,
+                    destinations = destinationItems,
+                    selectedKey = AppRoute.Feed,
                     isRandomLoading = false,
                     onRandomClick = { randomClicks++ },
                     onDestinationClick = { _, _ -> },

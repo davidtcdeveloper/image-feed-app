@@ -39,7 +39,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.example.imagefeed.android.R
-import com.example.imagefeed.android.calculateCollectionMosaicCardWidthPx
+import com.example.imagefeed.android.adaptive.calculateCollectionMosaicCardWidthPx
 import com.example.imagefeed.android.designsystem.LocalAppSharedTransition
 import com.example.imagefeed.android.util.BLURHASH_PLACEHOLDER_WIDTH
 import com.example.imagefeed.android.util.bounceClick

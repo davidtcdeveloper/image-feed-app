@@ -18,8 +18,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -48,11 +53,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.imagefeed.android.R
-import com.example.imagefeed.android.navigation.AppRoute
-import com.example.imagefeed.android.navigation.TOP_LEVEL_DESTINATIONS
-import com.example.imagefeed.android.navigation.TopLevelDestination
-import com.example.imagefeed.android.preview.PreviewScaffold
 import kotlinx.coroutines.launch
+
+/**
+ * Generic navigation item contract for [FloatingBottomNavigationBar] and [ExpressiveNavigationRail],
+ * keeping `designsystem` decoupled from app-level route definitions.
+ */
+data class NavigationDestinationItem<T>(
+    val key: T,
+    val icon: ImageVector,
+    val label: String,
+)
 
 /**
  * Layout and elevation tokens for Material 3 Expressive Float navigation chrome (Spec 84).
@@ -83,10 +94,10 @@ private fun floatingBottomBarItemColors(): NavigationItemColors =
  * grounded in semantic tonal surface tokens for Light and Dark mode parity.
  */
 @Composable
-fun FloatingBottomNavigationBar(
-    destinations: List<TopLevelDestination>,
-    selectedRoute: AppRoute,
-    onDestinationClick: (route: AppRoute, isReselected: Boolean) -> Unit,
+fun <T> FloatingBottomNavigationBar(
+    destinations: List<NavigationDestinationItem<T>>,
+    selectedKey: T,
+    onDestinationClick: (key: T, isReselected: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val itemColors = floatingBottomBarItemColors()
@@ -121,14 +132,14 @@ fun FloatingBottomNavigationBar(
                     arrangement = ShortNavigationBarArrangement.EqualWeight,
                 ) {
                     destinations.forEach { destination ->
-                        val isSelected = selectedRoute == destination.route
+                        val isSelected = selectedKey == destination.key
                         ShortNavigationBarItem(
                             selected = isSelected,
-                            onClick = { onDestinationClick(destination.route, isSelected) },
+                            onClick = { onDestinationClick(destination.key, isSelected) },
                             icon = { Icon(imageVector = destination.icon, contentDescription = null) },
                             label = {
                                 Text(
-                                    text = stringResource(destination.labelRes),
+                                    text = destination.label,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -187,12 +198,12 @@ private fun NavigationRailHeader(
  * with safe-drawing insets and an [ApertureRandomizeButton] header trigger.
  */
 @Composable
-fun ExpressiveNavigationRail(
-    destinations: List<TopLevelDestination>,
-    selectedRoute: AppRoute,
+fun <T> ExpressiveNavigationRail(
+    destinations: List<NavigationDestinationItem<T>>,
+    selectedKey: T,
     isRandomLoading: Boolean,
     onRandomClick: () -> Unit,
-    onDestinationClick: (route: AppRoute, isReselected: Boolean) -> Unit,
+    onDestinationClick: (key: T, isReselected: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     railState: WideNavigationRailState =
         rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Collapsed),
@@ -219,15 +230,15 @@ fun ExpressiveNavigationRail(
         },
     ) {
         destinations.forEach { destination ->
-            val isSelected = selectedRoute == destination.route
+            val isSelected = selectedKey == destination.key
             WideNavigationRailItem(
                 selected = isSelected,
-                onClick = { onDestinationClick(destination.route, isSelected) },
+                onClick = { onDestinationClick(destination.key, isSelected) },
                 railExpanded = isExpanded,
                 icon = { Icon(imageVector = destination.icon, contentDescription = null) },
                 label = {
                     Text(
-                        text = stringResource(destination.labelRes),
+                        text = destination.label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -236,6 +247,25 @@ fun ExpressiveNavigationRail(
         }
     }
 }
+
+private enum class PreviewNavTab(
+    val label: String,
+    val icon: ImageVector,
+) {
+    Photos("Photos", Icons.Default.Home),
+    Collections("Collections", Icons.AutoMirrored.Filled.List),
+    Favorites("Favorites", Icons.Default.Bookmark),
+    Search("Search", Icons.Default.Search),
+}
+
+private val PreviewNavDestinations =
+    PreviewNavTab.entries.map { tab ->
+        NavigationDestinationItem(
+            key = tab,
+            icon = tab.icon,
+            label = tab.label,
+        )
+    }
 
 @Composable
 private fun CompactFloatBottomBarPreviewContent(darkTheme: Boolean) {
@@ -248,8 +278,8 @@ private fun CompactFloatBottomBarPreviewContent(darkTheme: Boolean) {
             contentAlignment = Alignment.BottomCenter,
         ) {
             FloatingBottomNavigationBar(
-                destinations = TOP_LEVEL_DESTINATIONS,
-                selectedRoute = AppRoute.Feed,
+                destinations = PreviewNavDestinations,
+                selectedKey = PreviewNavTab.Photos,
                 onDestinationClick = { _, _ -> },
             )
         }
@@ -280,8 +310,8 @@ fun ExpandedNavigationRailPreview() {
                     .background(MaterialTheme.colorScheme.surface),
         ) {
             ExpressiveNavigationRail(
-                destinations = TOP_LEVEL_DESTINATIONS,
-                selectedRoute = AppRoute.Feed,
+                destinations = PreviewNavDestinations,
+                selectedKey = PreviewNavTab.Photos,
                 isRandomLoading = false,
                 onRandomClick = {},
                 onDestinationClick = { _, _ -> },

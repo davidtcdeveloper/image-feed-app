@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +63,7 @@ import com.example.imagefeed.android.adaptive.LocalAdaptiveLayoutInfo
 import com.example.imagefeed.android.adaptive.ProvideAdaptiveLayoutInfo
 import com.example.imagefeed.android.designsystem.ExpressiveNavigationRail
 import com.example.imagefeed.android.designsystem.FloatingBottomNavigationBar
+import com.example.imagefeed.android.designsystem.NavigationDestinationItem
 import com.example.imagefeed.android.navigation.AppRoute
 import com.example.imagefeed.android.navigation.NavigationState
 import com.example.imagefeed.android.navigation.Navigator
@@ -155,6 +157,14 @@ private fun MainAppShell(
     val currentStack = navigationState.backStacks[navigationState.topLevelRoute]
     val useRail = adaptiveLayoutInfo.useNavigationRail
     val useBottomBar = !useRail && currentStack?.size == 1
+    val destinationItems =
+        TOP_LEVEL_DESTINATIONS.map { destination ->
+            NavigationDestinationItem(
+                key = destination.route,
+                icon = destination.icon,
+                label = stringResource(destination.labelRes),
+            )
+        }
     val onDestinationClick: (AppRoute, Boolean) -> Unit = { route, isReselected ->
         if (isReselected) navigator.onReselect(route) else navigator.navigate(route)
     }
@@ -165,8 +175,8 @@ private fun MainAppShell(
     Row(modifier = Modifier.fillMaxSize()) {
         if (useRail) {
             ExpressiveNavigationRail(
-                destinations = TOP_LEVEL_DESTINATIONS,
-                selectedRoute = navigationState.topLevelRoute,
+                destinations = destinationItems,
+                selectedKey = navigationState.topLevelRoute,
                 isRandomLoading = randomPhotoState.isLoading,
                 onRandomClick = onRandomClick,
                 onDestinationClick = onDestinationClick,
@@ -195,8 +205,8 @@ private fun MainAppShell(
             bottomBar = {
                 if (useBottomBar) {
                     FloatingBottomNavigationBar(
-                        destinations = TOP_LEVEL_DESTINATIONS,
-                        selectedRoute = navigationState.topLevelRoute,
+                        destinations = destinationItems,
+                        selectedKey = navigationState.topLevelRoute,
                         onDestinationClick = onDestinationClick,
                     )
                 }

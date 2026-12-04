@@ -30,14 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -46,15 +38,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.graphics.shapes.toPath
 import com.example.imagefeed.android.R
-import com.example.imagefeed.android.preview.PreviewScaffold
 import com.example.imagefeed.android.theme.ExpressiveShapeTokens
+import com.example.imagefeed.android.theme.MorphPolygonShape
 
 /**
  * Expressive shape constants and micro-interaction primitives (Spec 84).
@@ -63,8 +51,6 @@ import com.example.imagefeed.android.theme.ExpressiveShapeTokens
  * must never be clipped into polygons.
  */
 object ExpressiveShapes {
-    const val APERTURE_VERTEX_COUNT: Int = 8
-    const val SCALLOP_VERTEX_COUNT: Int = 10
     val ApertureContainerSize = 42.dp
     val ApertureIconSize = 20.dp
     const val APERTURE_ROTATION_DURATION_MS = 1400
@@ -73,84 +59,6 @@ object ExpressiveShapes {
 
 private const val HALF_TURN_DEGREES = 180f
 private const val FULL_TURN_DEGREES = 360f
-private const val POLYGON_CENTER_OFFSET = 0.5f
-
-private fun buildTransformedPolygonOutline(
-    path: Path,
-    size: Size,
-    rotationDegrees: Float,
-): Outline {
-    val matrix =
-        Matrix().apply {
-            scale(x = size.width, y = size.height)
-            if (rotationDegrees != 0f) {
-                translate(x = POLYGON_CENTER_OFFSET, y = POLYGON_CENTER_OFFSET)
-                rotateZ(rotationDegrees)
-                translate(x = -POLYGON_CENTER_OFFSET, y = -POLYGON_CENTER_OFFSET)
-            }
-        }
-    path.transform(matrix)
-    path.translate(size.center - path.getBounds().center)
-    return Outline.Generic(path)
-}
-
-/**
- * [Shape] backed by a normalized [RoundedPolygon] scaled and centered to the layout bounds.
- */
-class PolygonShape(
-    polygon: RoundedPolygon,
-    private val rotationDegrees: Float = 0f,
-) : Shape {
-    private val normalizedPolygon = polygon.normalized()
-    private val basePath: Path by lazy {
-        android.graphics
-            .Path()
-            .also { path -> normalizedPolygon.toPath(path) }
-            .asComposePath()
-    }
-
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        if (size.width <= 0f || size.height <= 0f) {
-            return Outline.Rectangle(Rect.Zero)
-        }
-        val path = Path().apply { addPath(basePath) }
-        return buildTransformedPolygonOutline(
-            path = path,
-            size = size,
-            rotationDegrees = rotationDegrees,
-        )
-    }
-}
-
-/**
- * [Shape] that interpolates smoothly between two normalized [RoundedPolygon]s using [Morph].
- */
-class MorphPolygonShape(
-    private val morph: Morph,
-    private val percentage: Float,
-    private val rotationDegrees: Float = 0f,
-) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        if (size.width <= 0f || size.height <= 0f) {
-            return Outline.Rectangle(Rect.Zero)
-        }
-        val clampedProgress = percentage.coerceIn(0f, 1f)
-        val path = morph.toPath(progress = clampedProgress).asComposePath()
-        return buildTransformedPolygonOutline(
-            path = path,
-            size = size,
-            rotationDegrees = rotationDegrees,
-        )
-    }
-}
 
 @Composable
 private fun rememberReducedMotionEnabled(): Boolean {

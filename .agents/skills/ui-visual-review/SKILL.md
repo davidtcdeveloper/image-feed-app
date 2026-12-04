@@ -13,7 +13,7 @@ Use this skill whenever a change touches UI layout, themes, typography, navigati
 ## 1. Ephemeral Storage & Fixtures
 
 - **Zero Git PNGs**: Never commit snapshot PNGs. Save captures exclusively under `<Artifact Directory Path>/ui-review/<spec-id>/before/<platform>/` and `.../after/<platform>/`.
-- Keep previews/snapshots offline and Unsplash-compliant using color/BlurHash placeholders and static fixtures ([`UiPreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/UiPreviewFixtures.kt), [`UIPreviewFixtures.swift`](../../../iosApp/iosApp/UIPreviewFixtures.swift))—never fetch or store real Unsplash images.
+- Keep previews/snapshots offline and Unsplash-compliant using color/BlurHash placeholders and static fixtures ([`CorePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/CorePreviewFixtures.kt), [`FeaturePreviewFixtures.kt`](../../../androidApp/src/main/java/com/example/imagefeed/android/preview/FeaturePreviewFixtures.kt), [`UIPreviewFixtures.swift`](../../../iosApp/iosApp/Preview/UIPreviewFixtures.swift))—never fetch or store real Unsplash images.
 
 ## 2. Platform Capture Tools
 
@@ -55,7 +55,7 @@ Only make a screen preview/snapshot-ready when the active spec modifies it (`rea
 
 | Symptom | Fix Pattern |
 | :--- | :--- |
-| Requires live ViewModel | Extract stateless `*ScreenContent` (Android) or add `#if DEBUG` preview init + `initialViewModel = nil` (Apple exemplar: [`PhotoDetailsViewModel.swift`](../../../iosApp/iosApp/PhotoDetailsViewModel.swift)). |
+| Requires live ViewModel | Extract stateless `*ScreenContent` (Android) or add `#if DEBUG` preview init + `initialViewModel = nil` (Apple exemplar: [`PhotoDetailsViewModel.swift`](../../../iosApp/iosApp/Features/Details/PhotoDetailsViewModel.swift)). |
 | Blank/faded Frame 0 | Bypass entrance animations when `LocalInspectionMode.current` or `isUISnapshotMode \|\| accessibilityReduceMotion` is active. |
 | Map/platform widget crash | Render a localized placeholder under `LocalInspectionMode.current`, or omit network/coordinate triggers in offline fixtures. |
 | Missing images / flaky diffs | Rely on color/BlurHash placeholders; isolate clocks, randomness, and network behind fixtures or inspection flags. |

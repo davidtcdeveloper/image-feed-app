@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.assertIsDisplayed
@@ -41,10 +42,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.imagefeed.android.designsystem.ExpressiveNavigationRail
+import com.example.imagefeed.android.designsystem.NavigationDestinationItem
+import com.example.imagefeed.android.designsystem.PreviewScaffold
+import com.example.imagefeed.android.features.search.EXPANDED_SEARCH_BAR_TAG
+import com.example.imagefeed.android.features.search.SEARCH_BAR_TAG
+import com.example.imagefeed.android.features.search.SearchScreenContent
 import com.example.imagefeed.android.navigation.AppRoute
 import com.example.imagefeed.android.navigation.TOP_LEVEL_DESTINATIONS
-import com.example.imagefeed.android.preview.PreviewScaffold
-import com.example.imagefeed.android.preview.UiPreviewFixtures
+import com.example.imagefeed.android.preview.FeaturePreviewFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -96,7 +101,7 @@ class SearchScreenInsetsTest {
                     darkTheme = false,
                 ) { _, _ ->
                     SearchScreenContent(
-                        state = UiPreviewFixtures.searchDiscoveryState,
+                        state = FeaturePreviewFixtures.searchDiscoveryState,
                         onQueryChange = {},
                         onSearchSubmit = {},
                         onSetSearchActive = {},
@@ -166,7 +171,7 @@ class SearchScreenInsetsTest {
                     darkTheme = true,
                 ) { _, _ ->
                     SearchScreenContent(
-                        state = UiPreviewFixtures.searchResultsState,
+                        state = FeaturePreviewFixtures.searchResultsState,
                         onQueryChange = {},
                         onSearchSubmit = {},
                         onSetSearchActive = {},
@@ -224,7 +229,7 @@ class SearchScreenInsetsTest {
                     darkTheme = false,
                 ) { _, _ ->
                     SearchScreenContent(
-                        state = UiPreviewFixtures.searchDiscoveryState.copy(isSearchActive = isSearchActive),
+                        state = FeaturePreviewFixtures.searchDiscoveryState.copy(isSearchActive = isSearchActive),
                         onQueryChange = {},
                         onSearchSubmit = {},
                         onSetSearchActive = { isSearchActive = it },
@@ -292,7 +297,7 @@ class SearchScreenInsetsTest {
                     darkTheme = false,
                 ) { _, _ ->
                     SearchScreenContent(
-                        state = UiPreviewFixtures.searchDiscoveryState.copy(isSearchActive = isSearchActive),
+                        state = FeaturePreviewFixtures.searchDiscoveryState.copy(isSearchActive = isSearchActive),
                         onQueryChange = {},
                         onSearchSubmit = {},
                         onSetSearchActive = { isSearchActive = it },
@@ -353,8 +358,15 @@ class SearchScreenInsetsTest {
                 ) { _, _ ->
                     Row(modifier = Modifier.fillMaxSize()) {
                         ExpressiveNavigationRail(
-                            destinations = TOP_LEVEL_DESTINATIONS,
-                            selectedRoute = AppRoute.Search(),
+                            destinations =
+                                TOP_LEVEL_DESTINATIONS.map { dest ->
+                                    NavigationDestinationItem(
+                                        key = dest.route,
+                                        icon = dest.icon,
+                                        label = stringResource(dest.labelRes),
+                                    )
+                                },
+                            selectedKey = AppRoute.Search(),
                             isRandomLoading = false,
                             onRandomClick = {},
                             onDestinationClick = { _, _ -> },
@@ -370,7 +382,7 @@ class SearchScreenInsetsTest {
                                     ),
                         ) {
                             SearchScreenContent(
-                                state = UiPreviewFixtures.searchDiscoveryState,
+                                state = FeaturePreviewFixtures.searchDiscoveryState,
                                 onQueryChange = {},
                                 onSearchSubmit = {},
                                 onSetSearchActive = {},
@@ -427,7 +439,7 @@ class SearchScreenInsetsTest {
                     darkTheme = false,
                 ) { _, _ ->
                     SearchScreenContent(
-                        state = UiPreviewFixtures.searchDiscoveryState.copy(isSearchActive = isSearchActive),
+                        state = FeaturePreviewFixtures.searchDiscoveryState.copy(isSearchActive = isSearchActive),
                         onQueryChange = {},
                         onSearchSubmit = {},
                         onSetSearchActive = { isSearchActive = it },

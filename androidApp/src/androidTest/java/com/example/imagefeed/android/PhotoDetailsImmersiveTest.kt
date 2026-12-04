@@ -38,15 +38,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.imagefeed.android.details.FloatingActionToolbar
-import com.example.imagefeed.android.details.PHOTO_CANVAS_IMAGE_TAG
-import com.example.imagefeed.android.details.PHOTO_TOOLBAR_BOOKMARK_TAG
-import com.example.imagefeed.android.details.PHOTO_TOOLBAR_TAG
-import com.example.imagefeed.android.details.PhotoCanvasPane
-import com.example.imagefeed.android.details.PhotoInspectorPane
-import com.example.imagefeed.android.details.PhotoZoomScaleKey
-import com.example.imagefeed.android.preview.PreviewScaffold
-import com.example.imagefeed.android.preview.UiPreviewFixtures
+import com.example.imagefeed.android.designsystem.PreviewScaffold
+import com.example.imagefeed.android.features.details.DetailsPreviewFixtures
+import com.example.imagefeed.android.features.details.FloatingActionToolbar
+import com.example.imagefeed.android.features.details.PHOTO_CANVAS_IMAGE_TAG
+import com.example.imagefeed.android.features.details.PHOTO_DETAILS_INSPECT_ORB_TAG
+import com.example.imagefeed.android.features.details.PHOTO_HIDDEN_ATTRIBUTION_PILL_TAG
+import com.example.imagefeed.android.features.details.PHOTO_TOOLBAR_BOOKMARK_TAG
+import com.example.imagefeed.android.features.details.PHOTO_TOOLBAR_TAG
+import com.example.imagefeed.android.features.details.PhotoCanvasPane
+import com.example.imagefeed.android.features.details.PhotoDetailsScreen
+import com.example.imagefeed.android.features.details.PhotoInspectorPane
+import com.example.imagefeed.android.features.details.PhotoZoomScaleKey
+import com.example.imagefeed.android.preview.CorePreviewFixtures
 import com.example.imagefeed.model.color.PhotoColorEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -78,7 +82,7 @@ class PhotoDetailsImmersiveTest {
     @OptIn(ExperimentalSharedTransitionApi::class)
     @Test
     fun compactPhotoCanvasDoubleTapZoomsAndResets() {
-        val samplePhoto = UiPreviewFixtures.samplePhoto
+        val samplePhoto = CorePreviewFixtures.samplePhoto
 
         composeTestRule.setContent {
             PreviewScaffold(widthDp = 412, heightDp = 892, darkTheme = false) { sharedScope, visibilityScope ->
@@ -120,7 +124,7 @@ class PhotoDetailsImmersiveTest {
     @OptIn(ExperimentalSharedTransitionApi::class)
     @Test
     fun compactPhotoCanvasYieldsVerticalScrollToParentAtDefaultScale() {
-        val samplePhoto = UiPreviewFixtures.samplePhoto
+        val samplePhoto = CorePreviewFixtures.samplePhoto
         lateinit var scrollState: ScrollState
 
         composeTestRule.setContent {
@@ -220,9 +224,9 @@ class PhotoDetailsImmersiveTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         // Use an unresolvable URI scheme so startActivity never launches a browser over the test Activity.
         val samplePhoto =
-            UiPreviewFixtures.samplePhoto.copy(
+            CorePreviewFixtures.samplePhoto.copy(
                 urls =
-                    UiPreviewFixtures.samplePhoto.urls.copy(
+                    CorePreviewFixtures.samplePhoto.urls.copy(
                         full = "imagefeed-test-noop://full",
                         raw = "imagefeed-test-noop://raw",
                     ),
@@ -279,7 +283,7 @@ class PhotoDetailsImmersiveTest {
 
     @Test
     fun photoInspectorRendersCoreModelBackedSwatchPillsAndCopiesHex() {
-        val samplePhoto = UiPreviewFixtures.samplePhoto
+        val samplePhoto = CorePreviewFixtures.samplePhoto
         val expectedSwatches = PhotoColorEngine.deriveTonalSwatches(samplePhoto.color)
         assertTrue(expectedSwatches.isNotEmpty())
         var lastSnackbar = ""
@@ -319,14 +323,14 @@ class PhotoDetailsImmersiveTest {
         val backDesc = context.getString(R.string.content_desc_back)
         val inspectDesc = context.getString(R.string.details_action_inspect_accessibility)
         val openWebDesc = context.getString(R.string.details_action_open_web)
-        val photographerName = UiPreviewFixtures.samplePhoto.user.name
+        val photographerName = CorePreviewFixtures.samplePhoto.user.name
 
         composeTestRule.setContent {
             PreviewScaffold(widthDp = 412, heightDp = COMPACT_VIEWPORT_HEIGHT_DP, darkTheme = false) { sharedScope, visibilityScope ->
                 PhotoDetailsScreen(
                     sharedTransitionScope = sharedScope,
                     animatedVisibilityScope = visibilityScope,
-                    state = UiPreviewFixtures.photoDetailsState,
+                    state = DetailsPreviewFixtures.photoDetailsState,
                     onRetry = {},
                     onTrackDownload = {},
                     onToggleFavorite = {},
@@ -385,7 +389,7 @@ class PhotoDetailsImmersiveTest {
                 PhotoDetailsScreen(
                     sharedTransitionScope = sharedScope,
                     animatedVisibilityScope = visibilityScope,
-                    state = UiPreviewFixtures.photoDetailsState,
+                    state = DetailsPreviewFixtures.photoDetailsState,
                     onRetry = {},
                     onTrackDownload = {},
                     onToggleFavorite = {},
@@ -401,7 +405,7 @@ class PhotoDetailsImmersiveTest {
         composeTestRule.onNodeWithTag(PHOTO_DETAILS_INSPECT_ORB_TAG).assertDoesNotExist()
         composeTestRule.onNodeWithTag(PHOTO_CANVAS_IMAGE_TAG).assertIsDisplayed()
         composeTestRule.onNodeWithTag(PHOTO_TOOLBAR_TAG).assertIsDisplayed()
-        composeTestRule.onAllNodesWithText(UiPreviewFixtures.samplePhoto.user.name).onFirst().assertIsDisplayed()
+        composeTestRule.onAllNodesWithText(CorePreviewFixtures.samplePhoto.user.name).onFirst().assertIsDisplayed()
         composeTestRule.onNodeWithText("f/2.8").assertIsDisplayed()
         composeTestRule.onNodeWithText("160").assertIsDisplayed()
     }

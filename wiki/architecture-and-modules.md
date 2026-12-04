@@ -53,6 +53,8 @@ graph TD
   * `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` each own their API clients, repositories/storage integrations, Metro `@BindingContainer` modules, ViewModels, feature-local models (`PhotoStats`, `UserStats`), and `commonTest` suites.
 * **Umbrella Module (`:shared`)**:
   * [`shared/build.gradle.kts`](../shared/build.gradle.kts) builds the static Apple framework (`baseName = "shared"`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, selectively exporting `:core-model`, `:core-mvi`, and all six `:feature-*` modules while keeping `:core-network` and `:core-database` `implementation`-scoped to minimize ObjC/Swift bridging overhead and hide internal Room types.
+* **UI Shell Layering (Spec 96)**:
+  * Both `:androidApp` (`MainActivity`/`navigation` → `features/*` → `designsystem`/`components`/`theme`/`adaptive`/`util`) and `iosApp/iosApp` (`App`/`Navigation` → `Features/*` → `DesignSystem`) enforce acyclic one-way dependencies guarded on Android by [`UiPackageBoundaryTest.kt`](../androidApp/src/test/java/com/example/imagefeed/android/UiPackageBoundaryTest.kt).
 
 ---
 
@@ -73,8 +75,8 @@ graph TD
   * `dispatch(intent: I)` processes all UI events and mutates state atomically via `updateState { ... }`.
 * **Lifecycle & Deterministic Teardown**:
   * All async coroutines launch in `viewModelScope` and rethrow `CancellationException` cleanly.
-  * **Android**: Navigation 3 entries scope ViewModels via `viewModel(key = ...) { MetroHelper.get...() }` inside `rememberViewModelStoreNavEntryDecorator()`, automatically invoking `onCleared()`.
-  * **Apple (`iosApp` / `macosApp`)**: Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class` with `MainActor.assumeIsolated` inside KMP `watch` closures and `@ObservationIgnored private nonisolated(unsafe) var ...Closeable: Closeable?`, cancelling watchers and invoking `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
+  * **Android**: Navigation 3 entries in [`NavigationSections.kt`](../androidApp/src/main/java/com/example/imagefeed/android/navigation/NavigationSections.kt) and [`MainActivity.kt`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) own all `MetroHelper` ViewModel factory and preview-seeding calls, scoping ViewModels via `viewModel(key = ...) { MetroHelper.get...() }` inside `rememberViewModelStoreNavEntryDecorator()`. Feature screens under `features/**` have zero `MetroHelper` references.
+  * **Apple (`iosApp` / `macosApp`)**: [`AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift) and [`AppNavigationDestinations.swift`](../iosApp/iosApp/Navigation/AppNavigationDestinations.swift) own all `MetroHelper.shared` factory and preview-seeding calls, injecting factory closures and `@Environment(\.previewSeeder)` into `Features/*` and `DesignSystem/`. Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class` with `MainActor.assumeIsolated` inside KMP `watch` closures and `@ObservationIgnored private nonisolated(unsafe) var ...Closeable: Closeable?`, cancelling watchers and invoking `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
 
 ---
 

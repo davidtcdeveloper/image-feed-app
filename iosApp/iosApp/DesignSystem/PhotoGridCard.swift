@@ -5,6 +5,7 @@ import SwiftUI
 struct PhotoGridCard<MenuContent: View>: View {
     @Environment(\.containerWidth) private var containerWidth
     @Environment(\.heroNamespace) private var envHeroNamespace
+    @Environment(\.previewSeeder) private var previewSeeder
 
     let photo: Photo
     let columnCount: Int
@@ -61,13 +62,13 @@ struct PhotoGridCard<MenuContent: View>: View {
             photoImage(imageUrl: imageUrl, aspectRatio: aspectRatio)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    NavigationPreviewSeeder.seedPhoto(photo)
+                    previewSeeder.seedPhoto(photo)
                     onSelect()
                 }
 
             if showAttribution, let onUserSelect {
                 Button {
-                    NavigationPreviewSeeder.seedUser(photo.user)
+                    previewSeeder.seedUser(photo.user)
                     onUserSelect(photo.user.username)
                 } label: {
                     HStack(spacing: 6) {

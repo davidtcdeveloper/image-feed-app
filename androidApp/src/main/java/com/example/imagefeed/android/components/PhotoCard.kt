@@ -37,7 +37,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.example.imagefeed.android.R
-import com.example.imagefeed.android.calculatePhotoItemWidthPx
+import com.example.imagefeed.android.adaptive.calculatePhotoItemWidthPx
 import com.example.imagefeed.android.designsystem.LocalAppSharedTransition
 import com.example.imagefeed.android.designsystem.LocalSatinOcclusionController
 import com.example.imagefeed.android.designsystem.SurfaceTokens
