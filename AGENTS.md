@@ -35,6 +35,7 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
    * **Zero Warnings & Dead Code**: Resolve compiler warnings and remove obsolete properties, parameters, and imports in the same change.
    * **Living Code & Skill Anti-Bloat Policy**: Keep skills lean, scannable, and free of bloat—use concise imperative rules, prohibitions, and CLI commands only. Never embed multi-line code templates, spec changelogs, component/file inventories, or prose duplicated in `wiki/`. Cite at most 1 canonical exemplar link per pattern (plus direct edit/tool targets) and keep snippets to short (< 4-line) suppressions, commands, or formulas.
    * **Host Permissions & Cleanliness**: Builds/tests/linters require unsandboxed host execution; stage only requested files and clean scratch files in `.agents/` before committing.
+   * **Auto-Approvable Wrapper Scripts (`scripts/`)**: Keep dynamic env vars (`VAR=...`), sidecar JSON parsing, and multi-flag host commands inside `scripts/*.sh` invoked with positional args so terminal "Always Allow" prefix matching works; update the script and its skill together when flags, targets, or endpoints change.
 
 4. **Security & Unsplash API Compliance**:
    * Never commit secrets (`local.properties` + `BuildKonfig` only). Hotlink Unsplash URLs with `ixid` intact (no disk image caching), show photographer attribution, trigger download tracking on save, and scale CDN widths by display scale (`UIScreen.main.scale` / `NSScreen.backingScaleFactor`).

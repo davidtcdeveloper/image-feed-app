@@ -17,13 +17,15 @@ Use this skill whenever a change touches UI layout, themes, typography, navigati
 
 ## 2. Platform Capture Tools
 
+Use [`scripts/ui-snapshot.sh`](../../../scripts/ui-snapshot.sh) (unsandboxed) for all capture commands so invocations start with a stable prefix (`./scripts/ui-snapshot.sh ...`) for terminal auto-approval. Never prefix invocations with inline `VAR=...` assignments or shell substitutions.
+
 ### Android — Compose Preview Sidecar
-- **Precondition**: Ensure `local.properties` sets `sdk.dir` in worktrees and check `~/.android/cli/sidecars/compose-preview.json` via `curl -s <URL>/api/status`. If the log shows an outdated CLI, run `android update` (unsandboxed) then `POST http://127.0.0.1:<PORT>/__launcher/retry`.
-- **Render**: `POST <URL>/api/session` with header `X-Sidecar-Conversation: <conversation-id>`, `"project_dir"`, `"reference": "gradle://.?:androidApp@debug"`, `"fqns"`, `"output_dir"`, and `"wait": true`. Never invoke `android preview render` directly.
+- **Precondition**: Ensure `local.properties` sets `sdk.dir` in worktrees and run `./scripts/ui-snapshot.sh android-status`. If the log shows an outdated CLI, run `android update` (unsandboxed) then `./scripts/ui-snapshot.sh android-retry`.
+- **Render**: `./scripts/ui-snapshot.sh android-render <conversation-id> <output-dir> <fqn1> [fqn2 ...]` (posts to `/api/session` with `gradle://.?:androidApp@debug` and `"wait": true`). Never invoke `android preview render` directly.
 - Target stateless `@Preview` functions (Compact Light/Dark, Expanded `900x700`) in `androidApp/.../*Screen.kt` (check existing `@Preview` blocks in the edited screen or `designsystem/`).
 
 ### Apple (`iosApp` & `macosApp`) — Two-Tier Matrix
-Run `xcodegen generate --spec iosApp/project.yml` after any `project.yml` or source-list change. Pass `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>"` (plus `SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR="<output-dir>"` on iOS Simulator) to route PNGs into the artifact directory, and resolve an unambiguous simulator `id=<UDID>` (or `OS=<version>`) via `xcrun simctl list devices available` when multiple runtimes exist.
+Run `./scripts/ui-snapshot.sh xcodegen` after any `iosApp/project.yml` or source-list change, and resolve an unambiguous simulator `<SIMULATOR_UDID>` via `./scripts/ui-snapshot.sh ios-simulators` when multiple runtimes exist. The wrapper sets `TEST_RUNNER_SNAPSHOT_OUTPUT_DIR` (and `SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR` on iOS) internally.
 
 | Mode | Target | Speed | When to Use |
 | :--- | :--- | :--- | :--- |
@@ -34,13 +36,16 @@ Run `xcodegen generate --spec iosApp/project.yml` after any `project.yml` or sou
 
 - **Mode A (unsandboxed)**:
   ```bash
-  TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>" SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR="<output-dir>" xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>' -only-testing:iosAppTests/UIVisualSnapshotTests CODE_SIGNING_ALLOWED=NO
-  TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>" xcodebuild test -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' -only-testing:macosAppTests/UIVisualSnapshotTests CODE_SIGNING_ALLOWED=NO
+  ./scripts/ui-snapshot.sh ios-mode-a <output-dir> <SIMULATOR_UDID>
+  ./scripts/ui-snapshot.sh macos-mode-a <output-dir>
   ```
 - **Mode B (iOS Simulator only; use `Xcode MCP RenderPreview` on `#Preview` blocks for macOS live blurs to avoid TCC prompts)**:
   ```bash
-  TEST_RUNNER_SNAPSHOT_OUTPUT_DIR="<output-dir>" SIMCTL_CHILD_SNAPSHOT_OUTPUT_DIR="<output-dir>" xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>' -only-testing:iosAppUITests/UIWindowServerSnapshotUITests CODE_SIGNING_ALLOWED=NO
+  ./scripts/ui-snapshot.sh ios-mode-b <output-dir> <SIMULATOR_UDID>
   ```
+
+### Wrapper Script Maintenance
+- Update [`scripts/ui-snapshot.sh`](../../../scripts/ui-snapshot.sh) and this skill together whenever sidecar endpoints, Gradle references, test targets, or `xcodebuild` flags change. Keep all dynamic env vars, JSON assembly, and multi-flag logic inside the script so callers only pass positional arguments.
 
 ## 3. Mandatory Before / After Gate
 
