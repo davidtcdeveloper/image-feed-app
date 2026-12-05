@@ -1,11 +1,11 @@
 # Daily Random-Photo Home Screen Widget — Cross-Platform Feasibility & Architecture Evaluation
 
-* **Status:** Accepted
+* **Status:** Decomposed
 * **Date:** 2026-12-04
 * **Source:** Internal product & architecture feasibility exploration
 * **Target Platforms:** Android (`minSdk 29`, `targetSdk 37`, `androidApp`), iOS (`17.0+`, `iosApp`), macOS (`14.0+`, `macosApp`)
 * **Scope:** Daily random-photo home screen/desktop widgets with manual force-refresh and `imagefeed://photo/{id}` deep linking across shared KMP (`:core-model`, `:core-network`, new `:shared-widget`), Android (`androidApp/**`, `AndroidManifest.xml`, `gradle/libs.versions.toml`, `proguard-rules.pro`), and Apple (`iosApp/project.yml`, `iosApp/iosApp/**`, new `iosApp/WidgetExtension/**`, `scripts/ui-snapshot.sh`, `swiftlint` configuration).
-* **Child Specs:** Pending
+* **Child Specs:** [`101`](../101_cross_platform_photo_deep_linking.md) (cross-platform deep linking), [`102`](../102_shared_widget_lite_kmp_module.md) (lite `:shared-widget` KMP module) — Wave 1, parallel; [`103`](../103_android_daily_photo_glance_widget.md) (Android Glance widget), [`104`](../104_apple_widgetkit_daily_photo_widget.md) (Apple WidgetKit iOS/macOS) — Wave 2, parallel (depends on `101`, `102`)
 
 ---
 
@@ -130,14 +130,14 @@ No deep-link routing currently exists on any platform.
 
 ---
 
-## 5. Proposed Spec Decomposition & Wave Ordering
+## 5. Decomposed Child Specifications & Wave Ordering
 
-| Wave | Proposed Spec | Size | Depends On | Disjoint Ownership Scope |
+| Wave | Child Spec | Size | Depends On | Disjoint Ownership Scope |
 | :---: | :--- | :---: | :---: | :--- |
-| **1** | **Spec A — Cross-Platform Deep Linking** | `Small` | — | `AndroidManifest.xml`, `MainActivity.kt`, `Navigator.kt`, `iosApp/project.yml` (URL types), `ContentView.swift`, `MacOSContentView.swift`, `iOSApp.swift`, `TabShells.swift` |
-| **1** | **Spec B — Lite KMP Widget Module (`:shared-widget`)** | `Small–Medium` | — | `settings.gradle.kts`, `core/network/**` (`RandomPhotoApi`), `feature/feed/**` (reuse `RandomPhotoApi`), `shared-widget/**` (`WidgetGraph`, `DailyPhotoCoordinator`, `WidgetShared.framework`, `commonTest`) |
-| **2** | **Spec C — Android Glance Widget** | `Medium` | Spec A, Spec B | `gradle/libs.versions.toml`, `ImageFeedApplication.kt` (`.diskCache(null)`), `androidApp/**` (`widget/`, `res/xml/`, `strings.xml`, `AndroidManifest.xml` receiver, `proguard-rules.pro`) |
-| **2** | **Spec D — Apple WidgetKit (iOS & macOS)** | `Medium–Large` | Spec A, Spec B | `iosApp/project.yml` (widget extension targets + entitlements), `iosApp/WidgetExtension/**`, `scripts/ui-snapshot.sh`, `.agents/skills/verification-and-linting/SKILL.md` |
+| **1** | [`101` — Cross-Platform Photo Deep Linking](../101_cross_platform_photo_deep_linking.md) | `Small` | — | `AndroidManifest.xml`, `MainActivity.kt`, `DeepLinkParser.kt`, `iosApp/project.yml` (URL types), `ContentView.swift`, `MacOSContentView.swift`, `iOSApp.swift`, `TabShells.swift`, `DeepLinkParser.swift` |
+| **1** | [`102` — Lite KMP Widget Module (`:shared-widget`)](../102_shared_widget_lite_kmp_module.md) | `Small–Medium` | — | `settings.gradle.kts`, `core/network/**` (`RandomPhotoApi`), `feature/feed/**` (reuse `RandomPhotoApi`), `shared-widget/**` (`WidgetGraph`, `DailyPhotoCoordinator`, `WidgetShared.framework`, `commonTest`) |
+| **2** | [`103` — Android Daily Random-Photo Glance Widget](../103_android_daily_photo_glance_widget.md) | `Medium` | [`101`](../101_cross_platform_photo_deep_linking.md), [`102`](../102_shared_widget_lite_kmp_module.md) | `gradle/libs.versions.toml`, `androidApp/build.gradle.kts`, `ImageFeedApplication.kt` (`.diskCache(null)`), `androidApp/**` (`widget/`, `res/xml/`, `strings.xml`, `AndroidManifest.xml` receiver, `proguard-rules.pro`) |
+| **2** | [`104` — Apple WidgetKit Daily Random-Photo Widget (iOS & macOS)](../104_apple_widgetkit_daily_photo_widget.md) | `Medium–Large` | [`101`](../101_cross_platform_photo_deep_linking.md), [`102`](../102_shared_widget_lite_kmp_module.md) | `iosApp/project.yml` (widget extension targets + entitlements), `iosApp/WidgetExtension/**`, `iosApp/iosAppTests/**`, `scripts/ui-snapshot.sh`, `.agents/skills/verification-and-linting/SKILL.md` |
 
 ---
 
