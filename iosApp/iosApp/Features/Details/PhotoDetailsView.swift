@@ -8,14 +8,19 @@ struct PhotoDetailsView: View {
     let initialPhoto: Photo?
     let makeViewModel: ((String) -> shared.PhotoDetailsViewModel)?
     let heroNamespace: Namespace.ID
+    let isDetachedRoot: Bool
     let onDismiss: (() -> Void)?
     let onUserSelect: (String) -> Void
     let onTagSelect: (String) -> Void
     @State private var viewModel: PhotoDetailsViewModel?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.previewSeeder) private var previewSeeder
+    @Environment(\.isInDetachedWindow) private var isInDetachedWindow
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
     #endif
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -39,12 +44,21 @@ struct PhotoDetailsView: View {
         #endif
     }
 
+    private var canDetachWindow: Bool {
+        #if os(iOS)
+        supportsMultipleWindows && !isInDetachedWindow
+        #else
+        !isInDetachedWindow
+        #endif
+    }
+
     init(
         photoId: String,
         initialPhoto: Photo? = nil,
         initialViewModel: PhotoDetailsViewModel? = nil,
         makeViewModel: ((String) -> shared.PhotoDetailsViewModel)? = nil,
         heroNamespace: Namespace.ID,
+        isDetachedRoot: Bool = false,
         onDismiss: (() -> Void)? = nil,
         onUserSelect: @escaping (String) -> Void,
         onTagSelect: @escaping (String) -> Void)
@@ -53,6 +67,7 @@ struct PhotoDetailsView: View {
         self.initialPhoto = initialPhoto
         self.makeViewModel = makeViewModel
         self.heroNamespace = heroNamespace
+        self.isDetachedRoot = isDetachedRoot
         self.onDismiss = onDismiss
         self.onUserSelect = onUserSelect
         self.onTagSelect = onTagSelect
@@ -72,7 +87,7 @@ struct PhotoDetailsView: View {
                 }
             }
         }
-        .navigationTitle("")
+        .navigationTitle(isDetachedRoot ? PhotoDetailsWindowTitle.format(for: activePhoto) : "")
         .navigationBarBackButtonHidden(true)
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar, .tabBar)
@@ -89,13 +104,15 @@ struct PhotoDetailsView: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: viewModel?.favoriteFeedbackTrigger ?? 0)
         #if os(macOS)
         .background {
-            Button("") {
-                handleDismiss()
+            if !isDetachedRoot {
+                Button("") {
+                    handleDismiss()
+                }
+                .keyboardShortcut(.escape, modifiers: [])
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
             }
-            .keyboardShortcut(.escape, modifiers: [])
-            .frame(width: 0, height: 0)
-            .opacity(0)
-            .accessibilityHidden(true)
         }
         #endif
         #if os(iOS)
@@ -108,9 +125,18 @@ struct PhotoDetailsView: View {
         #endif
         .toolbar {
             #if os(macOS)
-            ToolbarItem(placement: .navigation) {
-                PlatformToolbarButton(systemName: "chevron.backward", accessibilityLabel: "Back") {
-                    handleDismiss()
+            if !isDetachedRoot {
+                ToolbarItem(placement: .navigation) {
+                    PlatformToolbarButton(systemName: "chevron.backward", accessibilityLabel: "Back") {
+                        handleDismiss()
+                    }
+                }
+            }
+            if !isInDetachedWindow {
+                ToolbarItem(placement: .primaryAction) {
+                    PlatformToolbarButton(systemName: "macwindow.badge.plus", accessibilityLabel: "Open in New Window") {
+                        detachToNewWindow()
+                    }
                 }
             }
             #endif
@@ -144,7 +170,7 @@ private extension PhotoDetailsView {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
                 Button {
-                    viewModel.loadDetails()
+                    viewModel.retry()
                 } label: {
                     Text("Retry")
                         .font(.subheadline.weight(.semibold))
@@ -223,6 +249,27 @@ private extension PhotoDetailsView {
             dismiss()
         }
     }
+
+    func detachToNewWindow() {
+        if let photo = activePhoto {
+            previewSeeder.seedPhoto(photo)
+        }
+        DetachedPhotoDetailReset.post(photoId: photoId)
+        openWindow(id: "photo-detail", value: photoId)
+        handleDismiss()
+    }
+}
+
+enum PhotoDetailsWindowTitle {
+    static func format(for photo: Photo?) -> String {
+        guard let photo else {
+            return String(localized: "Photo Details")
+        }
+        let description = [photo.description_, photo.altDescription]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? String(localized: "Photo")
+        return String(format: String(localized: "%@ — %@"), locale: .current, description, photo.user.name)
+    }
 }
 
 // MARK: - Top Overlay & Glass Morphing Controls
@@ -233,28 +280,51 @@ private extension PhotoDetailsView {
         #if os(iOS)
         if #available(iOS 26.0, *), !reduceTransparency {
             GlassEffectContainer(spacing: 12) {
-                topOverlayBarContent(topPadding: 60, showBackButton: true, showInfoButton: !isDualPane)
+                topOverlayBarContent(
+                    topPadding: 60,
+                    showBackButton: !isDetachedRoot,
+                    showInfoButton: !isDualPane,
+                    showDetachButton: canDetachWindow)
             }
         } else {
-            topOverlayBarContent(topPadding: 60, showBackButton: true, showInfoButton: !isDualPane)
+            topOverlayBarContent(
+                topPadding: 60,
+                showBackButton: !isDetachedRoot,
+                showInfoButton: !isDualPane,
+                showDetachButton: canDetachWindow)
         }
         #else
-        let showStandaloneBack = onDismiss != nil
+        let showStandaloneBack = onDismiss != nil && !isDetachedRoot
         let showToast = viewModel?.favoriteToastBanner != nil
         if showStandaloneBack || showToast {
             if #available(macOS 26.0, *), !reduceTransparency {
                 GlassEffectContainer(spacing: 12) {
-                    topOverlayBarContent(topPadding: 16, showBackButton: showStandaloneBack, showInfoButton: false)
+                    topOverlayBarContent(
+                        topPadding: 16,
+                        showBackButton: showStandaloneBack,
+                        showInfoButton: false,
+                        showDetachButton: false)
                 }
             } else {
-                topOverlayBarContent(topPadding: 16, showBackButton: showStandaloneBack, showInfoButton: false)
+                topOverlayBarContent(
+                    topPadding: 16,
+                    showBackButton: showStandaloneBack,
+                    showInfoButton: false,
+                    showDetachButton: false)
             }
         }
         #endif
     }
 
-    func topOverlayBarContent(topPadding: CGFloat, showBackButton: Bool, showInfoButton: Bool) -> some View {
-        ZStack(alignment: .top) {
+    func topOverlayBarContent(
+        topPadding: CGFloat,
+        showBackButton: Bool,
+        showInfoButton: Bool,
+        showDetachButton: Bool) -> some View
+    {
+        let toastHorizontalPadding: CGFloat = (showInfoButton && showDetachButton) ? 112 : 64
+
+        return ZStack(alignment: .top) {
             HStack {
                 if showBackButton {
                     detailOrbButton(
@@ -268,14 +338,28 @@ private extension PhotoDetailsView {
 
                 Spacer()
 
-                if showInfoButton {
-                    detailOrbButton(
-                        systemName: showInspector ? "info.circle.fill" : "info.circle",
-                        accessibilityLabel: "Photo Details",
-                        glassID: "details-info")
-                    {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            showInspector.toggle()
+                if showDetachButton || showInfoButton {
+                    HStack(spacing: 8) {
+                        if showDetachButton {
+                            detailOrbButton(
+                                systemName: "macwindow.badge.plus",
+                                accessibilityLabel: "Open in New Window",
+                                glassID: "details-detach")
+                            {
+                                detachToNewWindow()
+                            }
+                        }
+
+                        if showInfoButton {
+                            detailOrbButton(
+                                systemName: showInspector ? "info.circle.fill" : "info.circle",
+                                accessibilityLabel: "Photo Details",
+                                glassID: "details-info")
+                            {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                                    showInspector.toggle()
+                                }
+                            }
                         }
                     }
                 }
@@ -284,7 +368,7 @@ private extension PhotoDetailsView {
 
             if let banner = viewModel?.favoriteToastBanner {
                 toastOverlayPill(banner: banner)
-                    .padding(.horizontal, 64)
+                    .padding(.horizontal, toastHorizontalPadding)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }

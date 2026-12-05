@@ -112,6 +112,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **96** | UI Layer Intra-Module Modularization & Boundary Cleanup | Final | [`96_ui_layer_package_modularization_and_boundary_cleanup.md`](archive/96_ui_layer_package_modularization_and_boundary_cleanup.md) | [Architecture](../wiki/architecture-and-modules.md), [Design & Nav](../wiki/design-systems-and-navigation.md), [Business Rules](../wiki/business-rules.md), [Performance](../wiki/performance-and-memory.md) |
 | **97** | Selective Android UI Physical Module Extraction (Option B) | Final | [`97_android_selective_ui_module_extraction.md`](archive/97_android_selective_ui_module_extraction.md) | [Architecture](../wiki/architecture-and-modules.md), [Design & Nav](../wiki/design-systems-and-navigation.md), [Business Rules](../wiki/business-rules.md), [Performance](../wiki/performance-and-memory.md) |
 | **98** | Photo Details Shared TTL Cache | Final | [`98_details_shared_ttl_cache.md`](archive/98_details_shared_ttl_cache.md) | [Architecture](../wiki/architecture-and-modules.md), [Performance](../wiki/performance-and-memory.md) |
+| **99** | Apple Detachable Photo Detail Window (macOS + iPadOS) | Final | [`99_apple_detachable_photo_detail_window.md`](archive/99_apple_detachable_photo_detail_window.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md) |
 
 ---
 

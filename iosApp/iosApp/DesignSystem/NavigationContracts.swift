@@ -99,6 +99,10 @@ private struct SearchFocusTriggerKey: EnvironmentKey {
     static let defaultValue: Int = 0
 }
 
+private struct IsInDetachedWindowKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var openRootSearch: (() -> Void)? {
         get { self[OpenRootSearchKey.self] }
@@ -108,5 +112,10 @@ extension EnvironmentValues {
     var searchFocusTrigger: Int {
         get { self[SearchFocusTriggerKey.self] }
         set { self[SearchFocusTriggerKey.self] = newValue }
+    }
+
+    var isInDetachedWindow: Bool {
+        get { self[IsInDetachedWindowKey.self] }
+        set { self[IsInDetachedWindowKey.self] = newValue }
     }
 }
