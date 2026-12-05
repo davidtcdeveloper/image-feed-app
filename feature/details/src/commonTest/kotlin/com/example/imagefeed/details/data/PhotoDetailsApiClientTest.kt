@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 
 class PhotoDetailsApiClientTest {
     private val json =
@@ -216,5 +217,81 @@ class PhotoDetailsApiClientTest {
                     ?.first()
                     ?.date,
             )
+        }
+
+    @Test
+    fun getPhotoDetailsWithTtlAndStatsWithTtlExposeResolvedDuration() =
+        runTest {
+            val photoJson =
+                """
+                {
+                    "id": "photo-ttl",
+                    "width": 100,
+                    "height": 100,
+                    "urls": {
+                        "raw": "raw", "full": "full", "regular": "regular", "small": "small", "thumb": "thumb"
+                    },
+                    "links": {
+                        "self": "self", "html": "html", "download": "download", "download_location": "location"
+                    },
+                    "user": {
+                        "id": "u1", "username": "u1", "name": "User 1",
+                        "profile_image": { "small": "s", "medium": "m", "large": "l" },
+                        "links": { "self": "s", "html": "h", "photos": "p" }
+                    }
+                }
+                """.trimIndent()
+            val statsJson =
+                """
+                {
+                    "id": "photo-ttl",
+                    "downloads": { "total": 10 },
+                    "views": { "total": 20 }
+                }
+                """.trimIndent()
+
+            val mockEngine =
+                MockEngine { request ->
+                    when (request.url.encodedPath) {
+                        "/photos/photo-ttl" ->
+                            respond(
+                                content = photoJson,
+                                status = HttpStatusCode.OK,
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf("application/json"),
+                                        HttpHeaders.CacheControl to listOf("max-age=250"),
+                                        HttpHeaders.Age to listOf("50"),
+                                    ),
+                            )
+                        "/photos/photo-ttl/statistics" ->
+                            respond(
+                                content = statsJson,
+                                status = HttpStatusCode.OK,
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf("application/json"),
+                                        HttpHeaders.CacheControl to listOf("max-age=15"),
+                                    ),
+                            )
+                        else -> respond("Not found", HttpStatusCode.NotFound)
+                    }
+                }
+
+            val client =
+                HttpClient(mockEngine) {
+                    install(ContentNegotiation) {
+                        json(this@PhotoDetailsApiClientTest.json)
+                    }
+                }
+
+            val apiClient = PhotoDetailsApiClient(client)
+            val detailsPayload = apiClient.getPhotoDetailsWithTtl("photo-ttl")
+            val statsPayload = apiClient.getPhotoStatsWithTtl("photo-ttl")
+
+            assertEquals("photo-ttl", detailsPayload.value.id)
+            assertEquals(200.seconds, detailsPayload.ttl)
+            assertEquals("photo-ttl", statsPayload.value.id)
+            assertEquals(60.seconds, statsPayload.ttl)
         }
 }

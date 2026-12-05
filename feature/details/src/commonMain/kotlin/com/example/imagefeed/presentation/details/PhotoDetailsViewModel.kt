@@ -43,8 +43,8 @@ class PhotoDetailsViewModel(
 
     override fun dispatch(intent: PhotoDetailsIntent) {
         when (intent) {
-            is PhotoDetailsIntent.LoadDetails -> loadDetails()
-            is PhotoDetailsIntent.Retry -> loadDetails()
+            is PhotoDetailsIntent.LoadDetails -> loadDetails(forceRefresh = false)
+            is PhotoDetailsIntent.Retry -> loadDetails(forceRefresh = true)
             is PhotoDetailsIntent.TrackDownload -> trackDownload(intent.photo)
             is PhotoDetailsIntent.ToggleFavorite -> toggleFavorite(intent.fallbackPhoto)
         }
@@ -63,7 +63,7 @@ class PhotoDetailsViewModel(
             }
     }
 
-    private fun loadDetails() {
+    private fun loadDetails(forceRefresh: Boolean = false) {
         loadJob?.cancel()
         updateState { it.copy(isLoading = true, error = null) }
         loadJob =
@@ -87,11 +87,21 @@ class PhotoDetailsViewModel(
                         coroutineScope {
                             val detailsDeferred =
                                 async {
-                                    val loadedDetails = repository.getPhotoDetails(photoId)
+                                    val loadedDetails =
+                                        repository.getPhotoDetails(
+                                            id = photoId,
+                                            forceRefresh = forceRefresh,
+                                        )
                                     updateState { it.copy(photo = loadedDetails) }
                                     loadedDetails
                                 }
-                            val statsDeferred = async { repository.getPhotoStats(photoId) }
+                            val statsDeferred =
+                                async {
+                                    repository.getPhotoStats(
+                                        id = photoId,
+                                        forceRefresh = forceRefresh,
+                                    )
+                                }
                             detailsDeferred.await() to statsDeferred.await()
                         }
                     updateState {

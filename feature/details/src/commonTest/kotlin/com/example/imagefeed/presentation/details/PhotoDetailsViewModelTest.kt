@@ -610,6 +610,35 @@ class PhotoDetailsViewModelTest {
             viewModel.clear()
         }
 
+    @Test
+    fun initialLoadUsesCacheAndRetryPassesForceRefreshTrue() =
+        runTest(testDispatcher) {
+            val testPhoto = photo("p-force-refresh-1")
+            val testStats = PhotoStats("p-force-refresh-1", StatMetric(10, HistoricalStats()), StatMetric(20, HistoricalStats()))
+            val repository = FakePhotoDetailsRepository(testPhoto, testStats)
+            val downloadTracker = FakePhotoDownloadTracker()
+            val favoritesRepository = FakeFavoritesRepository()
+
+            val viewModel =
+                PhotoDetailsViewModel(
+                    photoId = "p-force-refresh-1",
+                    repository = repository,
+                    downloadTracker = downloadTracker,
+                    favoritesRepository = favoritesRepository,
+                )
+
+            advanceUntilIdle()
+            assertEquals(listOf(false), repository.detailsForceRefreshFlags)
+            assertEquals(listOf(false), repository.statsForceRefreshFlags)
+
+            viewModel.dispatch(PhotoDetailsIntent.Retry)
+            advanceUntilIdle()
+
+            assertEquals(listOf(false, true), repository.detailsForceRefreshFlags)
+            assertEquals(listOf(false, true), repository.statsForceRefreshFlags)
+            viewModel.clear()
+        }
+
     private fun photo(id: String) =
         Photo(
             id = id,
@@ -637,15 +666,25 @@ class PhotoDetailsViewModelTest {
         var statsDelayMs: Long? = null
         var shouldFailDetails: Boolean = false
         var shouldFailStats: Boolean = false
+        val detailsForceRefreshFlags = mutableListOf<Boolean>()
+        val statsForceRefreshFlags = mutableListOf<Boolean>()
 
-        override suspend fun getPhotoDetails(id: String): Photo {
+        override suspend fun getPhotoDetails(
+            id: String,
+            forceRefresh: Boolean,
+        ): Photo {
+            detailsForceRefreshFlags += forceRefresh
             val effectiveDelay = detailsDelayMs ?: delayMs
             if (effectiveDelay > 0) kotlinx.coroutines.delay(effectiveDelay)
             if (shouldFail || shouldFailDetails) throw RuntimeException("Network error occurred")
             return photoDetails ?: error("No photo details")
         }
 
-        override suspend fun getPhotoStats(id: String): PhotoStats {
+        override suspend fun getPhotoStats(
+            id: String,
+            forceRefresh: Boolean,
+        ): PhotoStats {
+            statsForceRefreshFlags += forceRefresh
             val effectiveDelay = statsDelayMs ?: delayMs
             if (effectiveDelay > 0) kotlinx.coroutines.delay(effectiveDelay)
             if (shouldFail || shouldFailStats) throw RuntimeException("Network error occurred")

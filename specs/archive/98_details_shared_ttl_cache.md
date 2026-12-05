@@ -1,7 +1,7 @@
 # 98 — Photo Details Shared TTL Cache
 
-* **Status:** Approved
-* **Parent Research:** [`detachable_photo_detail_window.md`](researches/detachable_photo_detail_window.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`detachable_photo_detail_window.md`](../researches/detachable_photo_detail_window.md)
 * **Wave:** 1 (parallel with 99, 100)
 * **Depends On:** None
 * **Disjoint Ownership:** `feature/details/**` only (no Swift, no `android/**`, no `androidApp/**`)
@@ -27,6 +27,7 @@ Opening a detached window instantiates a fresh `PhotoDetailsViewModel`, which im
    * Add `forceRefresh: Boolean = false` to `PhotoDetailsRepository.getPhotoDetails(id: String, forceRefresh: Boolean = false)` and `getPhotoStats(id: String, forceRefresh: Boolean = false)` (default `false` preserves existing fakes/callers).
    * Maintain separate `details` (`Photo`) and `stats` (`PhotoStats`) LRU maps in `PhotoDetailsRepositoryImpl` (`maxEntries = 32` each). Cache hits promote the key to most-recently-used; inserting a 33rd unique key evicts the eldest entry. Expired entries (`expiresAt.hasPassedNow()`) are evicted on lookup and treated as cache misses without extending TTL.
    * Synchronize map reads, writes, and LRU eviction with `kotlinx.coroutines.sync.Mutex` (`CacheLock` in `:core-model` is `internal`). **Do not hold the `Mutex` across suspending network calls** so concurrent `details` + `stats` requests or distinct `photoId` fetches do not serialize.
+     * > **Implementation Note:** Replaced `Mutex` in the implementation with an injected single-concurrency coroutine dispatcher (`Dispatchers.Default.limitedParallelism(1)` via `withContext(dispatcher)` in `TtlLruCache`) so map operations are serialized without a lock primitive and without blocking network I/O.
    * Inject `timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic` (wired explicitly or via default in `PhotoDetailsModule`; `kotlin.time.TestTimeSource` in `commonTest`).
    * Never cache thrown exceptions or failed HTTP responses. When `forceRefresh = true`, bypass any cached entry and overwrite the entry on success.
 3. **Explicit Retry Bypass (`PhotoDetailsViewModel`)**:
@@ -43,18 +44,26 @@ Opening a detached window instantiates a fresh `PhotoDetailsViewModel`, which im
 * `feature/details/src/commonTest/**` (`PhotoDetailsApiClientTest.kt`, `PhotoDetailsViewModelTest.kt`, new repository TTL cache tests)
 
 ## Wiki Impact
-[Architecture & Modules](../wiki/architecture-and-modules.md), [Performance & Memory](../wiki/performance-and-memory.md).
+[Architecture & Modules](../../wiki/architecture-and-modules.md), [Performance & Memory](../../wiki/performance-and-memory.md).
 
 ## Skill Impact
 None.
 
 ## Acceptance Criteria
-- [ ] Second `getPhotoDetails`/`getPhotoStats` for the same `photoId` within TTL performs zero network calls.
-- [ ] TTL parsing, `Age` subtraction, `[60s, 300s]` clamping, `120s` fallback (`no-cache`, `no-store`, `0`, missing/malformed), and `s-maxage` non-collision behave per the table above (`TestTimeSource` tests).
-- [ ] Post-TTL expiry re-fetches, access-order promotion, and LRU eviction at the 33rd entry are verified in `commonTest`.
-- [ ] Exceptions/failed responses are never cached; `PhotoDetailsIntent.Retry` passes `forceRefresh = true` and bypasses cached entries.
-- [ ] Map access is `Mutex`-safe without holding the lock across network I/O; zero compiler or linter warnings.
+- [x] Second `getPhotoDetails`/`getPhotoStats` for the same `photoId` within TTL performs zero network calls.
+- [x] TTL parsing, `Age` subtraction, `[60s, 300s]` clamping, `120s` fallback (`no-cache`, `no-store`, `0`, missing/malformed), and `s-maxage` non-collision behave per the table above (`TestTimeSource` tests).
+- [x] Post-TTL expiry re-fetches, access-order promotion, and LRU eviction at the 33rd entry are verified in `commonTest`.
+- [x] Exceptions/failed responses are never cached; `PhotoDetailsIntent.Retry` passes `forceRefresh = true` and bypasses cached entries.
+- [x] Map access is serialized (`Dispatchers.Default.limitedParallelism(1)` in `TtlLruCache`, replacing `Mutex`) without serializing network I/O; zero compiler or linter warnings.
 
 ## Verification Plan
 * `commonTest` (`./gradlew :feature-details:allTests`) covering API client header parsing, repository TTL/LRU/`TestTimeSource` behavior, concurrent access, and `PhotoDetailsViewModel` `Retry` `forceRefresh = true`.
 * Shared KMP build & verification for both Android and iOS (`./gradlew :shared:allTests :androidApp:assembleDebug ktlintCheck detekt` + `xcodegen generate --spec iosApp/project.yml` and `xcodebuild` for `iosApp` and `macosApp` per `.agents/skills/verification-and-linting/SKILL.md`).
+
+## Verification Record
+* **Verified:**
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :feature-details:allTests :shared:allTests :androidApp:assembleDebug ktlintCheck detekt` → `BUILD SUCCESSFUL` (Android host tests, `iosSimulatorArm64Test`, `macosArm64Test`, Android debug APK, ktlint, detekt).
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **`.
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' build CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **`.
+* **Unverified / Gaps:**
+  * Live Unsplash API responses and runtime multi-window detach flows were not executed against a live server (HTTP tests use Ktor `MockEngine`; multi-window UI wiring is delivered in Specs 99 and 100).
