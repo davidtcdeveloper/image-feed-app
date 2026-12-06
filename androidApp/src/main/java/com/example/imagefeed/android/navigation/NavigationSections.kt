@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@file:Suppress("TooManyFunctions")
 
 package com.example.imagefeed.android.navigation
 
@@ -6,6 +7,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -14,6 +16,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.example.imagefeed.android.adaptive.ProvidePaneWidth
+import com.example.imagefeed.android.buildDetachPhotoIntent
 import com.example.imagefeed.android.designsystem.ProvideAppSharedTransition
 import com.example.imagefeed.android.features.collections.CollectionDetailScreen
 import com.example.imagefeed.android.features.collections.CollectionsFeedScreen
@@ -24,7 +27,11 @@ import com.example.imagefeed.android.features.feed.FeedScreen
 import com.example.imagefeed.android.features.profile.UserProfileScreen
 import com.example.imagefeed.android.features.search.SearchScreen
 import com.example.imagefeed.di.MetroHelper
+import com.example.imagefeed.model.CollectionSummary
+import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.PhotoCollection
+import com.example.imagefeed.model.User
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
@@ -122,8 +129,35 @@ fun EntryProviderScope<NavKey>.collectionsSection(
             }
         }
     }
-    entry<AppRoute.CollectionDetails>(
+    collectionDetailsEntry(
+        sharedTransitionScope = sharedTransitionScope,
         metadata = ListDetailSceneStrategy.detailPane(),
+        onBack = { navigator.goBack() },
+        onPhotoClick = { photo ->
+            MetroHelper.seedPhotoPreview(photo)
+            navigator.navigate(AppRoute.PhotoDetails(photo.id))
+        },
+        onCollectionClick = { id ->
+            navigator.navigate(AppRoute.CollectionDetails(id))
+        },
+        onUserClick = { user ->
+            MetroHelper.seedUserPreview(user)
+            navigator.navigate(AppRoute.UserProfile(user.username))
+        },
+    )
+}
+
+@Suppress("LongParameterList")
+fun EntryProviderScope<NavKey>.collectionDetailsEntry(
+    sharedTransitionScope: SharedTransitionScope,
+    metadata: Map<String, Any> = emptyMap(),
+    onBack: () -> Unit,
+    onPhotoClick: (Photo) -> Unit,
+    onCollectionClick: (String) -> Unit,
+    onUserClick: (User) -> Unit,
+) {
+    entry<AppRoute.CollectionDetails>(
+        metadata = metadata,
     ) { key ->
         ProvideAppSharedTransition(
             sharedTransitionScope = sharedTransitionScope,
@@ -135,21 +169,10 @@ fun EntryProviderScope<NavKey>.collectionsSection(
                         viewModel(key = "collection_${key.collectionId}") {
                             MetroHelper.getCollectionDetailViewModel(key.collectionId)
                         },
-                    onBack = dropUnlessResumed { navigator.goBack() },
-                    onPhotoClick =
-                        dropUnlessResumedWithArg { photo ->
-                            MetroHelper.seedPhotoPreview(photo)
-                            navigator.navigate(AppRoute.PhotoDetails(photo.id))
-                        },
-                    onCollectionClick =
-                        dropUnlessResumedWithArg { id ->
-                            navigator.navigate(AppRoute.CollectionDetails(id))
-                        },
-                    onUserClick =
-                        dropUnlessResumedWithArg { user ->
-                            MetroHelper.seedUserPreview(user)
-                            navigator.navigate(AppRoute.UserProfile(user.username))
-                        },
+                    onBack = dropUnlessResumed { onBack() },
+                    onPhotoClick = dropUnlessResumedWithArg(onPhotoClick),
+                    onCollectionClick = dropUnlessResumedWithArg(onCollectionClick),
+                    onUserClick = dropUnlessResumedWithArg(onUserClick),
                 )
             }
         }
@@ -200,11 +223,51 @@ fun EntryProviderScope<NavKey>.searchSection(
     sharedTransitionScope: SharedTransitionScope,
     navigator: Navigator,
 ) {
-    entry<AppRoute.Search>(
+    searchEntry(
+        sharedTransitionScope = sharedTransitionScope,
         metadata =
             ListDetailSceneStrategy.listPane(
                 detailPlaceholder = { PhotoDetailPlaceholder() },
             ),
+        reselectEvents = navigator.reselectEvents.filter { it is AppRoute.Search }.map { },
+        onBack = { navigator.goBack() },
+        onPhotoClick = { photo ->
+            MetroHelper.seedPhotoPreview(photo)
+            navigator.navigate(AppRoute.PhotoDetails(photo.id))
+        },
+        onUserClick = { user ->
+            MetroHelper.seedUserPreview(user)
+            navigator.navigate(AppRoute.UserProfile(user.username))
+        },
+        onCollectionClick = { collection ->
+            MetroHelper.seedCollectionPreview(
+                PhotoCollection(
+                    id = collection.id,
+                    title = collection.title,
+                    description = collection.description,
+                    totalPhotos = collection.totalPhotos,
+                    coverPhoto = collection.coverPhoto,
+                    user = collection.user,
+                    links = collection.links,
+                ),
+            )
+            navigator.navigate(AppRoute.CollectionDetails(collection.id))
+        },
+    )
+}
+
+@Suppress("LongParameterList")
+fun EntryProviderScope<NavKey>.searchEntry(
+    sharedTransitionScope: SharedTransitionScope,
+    metadata: Map<String, Any> = emptyMap(),
+    reselectEvents: Flow<Unit>? = null,
+    onBack: () -> Unit,
+    onPhotoClick: (Photo) -> Unit,
+    onUserClick: (User) -> Unit,
+    onCollectionClick: (CollectionSummary) -> Unit,
+) {
+    entry<AppRoute.Search>(
+        metadata = metadata,
     ) { key ->
         ProvideAppSharedTransition(
             sharedTransitionScope = sharedTransitionScope,
@@ -217,36 +280,11 @@ fun EntryProviderScope<NavKey>.searchSection(
                         viewModel(key = if (key.query.isEmpty()) "search_root" else "search_tag_${key.query}") {
                             MetroHelper.getUnifiedSearchViewModel()
                         },
-                    reselectEvents =
-                        androidx.compose.runtime.remember(navigator.reselectEvents) {
-                            navigator.reselectEvents.filter { it is AppRoute.Search }.map { }
-                        },
-                    onBack = dropUnlessResumed { navigator.goBack() },
-                    onPhotoClick =
-                        dropUnlessResumedWithArg { photo ->
-                            MetroHelper.seedPhotoPreview(photo)
-                            navigator.navigate(AppRoute.PhotoDetails(photo.id))
-                        },
-                    onUserClick =
-                        dropUnlessResumedWithArg { user ->
-                            MetroHelper.seedUserPreview(user)
-                            navigator.navigate(AppRoute.UserProfile(user.username))
-                        },
-                    onCollectionClick =
-                        dropUnlessResumedWithArg { collection ->
-                            MetroHelper.seedCollectionPreview(
-                                PhotoCollection(
-                                    id = collection.id,
-                                    title = collection.title,
-                                    description = collection.description,
-                                    totalPhotos = collection.totalPhotos,
-                                    coverPhoto = collection.coverPhoto,
-                                    user = collection.user,
-                                    links = collection.links,
-                                ),
-                            )
-                            navigator.navigate(AppRoute.CollectionDetails(collection.id))
-                        },
+                    reselectEvents = reselectEvents,
+                    onBack = dropUnlessResumed { onBack() },
+                    onPhotoClick = dropUnlessResumedWithArg(onPhotoClick),
+                    onUserClick = dropUnlessResumedWithArg(onUserClick),
+                    onCollectionClick = dropUnlessResumedWithArg(onCollectionClick),
                 )
             }
         }
@@ -257,8 +295,41 @@ fun EntryProviderScope<NavKey>.photoDetailsSection(
     sharedTransitionScope: SharedTransitionScope,
     navigator: Navigator,
 ) {
-    entry<AppRoute.PhotoDetails>(
+    photoDetailsEntry(
+        sharedTransitionScope = sharedTransitionScope,
         metadata = ListDetailSceneStrategy.detailPane(),
+        isInDetachedWindow = false,
+        onBack = { navigator.goBack() },
+        onUserClick = { user ->
+            MetroHelper.seedUserPreview(user)
+            navigator.navigate(AppRoute.UserProfile(user.username))
+        },
+        onTagClick = { tag ->
+            navigator.navigate(AppRoute.Search(query = tag))
+        },
+        onDetachFactory = {
+            val context = LocalContext.current
+            dropUnlessResumedWithArg { photo ->
+                MetroHelper.seedPhotoPreview(photo)
+                context.startActivity(buildDetachPhotoIntent(context, photo.id))
+                navigator.goBack()
+            }
+        },
+    )
+}
+
+@Suppress("LongParameterList")
+fun EntryProviderScope<NavKey>.photoDetailsEntry(
+    sharedTransitionScope: SharedTransitionScope,
+    metadata: Map<String, Any> = emptyMap(),
+    isInDetachedWindow: Boolean = false,
+    onBack: () -> Unit,
+    onUserClick: (User) -> Unit,
+    onTagClick: (String) -> Unit,
+    onDetachFactory: (@Composable () -> (Photo) -> Unit)? = null,
+) {
+    entry<AppRoute.PhotoDetails>(
+        metadata = metadata,
     ) { key ->
         ProvideAppSharedTransition(
             sharedTransitionScope = sharedTransitionScope,
@@ -272,16 +343,11 @@ fun EntryProviderScope<NavKey>.photoDetailsSection(
                         viewModel(key = "photo_${key.photoId}") {
                             MetroHelper.getPhotoDetailsViewModel(key.photoId)
                         },
-                    onBack = dropUnlessResumed { navigator.goBack() },
-                    onUserClick =
-                        dropUnlessResumedWithArg { user ->
-                            MetroHelper.seedUserPreview(user)
-                            navigator.navigate(AppRoute.UserProfile(user.username))
-                        },
-                    onTagClick =
-                        dropUnlessResumedWithArg { tag ->
-                            navigator.navigate(AppRoute.Search(query = tag))
-                        },
+                    onBack = dropUnlessResumed { onBack() },
+                    onUserClick = dropUnlessResumedWithArg(onUserClick),
+                    onTagClick = dropUnlessResumedWithArg(onTagClick),
+                    isInDetachedWindow = isInDetachedWindow,
+                    onDetach = onDetachFactory?.invoke(),
                 )
             }
         }
@@ -292,8 +358,36 @@ fun EntryProviderScope<NavKey>.userProfileSection(
     sharedTransitionScope: SharedTransitionScope,
     navigator: Navigator,
 ) {
-    entry<AppRoute.UserProfile>(
+    userProfileEntry(
+        sharedTransitionScope = sharedTransitionScope,
         metadata = ListDetailSceneStrategy.extraPane(),
+        onBack = { navigator.goBack() },
+        onPhotoClick = { photo ->
+            MetroHelper.seedPhotoPreview(photo)
+            navigator.navigate(AppRoute.PhotoDetails(photo.id))
+        },
+        onCollectionClick = { collection ->
+            MetroHelper.seedCollectionPreview(collection)
+            navigator.navigate(AppRoute.CollectionDetails(collection.id))
+        },
+        onUserClick = { user ->
+            MetroHelper.seedUserPreview(user)
+            navigator.navigate(AppRoute.UserProfile(user.username))
+        },
+    )
+}
+
+@Suppress("LongParameterList")
+fun EntryProviderScope<NavKey>.userProfileEntry(
+    sharedTransitionScope: SharedTransitionScope,
+    metadata: Map<String, Any> = emptyMap(),
+    onBack: () -> Unit,
+    onPhotoClick: (Photo) -> Unit,
+    onCollectionClick: (PhotoCollection) -> Unit,
+    onUserClick: (User) -> Unit,
+) {
+    entry<AppRoute.UserProfile>(
+        metadata = metadata,
     ) { key ->
         ProvideAppSharedTransition(
             sharedTransitionScope = sharedTransitionScope,
@@ -305,22 +399,13 @@ fun EntryProviderScope<NavKey>.userProfileSection(
                         viewModel(key = "user_${key.username}") {
                             MetroHelper.getUserProfileViewModel(key.username)
                         },
-                    onBack = dropUnlessResumed { navigator.goBack() },
-                    onPhotoClick =
-                        dropUnlessResumedWithArg { photo ->
-                            MetroHelper.seedPhotoPreview(photo)
-                            navigator.navigate(AppRoute.PhotoDetails(photo.id))
-                        },
-                    onCollectionClick =
-                        dropUnlessResumedWithArg { collection ->
-                            MetroHelper.seedCollectionPreview(collection)
-                            navigator.navigate(AppRoute.CollectionDetails(collection.id))
-                        },
+                    onBack = dropUnlessResumed { onBack() },
+                    onPhotoClick = dropUnlessResumedWithArg(onPhotoClick),
+                    onCollectionClick = dropUnlessResumedWithArg(onCollectionClick),
                     onUserClick =
                         dropUnlessResumedWithArg { user ->
                             if (user.username != key.username) {
-                                MetroHelper.seedUserPreview(user)
-                                navigator.navigate(AppRoute.UserProfile(user.username))
+                                onUserClick(user)
                             }
                         },
                 )

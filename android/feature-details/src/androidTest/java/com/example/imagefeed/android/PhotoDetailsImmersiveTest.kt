@@ -50,6 +50,7 @@ import com.example.imagefeed.android.feature.details.R
 import com.example.imagefeed.android.features.details.DetailsPreviewFixtures
 import com.example.imagefeed.android.features.details.FloatingActionToolbar
 import com.example.imagefeed.android.features.details.PHOTO_CANVAS_IMAGE_TAG
+import com.example.imagefeed.android.features.details.PHOTO_DETAILS_DETACH_ORB_TAG
 import com.example.imagefeed.android.features.details.PHOTO_DETAILS_INSPECT_ORB_TAG
 import com.example.imagefeed.android.features.details.PHOTO_HIDDEN_ATTRIBUTION_PILL_TAG
 import com.example.imagefeed.android.features.details.PHOTO_TOOLBAR_BOOKMARK_TAG
@@ -515,5 +516,54 @@ class PhotoDetailsImmersiveTest {
         composeTestRule.runOnIdle {
             assertEquals("mountains", clickedTag)
         }
+    }
+
+    @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
+    @Test
+    fun detachOrbHiddenInSingleWindowAndDetachedWindowVisibleInMultiWindow() {
+        var isInMultiWindowMode by mutableStateOf(false)
+        var isInDetachedWindow by mutableStateOf(false)
+        var detachedPhotoId: String? = null
+
+        composeTestRule.setContent {
+            PreviewScaffold(widthDp = 412, heightDp = 892, darkTheme = false) { sharedScope, visibilityScope ->
+                CompositionLocalProvider(
+                    LocalAdaptiveLayoutInfo provides
+                        AdaptiveLayoutInfo(
+                            windowSizeClass = WindowSizeClass.calculateFromSize(DpSize(412.dp, 892.dp)),
+                            posture = DevicePosture.Normal,
+                            screenWidthDp = 412,
+                            screenHeightDp = 892,
+                            isInMultiWindowMode = isInMultiWindowMode,
+                        ),
+                ) {
+                    PhotoDetailsScreen(
+                        sharedTransitionScope = sharedScope,
+                        animatedVisibilityScope = visibilityScope,
+                        state = DetailsPreviewFixtures.photoDetailsState,
+                        onRetry = {},
+                        onTrackDownload = {},
+                        onToggleFavorite = {},
+                        onBack = {},
+                        onUserClick = {},
+                        onTagClick = {},
+                        isInDetachedWindow = isInDetachedWindow,
+                        onDetach = { photo -> detachedPhotoId = photo.id },
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithTag(PHOTO_DETAILS_DETACH_ORB_TAG).assertDoesNotExist()
+
+        composeTestRule.runOnIdle { isInMultiWindowMode = true }
+        composeTestRule.onNodeWithTag(PHOTO_DETAILS_DETACH_ORB_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(PHOTO_DETAILS_DETACH_ORB_TAG).performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(DetailsPreviewFixtures.photoDetailsState.photo?.id, detachedPhotoId)
+        }
+
+        composeTestRule.runOnIdle { isInDetachedWindow = true }
+        composeTestRule.onNodeWithTag(PHOTO_DETAILS_DETACH_ORB_TAG).assertDoesNotExist()
     }
 }

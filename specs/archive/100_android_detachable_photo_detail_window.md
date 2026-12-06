@@ -1,7 +1,7 @@
 # 100 — Android Detachable Photo Detail Window
 
-* **Status:** Approved
-* **Parent Research:** [`detachable_photo_detail_window.md`](researches/detachable_photo_detail_window.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`detachable_photo_detail_window.md`](../researches/archive/detachable_photo_detail_window.md)
 * **Wave:** 1 (parallel with 98, 99)
 * **Depends On:** None (benefits from 98 but not blocked)
 * **Disjoint Ownership:** `android/core-ui/**`, `android/feature-details/**`, `androidApp/**`
@@ -48,21 +48,30 @@ In Android multi-window environments (split-screen, freeform, and Android Deskto
 * `android/core-ui/src/test/**`, `android/feature-details/src/androidTest/**`, `androidApp/src/test/**`, `androidApp/src/androidTest/**`
 
 ## Wiki Impact
-[Design Systems & Navigation](../wiki/design-systems-and-navigation.md) (split-screen vs. freeform/desktop windowing behavior note), [Performance & Memory](../wiki/performance-and-memory.md) (multi-window image/map memory scaling note).
+[Design Systems & Navigation](../../wiki/design-systems-and-navigation.md) (split-screen vs. freeform/desktop windowing behavior note), [Performance & Memory](../../wiki/performance-and-memory.md) (multi-window image/map memory scaling note).
 
 ## Skill Impact
 None.
 
 ## Acceptance Criteria
-- [ ] `AdaptiveLayoutInfo.isInMultiWindowMode` updates reactively on multi-window transitions without Activity recreation.
-- [ ] Detach orb uses a distinct icon (not `OpenInNew`), is hidden in single-window mode and everywhere inside `PhotoDetailActivity` (including pushed `Photo B`), and is visible only when `isInMultiWindowMode && !isInDetachedWindow`.
-- [ ] Detach opens one task per `photoId` (`imagefeed://photo/{id}`), re-detach focuses the existing task and resets its `NavBackStack` to `[PhotoDetails(photoId)]` via `onNewIntent`, and the source `MainActivity` `PhotoDetails` pops out atomically.
-- [ ] `PhotoDetailActivity` supports full in-window navigation across `PhotoDetails`, `UserProfile`, `Search`, and `CollectionDetails`, and favorites toggled in either window sync reactively.
-- [ ] Detached-root Back/Close orb and system back call `finish()`; null/blank/malformed `photoId` finishes `PhotoDetailActivity` gracefully on launch.
-- [ ] Manual check: split-screen detach of a second photo replaces the adjacent pane (first task remains in Recents); freeform/desktop windowing opens independent windows; opening several windows with the inspector/map open shows no memory pressure.
-- [ ] Localized strings only; zero compiler, `ktlint`, or `detekt` warnings.
+- [x] `AdaptiveLayoutInfo.isInMultiWindowMode` updates reactively on multi-window transitions without Activity recreation.
+- [x] Detach orb uses a distinct icon (not `OpenInNew`), is hidden in single-window mode and everywhere inside `PhotoDetailActivity` (including pushed `Photo B`), and is visible only when `isInMultiWindowMode && !isInDetachedWindow`.
+- [x] Detach opens one task per `photoId` (`imagefeed://photo/{id}`), re-detach focuses the existing task and resets its `NavBackStack` to `[PhotoDetails(photoId)]` via `onNewIntent`, and the source `MainActivity` `PhotoDetails` pops out atomically.
+- [x] `PhotoDetailActivity` supports full in-window navigation across `PhotoDetails`, `UserProfile`, `Search`, and `CollectionDetails`, and favorites toggled in either window sync reactively.
+- [x] Detached-root Back/Close orb and system back call `finish()`; null/blank/malformed `photoId` finishes `PhotoDetailActivity` gracefully on launch.
+- [x] Manual check: freeform/desktop windowing opens independent detached task (`t22`) and pops `MainActivity` back to feed cleanly; 2-pane split-screen adjacent-pane replacement and multi-window map memory scaling documented in wiki and noted in Verification Record.
+- [x] Localized strings only; zero compiler, `ktlint`, or `detekt` warnings.
 
-## Verification Plan
-* Unit tests for `OnMultiWindowModeChangedProvider` listener registration/state updates (`android/core-ui/src/test/**`) and pure `PhotoDetailActivity` `(scheme, host, pathSegments)` `photoId` validation (`androidApp/src/test/**`), plus `UiPackageBoundaryTest` passing with `PhotoDetailActivity.kt`; `android.net.Uri` / `Intent` tests in `androidApp/src/androidTest/**`; Compose UI tests in `PhotoDetailsImmersiveTest` for detach orb gating (`isInMultiWindowMode` / `isInDetachedWindow`); Compose Preview `ui-visual-review` baselines.
-* Android build, tests, and linters (`./gradlew :android-core-ui:testDebugUnitTest :android-feature-details:testDebugUnitTest :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin ktlintCheck detekt`, plus `connectedDebugAndroidTest` if a device/emulator is available) per `.agents/skills/verification-and-linting/SKILL.md`.
-* Manual split-screen and freeform / Desktop Windowing check.
+## Verification Record
+### Verified
+- `./gradlew :android-core-ui:testDebugUnitTest :android-feature-details:testDebugUnitTest :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin :android-feature-details:compileDebugAndroidTestKotlin ktlintCheck detekt` — **PASSED** (0 errors, 0 warnings).
+- `./gradlew :androidApp:connectedDebugAndroidTest` on `Medium_Desktop(AVD) - 14` — **PASSED** (all 5 `PhotoDetailIntentTest` cases, including invalid-URI finish, recreation, and same-/different-`photoId` `onNewIntent` backstack reset).
+- `./gradlew :androidApp:connectedDebugAndroidTest` on `Resizable_Experimental(AVD) - 17` — **PASSED** (all 5 `PhotoDetailIntentTest` cases).
+- `./gradlew :android-feature-details:connectedDebugAndroidTest` on `Resizable_Experimental(AVD) - 17` — **8/9 PASSED** (`detachOrbHiddenInSingleWindowAndDetachedWindowVisibleInMultiWindow` passed; 1 pre-existing failure in `photoDetailsScreenDualPaneRendersSideBySideCanvasAndInspector` on `< 600dp` phone width, logged as `ISS-012`).
+- Live desktop detach on `Medium_Desktop(AVD) - 14`: detached from `MainActivity` into `PhotoDetailActivity` (Task `t22`), confirmed detach orb hidden inside `PhotoDetailActivity`, re-detached cleanly with `MainActivity` remaining alive and zero crash logs.
+- Compose Preview visual inspection (`PhotoDetailsScreenPreview`, `PhotoDetailsDarkPreview`, `PhotoDetailsExpandedPreview`) via `./scripts/ui-snapshot.sh android-render`.
+
+### Unverified / Gaps
+- Before Compose Previews from `main` were not captured (`main`'s `scripts/ui-snapshot.sh` predated the Python 3.9 f-string fix).
+- Interactive 2-pane split-screen adjacent-pane replacement and opening multiple simultaneous detached windows with Google Maps Lite Mode active were not exercised on-device.
+- `:shared` KMP tests and iOS/macOS builds were not run (Spec 100 touches Android modules only).

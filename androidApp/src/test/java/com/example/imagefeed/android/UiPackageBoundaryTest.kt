@@ -34,7 +34,7 @@ class UiPackageBoundaryTest {
             .map { it.removePrefix("import ").substringBefore(" as ").trim() }
 
     @Test
-    fun rootPackageContainsOnlyApplicationAndMainActivity() {
+    fun rootPackageContainsOnlyApplicationAndActivities() {
         val rootKotlinFiles =
             androidMainRoot
                 .listFiles()
@@ -43,7 +43,7 @@ class UiPackageBoundaryTest {
                 ?.sorted()
                 .orEmpty()
         assertEquals(
-            listOf("ImageFeedApplication.kt", "MainActivity.kt"),
+            listOf("ImageFeedApplication.kt", "MainActivity.kt", "PhotoDetailActivity.kt"),
             rootKotlinFiles,
         )
     }

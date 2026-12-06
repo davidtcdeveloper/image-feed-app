@@ -30,7 +30,8 @@ sidecar_url() {
 import json, sys
 with open(sys.argv[1], "r", encoding="utf-8") as f:
     data = json.load(f)
-url = data.get("url") or f"http://127.0.0.1:{data[\"port\"]}"
+port = data.get("port")
+url = data.get("url") or f"http://127.0.0.1:{port}"
 print(url.rstrip("/"))
 ' "$info_file"
 }
