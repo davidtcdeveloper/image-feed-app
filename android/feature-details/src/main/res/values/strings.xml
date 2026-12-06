@@ -3,6 +3,7 @@
     <!-- Photo Details & EXIF Telemetry -->
     <string name="details_title">Details</string>
     <string name="details_action_open_web">Open in Web</string>
+    <string name="details_action_detach_window">Open in separate window</string>
     <string name="details_action_download">Download High Resolution</string>
     <string name="details_action_download_accessibility">Download photo</string>
     <string name="details_action_inspect_accessibility">Inspect photo details</string>

@@ -37,6 +37,7 @@ This document summarizes the active memory, image-decoding, scrolling, and relea
 * **Hoisted Card Requests**: Feed and detail screens hoist aspect ratio calculations, BlurHash painters, and Coil `ImageRequest` objects outside scroll frames.
 * **Full-Screen Virtualized Grids**: `UserProfileScreen` uses a single `LazyVerticalStaggeredGrid` with `StaggeredGridItemSpan.FullLine` header/tab spans rather than nested scrollable containers.
 * **Static Maps & Cached Charts**: `PhotoDetailsScreen` runs Google Maps in Lite Mode (`GoogleMapOptions().liteMode(true)`) and remembers `MapStyleOptions` and chart `Path`/paint objects.
+* **Android Detached Window Memory Scaling**: Each open [`PhotoDetailActivity`](../androidApp/src/main/java/com/example/imagefeed/android/PhotoDetailActivity.kt) holds its own decoded image and, with the inspector open, a `GoogleMap` Lite Mode instance, so peak memory scales with open windows.
 
 ### Apple SwiftUI (`iosApp` / `macosApp`)
 * **Zero-Blur Matte Content Cards**: [`CollectionMosaicCard`](../iosApp/iosApp/Features/Collections/CollectionsFeedView.swift), [`UserCardView`](../iosApp/iosApp/Features/Search/SearchView.swift), and [`InsightsView`](../iosApp/iosApp/Features/Profile/UserProfileView.swift) timeline chart cards use `.matteSurface()` (`SurfaceTokens.swift`) instead of nested `.ultraThinMaterial` live blurs over opaque canvases.

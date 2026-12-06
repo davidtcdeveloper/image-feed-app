@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,6 +69,8 @@ internal fun FloatingTopOrbs(
     onToggleInspector: () -> Unit,
     onOpenInWeb: (Photo) -> Unit,
     modifier: Modifier = Modifier,
+    showDetachButton: Boolean = false,
+    onDetach: ((Photo) -> Unit)? = null,
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
     val topScrimBrush =
@@ -109,6 +112,15 @@ internal fun FloatingTopOrbs(
                         contentDescription = stringResource(R.string.details_action_inspect_accessibility),
                         onClick = onToggleInspector,
                         modifier = Modifier.testTag(PHOTO_DETAILS_INSPECT_ORB_TAG),
+                    )
+                }
+
+                if (showDetachButton && photo != null && onDetach != null) {
+                    TopOrbButton(
+                        icon = Icons.Outlined.PictureInPictureAlt,
+                        contentDescription = stringResource(R.string.details_action_detach_window),
+                        onClick = { onDetach(photo) },
+                        modifier = Modifier.testTag(PHOTO_DETAILS_DETACH_ORB_TAG),
                     )
                 }
 

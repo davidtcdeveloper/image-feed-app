@@ -10,11 +10,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -67,6 +69,7 @@ import kotlin.math.roundToInt
 import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 const val PHOTO_DETAILS_INSPECT_ORB_TAG = "photo_details_inspect_orb"
+const val PHOTO_DETAILS_DETACH_ORB_TAG = "photo_details_detach_orb"
 const val PHOTO_HIDDEN_ATTRIBUTION_PILL_TAG = "photo_hidden_attribution_pill"
 
 private const val AMBIENT_CANVAS_TINT_ALPHA = 0.55f
@@ -86,6 +89,8 @@ fun PhotoDetailsScreen(
     onBack: () -> Unit,
     onUserClick: (User) -> Unit,
     onTagClick: (String) -> Unit,
+    isInDetachedWindow: Boolean = false,
+    onDetach: ((Photo) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle(initialValue = PhotoDetailsState())
     val snackbarHostState = remember { SnackbarHostState() }
@@ -133,6 +138,8 @@ fun PhotoDetailsScreen(
         },
         onTagClick = onTagClick,
         snackbarHostState = snackbarHostState,
+        isInDetachedWindow = isInDetachedWindow,
+        onDetach = onDetach,
     )
 }
 
@@ -149,6 +156,8 @@ fun PhotoDetailsScreen(
     onUserClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    isInDetachedWindow: Boolean = false,
+    onDetach: ((Photo) -> Unit)? = null,
 ) {
     PhotoDetailsScreenContent(
         sharedTransitionScope = sharedTransitionScope,
@@ -161,6 +170,8 @@ fun PhotoDetailsScreen(
         onUserClick = onUserClick,
         onTagClick = onTagClick,
         snackbarHostState = snackbarHostState,
+        isInDetachedWindow = isInDetachedWindow,
+        onDetach = onDetach,
     )
 }
 
@@ -178,13 +189,19 @@ internal fun PhotoDetailsScreenContent(
     onTagClick: (String) -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     initialSheetValue: SheetValue = SheetValue.PartiallyExpanded,
+    isInDetachedWindow: Boolean = false,
+    onDetach: ((Photo) -> Unit)? = null,
 ) {
     val context = LocalPlatformContext.current
     val isDark = MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE_LUMINANCE_THRESHOLD
     val coroutineScope = rememberCoroutineScope()
     val adaptiveLayoutInfo = LocalAdaptiveLayoutInfo.current
     val posture = adaptiveLayoutInfo.posture
-    val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTopPadding =
+        WindowInsets.statusBars
+            .union(WindowInsets.captionBar)
+            .asPaddingValues()
+            .calculateTopPadding()
     val bottomInsetPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val topOrbClearance = statusBarTopPadding + TOP_ORB_ROW_CLEARANCE
 
@@ -224,6 +241,11 @@ internal fun PhotoDetailsScreenContent(
         ) {
             val isDualPane = adaptiveLayoutInfo.useDualPaneDetails && maxWidth >= DUAL_PANE_MIN_WIDTH_DP
             val isSinglePaneSheetMode = !isDualPane && posture !is DevicePosture.TableTop && state.photo != null
+            val showDetachButton =
+                adaptiveLayoutInfo.isInMultiWindowMode &&
+                    !isInDetachedWindow &&
+                    state.photo != null &&
+                    onDetach != null
 
             if (state.isLoading && state.photo == null) {
                 PhotoDetailsLoadingState(topPadding = topOrbClearance)
@@ -264,7 +286,9 @@ internal fun PhotoDetailsScreenContent(
                 photo = state.photo,
                 showInspectToggle = isSinglePaneSheetMode,
                 isInspectorVisible = bottomSheetState.targetValue != SheetValue.Hidden,
+                showDetachButton = showDetachButton,
                 onBack = onBack,
+                onDetach = onDetach,
                 onToggleInspector = {
                     coroutineScope.launch {
                         when (bottomSheetState.currentValue) {

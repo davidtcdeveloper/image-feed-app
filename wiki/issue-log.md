@@ -20,7 +20,11 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 
 ## Open Issues
 
-*(Queue clear — all triaged items have been resolved or explicitly dismissed below.)*
+### [OPEN] ISS-012: `PhotoDetailsImmersiveTest` Dual-Pane Test Fails on `< 600dp` Portrait/Freeform Windows
+- **Date / Context**: 2026-12-06 (Spec 100)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: `PhotoDetailsImmersiveTest.photoDetailsScreenDualPaneRendersSideBySideCanvasAndInspector` ([`PhotoDetailsImmersiveTest.kt`](../android/feature-details/src/androidTest/java/com/example/imagefeed/android/PhotoDetailsImmersiveTest.kt#L425)) fails on `Resizable_Experimental` (`412dp` phone posture) and `Medium_Desktop` (`412dp` default instrumentation window) because `PreviewScaffold(widthDp = 900, heightDp = 700)` overrides `LocalAdaptiveLayoutInfo` without constraining `BoxWithConstraints` `maxWidth` in [`PhotoDetailsScreen.kt`](../android/feature-details/src/main/java/com/example/imagefeed/android/features/details/PhotoDetailsScreen.kt#L242).
+- **Suggested Layer**: `specs/` (or test harness update in [`PreviewScaffold.kt`](../android/core-ui/src/main/java/com/example/imagefeed/android/designsystem/PreviewScaffold.kt))
 
 ---
 
