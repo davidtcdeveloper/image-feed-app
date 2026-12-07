@@ -26,8 +26,8 @@ description: >-
   ```
 - **Kotlin/Native Apple compilation**:
   ```bash
-  ./gradlew :shared:compileKotlinIosSimulatorArm64
-  ./gradlew :shared:compileKotlinMacosArm64
+  ./gradlew :shared:compileKotlinIosSimulatorArm64 :shared-widget:compileKotlinIosSimulatorArm64
+  ./gradlew :shared:compileKotlinMacosArm64 :shared-widget:compileKotlinMacosArm64
   ```
 - **iOS Simulator app build** (always regenerate XcodeGen project first):
   ```bash
@@ -41,7 +41,7 @@ description: >-
 ## 3. Formatting & Static Analysis
 
 - **Kotlin**: `./gradlew ktlintFormat` | `./gradlew ktlintCheck detekt` | `./gradlew -p build-logic :convention:ktlintCheck :convention:test`
-- **Swift**: `swiftformat .` | `swiftformat --lint .` | `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
+- **Swift**: `swiftformat .` | `swiftformat --lint .` | `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
 
 ## 4. Verification Policies & Hygiene
 

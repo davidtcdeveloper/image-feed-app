@@ -26,6 +26,12 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 - **Symptom & Evidence**: `PhotoDetailsImmersiveTest.photoDetailsScreenDualPaneRendersSideBySideCanvasAndInspector` ([`PhotoDetailsImmersiveTest.kt`](../android/feature-details/src/androidTest/java/com/example/imagefeed/android/PhotoDetailsImmersiveTest.kt#L425)) fails on `Resizable_Experimental` (`412dp` phone posture) and `Medium_Desktop` (`412dp` default instrumentation window) because `PreviewScaffold(widthDp = 900, heightDp = 700)` overrides `LocalAdaptiveLayoutInfo` without constraining `BoxWithConstraints` `maxWidth` in [`PhotoDetailsScreen.kt`](../android/feature-details/src/main/java/com/example/imagefeed/android/features/details/PhotoDetailsScreen.kt#L242).
 - **Suggested Layer**: `specs/` (or test harness update in [`PreviewScaffold.kt`](../android/core-ui/src/main/java/com/example/imagefeed/android/designsystem/PreviewScaffold.kt))
 
+### [OPEN] ISS-013: Apple WidgetKit Extension Empirical RSS & Live Rendering Verification Pending
+- **Date / Context**: 2026-12-07 (Spec 104)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: [`iosAppWidgetExtension` / `macosAppWidgetExtension`](../iosApp/WidgetExtension/DailyPhotoWidget.swift) linking `WidgetShared.framework` pass CLI builds, unit tests (`iosAppTests` / `macosAppTests`), and `swiftlint`, but empirical peak RSS profiling in Xcode/Instruments (< 30 MB Jetsam cap) and live WidgetKit rendering/intent/deep-link checks on Simulator/Desktop were not executed in headless CLI.
+- **Suggested Layer**: `wiki/` (`wiki/performance-and-memory.md`) after manual Xcode/Instruments profiling
+
 ---
 
 ## Dismissed Issues

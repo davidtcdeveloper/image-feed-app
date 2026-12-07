@@ -1,7 +1,7 @@
 # 104 — Apple WidgetKit Daily Random-Photo Widget (iOS & macOS)
 
-* **Status:** Approved
-* **Parent Research:** [`daily_random_photo_home_widget.md`](researches/daily_random_photo_home_widget.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`daily_random_photo_home_widget.md`](../researches/archive/daily_random_photo_home_widget.md)
 * **Wave:** 2 (parallel with 103)
 * **Depends On:** [`101`](101_cross_platform_photo_deep_linking.md), [`102`](102_shared_widget_lite_kmp_module.md)
 * **Disjoint Ownership:** `iosApp/project.yml` (widget extension targets, embed dependencies, pre-build scripts, entitlements), regenerated `iosApp/iosApp.xcodeproj`, `iosApp/WidgetExtension/**` *(new)*, `iosApp/iosAppTests/**` (widget logic tests), `scripts/ui-snapshot.sh`, `.agents/skills/verification-and-linting/SKILL.md` *(additive merge point on `iosApp/project.yml` if Spec `99` runs concurrently)*
@@ -43,18 +43,32 @@ Add WidgetKit extensions for iOS (`17.0+`) and macOS (`14.0+`) sharing one Swift
 * `.agents/skills/verification-and-linting/SKILL.md`
 
 ## Wiki Impact
-[Design Systems & Navigation](../wiki/design-systems-and-navigation.md) (iOS/macOS WidgetKit families, rendering modes, and deep-link routing), [Performance & Memory](../wiki/performance-and-memory.md) (`WidgetShared.framework` empirical peak RSS measurement, `URLSessionConfiguration.ephemeral`, and `ImageIO` thumbnail downsampling).
+[Design Systems & Navigation](../../wiki/design-systems-and-navigation.md) (iOS/macOS WidgetKit families, rendering modes, and deep-link routing), [Performance & Memory](../../wiki/performance-and-memory.md) (`WidgetShared.framework` empirical peak RSS measurement, `URLSessionConfiguration.ephemeral`, and `ImageIO` thumbnail downsampling).
 
 ## Skill Impact
-[Verification & Linting](../.agents/skills/verification-and-linting/SKILL.md) (add `iosApp/WidgetExtension` to `swiftlint lint` targets and `:shared-widget` Apple compile check).
+[Verification & Linting](../../.agents/skills/verification-and-linting/SKILL.md) (add `iosApp/WidgetExtension` to `swiftlint lint` targets and `:shared-widget` Apple compile check).
 
 ## Acceptance Criteria
-- [ ] `iosAppWidgetExtension` (iOS 17.0+) and `macosAppWidgetExtension` (macOS 14.0+) build and embed cleanly into `iosApp` and `macosApp`, linking `WidgetShared.framework` (never `shared.framework`).
-- [ ] `TimelineProvider` persists only `(photoJson, localDateKey)` in `UserDefaults.standard`, schedules `.after(nextLocalMidnight)` (1h backoff on error), and keeps previously persisted metadata on network/rate-limit errors.
-- [ ] `RefreshDailyPhotoIntent` forces a quota-guarded refresh and reloads widget timelines; widget images load via `URLSessionConfiguration.ephemeral` + `ImageIO` downsampling with zero disk cache.
-- [ ] `.systemSmall`, `.systemMedium`, and `.systemLarge` render cleanly across `widgetRenderingMode` variants, display photographer attribution (`photo.user.name`), route taps to `imagefeed://photo/{id}`, and contain zero hardcoded UI strings.
-- [ ] Empirical peak RSS of the WidgetKit extension linking `WidgetShared.framework` is measured via Instruments/Xcode and confirmed within WidgetKit's ~30 MB limit.
-- [ ] `iosApp`, `macosApp`, `iosAppTests`, `macosAppTests`, `scripts/ui-snapshot.sh`, `swiftformat --lint .`, and `swiftlint` pass with zero warnings.
+- [x] `iosAppWidgetExtension` (iOS 17.0+) and `macosAppWidgetExtension` (macOS 14.0+) build and embed cleanly into `iosApp` and `macosApp`, linking `WidgetShared.framework` (never `shared.framework`).
+- [x] `TimelineProvider` persists only `(photoJson, localDateKey)` in `UserDefaults.standard`, schedules `.after(nextLocalMidnight)` (1h backoff on error), and keeps previously persisted metadata on network/rate-limit errors.
+- [x] `RefreshDailyPhotoIntent` forces a quota-guarded refresh and reloads widget timelines; widget images load via `URLSessionConfiguration.ephemeral` + `ImageIO` downsampling with zero disk cache.
+- [x] `.systemSmall`, `.systemMedium`, and `.systemLarge` render cleanly across `widgetRenderingMode` variants, display photographer attribution (`photo.user.name`), route taps to `imagefeed://photo/{id}`, and contain zero hardcoded UI strings.
+- [ ] Empirical peak RSS of the WidgetKit extension linking `WidgetShared.framework` is measured via Instruments/Xcode and confirmed within WidgetKit's ~30 MB limit. *(Deferred to manual Xcode/Instruments run; tracked in `wiki/issue-log.md` `ISS-013`.)*
+- [x] `iosApp`, `macosApp`, `iosAppTests`, `macosAppTests`, `scripts/ui-snapshot.sh`, `swiftformat --lint .`, and `swiftlint` pass with zero warnings.
+
+## Verification Record
+* **Verified:**
+  * `./scripts/ui-snapshot.sh xcodegen` — passed (regenerated `iosApp/iosApp.xcodeproj`).
+  * `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO` — `** BUILD SUCCEEDED **` (`0` warnings).
+  * `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=5B2520C1-B5E2-4F92-BB4F-8B0A3DF3D282' -only-testing:iosAppTests test CODE_SIGNING_ALLOWED=NO` — `** TEST SUCCEEDED **` (`39` tests, `0` failures).
+  * `xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' test CODE_SIGNING_ALLOWED=NO` — `** TEST SUCCEEDED **` (`39` tests, `0` failures, `0` warnings).
+  * `./scripts/ui-snapshot.sh ios-mode-a`, `./scripts/ui-snapshot.sh macos-mode-a`, `./scripts/ui-snapshot.sh ios-mode-b` — passed (`39` iOS tests, `39` macOS tests, `1` UI window-server test; `0` build warnings).
+  * `swiftformat --lint iosApp/WidgetExtension` (`0/5` files) and `swiftformat --lint .` (`0/54` files) — passed.
+  * `swiftlint lint iosApp/WidgetExtension` — `0` violations in `5` files (`0` serious across full `iosApp` + `WidgetExtension` lint).
+  * `plutil -p` on compiled `iosAppWidgetExtension.appex/en.lproj/Localizable.strings` and `macosAppWidgetExtension.appex/Contents/Resources/en.lproj/Localizable.strings` — confirmed all `9` localization entries embedded.
+* **Unverified / Gaps:**
+  * Empirical peak RSS measurement of `iosAppWidgetExtension` / `macosAppWidgetExtension` in Xcode / Instruments against WidgetKit's ~30 MB Jetsam cap (requires interactive Xcode profiling).
+  * Live WidgetKit extension-host rendering (`.systemSmall`/`.systemMedium`/`.systemLarge` and `.accented`/`.vibrant` modes), `RefreshDailyPhotoIntent` execution, and `imagefeed://photo/{id}` widget tap-through on iOS Simulator and macOS Desktop.
 
 ## Verification Plan
 * **Build, Tests & Linters**: `xcodegen generate --spec iosApp/project.yml`, `xcodebuild` build + unit tests for `iosApp` and `macosApp` (including embedded widget extensions), `swiftformat --lint .`, `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension`, and `scripts/ui-snapshot.sh` smoke check per `.agents/skills/verification-and-linting/SKILL.md`.

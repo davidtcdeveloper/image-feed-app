@@ -8,26 +8,35 @@
 
 /* Begin PBXBuildFile section */
 		00CAA4BF88E351A4D2193F46 /* DetachedPhotoDetailWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1257FD88072017CEF913A106 /* DetachedPhotoDetailWindowView.swift */; };
+		0150C2796DF505B9AFC9CA4A /* DailyPhotoWidgetSupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C214D645231081C251CB31F /* DailyPhotoWidgetSupportTests.swift */; };
 		048E94005D7164F19B0553AA /* AppErrorLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF943D0FB98FA04866AA5D77 /* AppErrorLocalization.swift */; };
 		06CE8B6919CE4572B00CAA97 /* CollectionDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8161ACAF466954CEF4417EC2 /* CollectionDetailViewModel.swift */; };
 		07B63366DFE61A1CEFD306E1 /* AppNavigationDestinations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04FCF3536A527F45D89AD721 /* AppNavigationDestinations.swift */; };
 		0838168D448B414783F24BF6 /* CollectionsFeedViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FE44F94045C350347FD3DD /* CollectionsFeedViewModel.swift */; };
+		0B0A0BFC4A46BC7F419740D0 /* macosAppWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7D5EF6A8501508F0FCF17FF9 /* macosAppWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0C30840A6DC34CA70F08CF49 /* WidgetImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9E655D9228462CC5D07244 /* WidgetImageLoader.swift */; };
 		0D1B7EFCC6C37A652B2A2BD6 /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1281FD7988A07F5CCC33C4 /* iOSApp.swift */; };
 		0F18DF3FCD6B72DD206EDBC2 /* DeepLinkParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */; };
+		119E627E82D9380C7AAF135E /* RefreshDailyPhotoIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F8FD3ED5189A462F68EB412 /* RefreshDailyPhotoIntent.swift */; };
+		1244A9F40DDFBCC2C1D96C24 /* DailyPhotoWidgetSupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C214D645231081C251CB31F /* DailyPhotoWidgetSupportTests.swift */; };
 		170F6AC8EE50A66EFC601E36 /* NavigationContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8CCCB22056E4C1A2C7CB29B /* NavigationContracts.swift */; };
 		19A613CC8A8A53E4F21B3EAE /* FeedViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42205C4720F2A2DA1509AE9C /* FeedViewModel.swift */; };
+		1B47B356B09029AFCE0C15F6 /* WidgetImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9E655D9228462CC5D07244 /* WidgetImageLoader.swift */; };
 		1C155D8EAB46BAECA0D99EB7 /* MacOSContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2602ADC60092CD73AED30B5 /* MacOSContentView.swift */; };
 		1D925BF93298C0A51CCA6E37 /* DeepLinkParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */; };
 		203A17FB59B022AD2E5D78BF /* DetachedPhotoDetailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 176E0A416949D5AAB35A10B5 /* DetachedPhotoDetailTests.swift */; };
 		203E239495733F2EC461732B /* UserProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D74B1508D1365F0A4401046 /* UserProfileViewModel.swift */; };
 		21741CE6021F5464DBE572EE /* UserProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3912A30CDEF462D04C520C16 /* UserProfileView.swift */; };
 		22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
+		2314FCEE5EC06FA100EE6438 /* WidgetImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9E655D9228462CC5D07244 /* WidgetImageLoader.swift */; };
 		25B6C2CA152ADCCB0D7EAC11 /* macosApp-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = E73FB459E709770CEE4196ED /* macosApp-Info.plist */; };
 		2B36F27849A273816F72A49B /* MacOSHorizontalScrollBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D770038D1F7151BB6C8BCBF3 /* MacOSHorizontalScrollBridge.swift */; };
 		2F2661E415EA20D6BA898223 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
 		2F3A0490C18698EC8B1BC92F /* PlatformNavigationShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 640A8FF986307649F1B014C6 /* PlatformNavigationShell.swift */; };
+		3321B0310F30BE14C4322A4F /* iosAppWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B31FE5283B0BC36594F62795 /* iosAppWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		366637E0E0687176569223D1 /* AnimationPrimitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 976BC9C97B9942D93BCE031B /* AnimationPrimitives.swift */; };
 		37CB882EECA1C5EF4534D2CC /* KFImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 412D797998F272F2B5A0EE55 /* KFImage.swift */; };
+		38DF9D94B4D77345B7A2AC6F /* DailyPhotoTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183B951C1780827B82B3D5A2 /* DailyPhotoTimelineProvider.swift */; };
 		3D06AF47CE4979D9FCDFA7DC /* PhotoInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C95990034037290B8EAC0A34 /* PhotoInspectorView.swift */; };
 		3FD793D4B5FB5100FF8A3DC0 /* GlassToastPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A403854631B27344D26050B /* GlassToastPill.swift */; };
 		4361743AA269158A01337511 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6A8D1EB5C724332B1C0F728D /* Localizable.xcstrings */; };
@@ -50,16 +59,22 @@
 		64B7442F53AA901728FD9B7E /* FeedScrollTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = C251B3C61DC7A5331D494E06 /* FeedScrollTracking.swift */; };
 		708BB398FCAFB5E0DBCB5277 /* UIPreviewFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBF3BD2C92DD92B87CF26C8E /* UIPreviewFixtures.swift */; };
 		7567981F77C44B8E95A43446 /* DetachedPhotoDetailWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1257FD88072017CEF913A106 /* DetachedPhotoDetailWindowView.swift */; };
+		7785A7794ADA905FCA4FEAAB /* DailyPhotoWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99EB880B06275D7C9C4CE5A4 /* DailyPhotoWidget.swift */; };
 		7A93297FD50DEECBC004A4FE /* SurfaceTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 355FA29EB7BFBC3F64328FA0 /* SurfaceTokens.swift */; };
 		7AAF4A6F68B6E6A81BCEB7DF /* PlatformNavigationShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 640A8FF986307649F1B014C6 /* PlatformNavigationShell.swift */; };
+		7B185C412AC5387772062132 /* DailyPhotoTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183B951C1780827B82B3D5A2 /* DailyPhotoTimelineProvider.swift */; };
+		7B59746A5BA334800441A195 /* DailyPhotoTimelineSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB42E6DDF738F0C224AAD8E /* DailyPhotoTimelineSupport.swift */; };
 		7D38BE25907A7F69CBD04A0C /* PhotoMasonryGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CCB6761AA16F9F03C7655E /* PhotoMasonryGrid.swift */; };
 		7F96BBD695F15B8425BBB426 /* PhotoGridCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172E75FFB95BD5E03765FF29 /* PhotoGridCard.swift */; };
+		7FA7794C6CA09350667F0F2C /* WidgetImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9E655D9228462CC5D07244 /* WidgetImageLoader.swift */; };
 		80B9E6630D602CBBBA298F71 /* UserProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D74B1508D1365F0A4401046 /* UserProfileViewModel.swift */; };
 		80E6A2ED75399ABAF033FC3A /* UIPreviewFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBF3BD2C92DD92B87CF26C8E /* UIPreviewFixtures.swift */; };
 		822A089E7F161C5410750C0D /* PhotosFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8479207873AE3BA710106C3 /* PhotosFeedView.swift */; };
 		852005B3B0327DBDFD6D8A8A /* MetricCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAAE3814823D63890A4E3B26 /* MetricCard.swift */; };
 		86024CFE170EBE4D7AC43456 /* KFImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 412D797998F272F2B5A0EE55 /* KFImage.swift */; };
+		8A130BE8B54C032F17EA1A78 /* DailyPhotoWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99EB880B06275D7C9C4CE5A4 /* DailyPhotoWidget.swift */; };
 		8FE314CBF68A829B95D1F7DE /* AppErrorLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF943D0FB98FA04866AA5D77 /* AppErrorLocalization.swift */; };
+		902F852A6830E626B84B36D9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AE1BE73AD5FF04701ED1FBC3 /* Localizable.xcstrings */; };
 		934B714F937B8B18337B0529 /* PhotoInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C95990034037290B8EAC0A34 /* PhotoInspectorView.swift */; };
 		961C21CF9DC612727FA6F52C /* AdaptiveLayoutHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */; };
 		9BF82195E7C094B69A9F93A7 /* TabShells.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C6F091D0CA173143DF60C1 /* TabShells.swift */; };
@@ -70,6 +85,7 @@
 		A0A5FACAFAB03894A636BB39 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A910A3554731F46B6ECF16D /* SearchViewModel.swift */; };
 		A3206BD1086CDC5877B8D55D /* CollectionsFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ADEE70AE758623B67E8B39 /* CollectionsFeedView.swift */; };
 		A4399B24F95BAFCDD6DB5474 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6A8D1EB5C724332B1C0F728D /* Localizable.xcstrings */; };
+		A6C08255C00270C8494CC0EB /* RefreshDailyPhotoIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F8FD3ED5189A462F68EB412 /* RefreshDailyPhotoIntent.swift */; };
 		A812E21BFEF7709B6C4C3C88 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CF8D07ACBB43A76DE3A2E0C /* SearchView.swift */; };
 		A88CD4908BABA6EF58C6E927 /* FeedScrollTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = C251B3C61DC7A5331D494E06 /* FeedScrollTracking.swift */; };
 		A8BA8FB85802C6AC9C252B52 /* PlatformNavigationShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EF2F2B76938D304029E77B7 /* PlatformNavigationShellTests.swift */; };
@@ -77,6 +93,7 @@
 		ABC0C41AE817A7D8B45DD021 /* CollectionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 261548D85A6DADABB0EBED49 /* CollectionDetailView.swift */; };
 		AC0DEFECF74A9ED7F6CF9317 /* MacOSHorizontalScrollBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D770038D1F7151BB6C8BCBF3 /* MacOSHorizontalScrollBridge.swift */; };
 		ACB51687D389B5CEB1E46E3B /* NavigationContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8CCCB22056E4C1A2C7CB29B /* NavigationContracts.swift */; };
+		AD25B35385D935B9D7443086 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AE1BE73AD5FF04701ED1FBC3 /* Localizable.xcstrings */; };
 		ADF6A63660C67FDEFF3A50FD /* PhotosFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8479207873AE3BA710106C3 /* PhotosFeedView.swift */; };
 		AE39FAA5DF4742DA1849958D /* LegacyHeroOverlayModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */; };
 		AFBA105929A51F83343F728E /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395C01994C7D9D139F7CA827 /* AppDependencies.swift */; };
@@ -93,6 +110,7 @@
 		D89A7B1B1229152F7F9F6224 /* PlatformToolbarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */; };
 		D8B5256F67966B272FE547CF /* MetricCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAAE3814823D63890A4E3B26 /* MetricCard.swift */; };
 		D8D2299BB3DF0F9CA3A81453 /* PhotoMasonryGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CCB6761AA16F9F03C7655E /* PhotoMasonryGrid.swift */; };
+		DAD9CA019CB489753B1B228E /* DailyPhotoTimelineSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB42E6DDF738F0C224AAD8E /* DailyPhotoTimelineSupport.swift */; };
 		E0CEF6FAA22BF7449F9D5E10 /* FavoritesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64831A7DCAC69915B3B83177 /* FavoritesViewModel.swift */; };
 		E12B4E28BDB61CC452C823DB /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379FA2EE434ADB8CCEA2E90D /* FavoritesView.swift */; };
 		E59816914BF0472B21813D75 /* PlatformToolbarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */; };
@@ -103,6 +121,8 @@
 		EF6D5A95A904D2D8CBC02E59 /* AdaptiveLayoutHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */; };
 		EF6EDA8363DB61796404CCF0 /* iosApp-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 462EF4B2B65AE79C4422AADF /* iosApp-Info.plist */; };
 		F3182322DDF7DC53829F2FE9 /* UIVisualSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DE983CFAE20E2FE08B8ED9 /* UIVisualSnapshotTests.swift */; };
+		F68D73BDE666888EF6CDAB49 /* DailyPhotoTimelineSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB42E6DDF738F0C224AAD8E /* DailyPhotoTimelineSupport.swift */; };
+		F9AF4FACA40123CC80F8E6F8 /* DailyPhotoTimelineSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB42E6DDF738F0C224AAD8E /* DailyPhotoTimelineSupport.swift */; };
 		FBB5EF3BFDE6FD2A0B8763C1 /* GlassToastPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A403854631B27344D26050B /* GlassToastPill.swift */; };
 		FC3377C137E7A57BE7AE3A07 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379FA2EE434ADB8CCEA2E90D /* FavoritesView.swift */; };
 		FF1A3F2EE58A8A5AE8BE65C8 /* CollectionDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8161ACAF466954CEF4417EC2 /* CollectionDetailViewModel.swift */; };
@@ -111,12 +131,26 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		03A7821001E960DF2FCD64EC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 242FB5348943441C388468CE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2BB9BD5BA29D1B07F746ED80;
+			remoteInfo = iosAppWidgetExtension;
+		};
 		0FBF91AC48015D09643FAF6B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 242FB5348943441C388468CE /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 78B53CC79860CBFC2F5543C6;
 			remoteInfo = iosApp;
+		};
+		807F64B97DA0968DBF95AA6F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 242FB5348943441C388468CE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AF2CFE49A85884F73269F3CB;
+			remoteInfo = macosAppWidgetExtension;
 		};
 		AF7B34C8ADC44424B579AC0A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -134,6 +168,31 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		3669976A708931F15FC1805E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				0B0A0BFC4A46BC7F419740D0 /* macosAppWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E99160E501832DB2CECE6CFF /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3321B0310F30BE14C4322A4F /* iosAppWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		00CCB6761AA16F9F03C7655E /* PhotoMasonryGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoMasonryGrid.swift; sourceTree = "<group>"; };
 		04FCF3536A527F45D89AD721 /* AppNavigationDestinations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationDestinations.swift; sourceTree = "<group>"; };
@@ -144,16 +203,19 @@
 		172E75FFB95BD5E03765FF29 /* PhotoGridCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoGridCard.swift; sourceTree = "<group>"; };
 		176E0A416949D5AAB35A10B5 /* DetachedPhotoDetailTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetachedPhotoDetailTests.swift; sourceTree = "<group>"; };
 		17FE44F94045C350347FD3DD /* CollectionsFeedViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionsFeedViewModel.swift; sourceTree = "<group>"; };
+		183B951C1780827B82B3D5A2 /* DailyPhotoTimelineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPhotoTimelineProvider.swift; sourceTree = "<group>"; };
 		261548D85A6DADABB0EBED49 /* CollectionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionDetailView.swift; sourceTree = "<group>"; };
 		29D3263698045DA87405A951 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		2A403854631B27344D26050B /* GlassToastPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassToastPill.swift; sourceTree = "<group>"; };
 		323906AFB18147ABEDEBDB38 /* iosAppUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		355FA29EB7BFBC3F64328FA0 /* SurfaceTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceTokens.swift; sourceTree = "<group>"; };
 		379FA2EE434ADB8CCEA2E90D /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
+		38C251D27A1A3E9AC1C060D0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3912A30CDEF462D04C520C16 /* UserProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfileView.swift; sourceTree = "<group>"; };
 		395C01994C7D9D139F7CA827 /* AppDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDependencies.swift; sourceTree = "<group>"; };
 		3D74B1508D1365F0A4401046 /* UserProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfileViewModel.swift; sourceTree = "<group>"; };
 		3F5B1F9579684B4F221DF9F6 /* CategoryTabButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryTabButton.swift; sourceTree = "<group>"; };
+		3F8FD3ED5189A462F68EB412 /* RefreshDailyPhotoIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshDailyPhotoIntent.swift; sourceTree = "<group>"; };
 		412D797998F272F2B5A0EE55 /* KFImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KFImage.swift; sourceTree = "<group>"; };
 		42205C4720F2A2DA1509AE9C /* FeedViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedViewModel.swift; sourceTree = "<group>"; };
 		462EF4B2B65AE79C4422AADF /* iosApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "iosApp-Info.plist"; sourceTree = "<group>"; };
@@ -166,6 +228,8 @@
 		6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayoutHelperTests.swift; sourceTree = "<group>"; };
 		7A1281FD7988A07F5CCC33C4 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		7CF8D07ACBB43A76DE3A2E0C /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		7D5EF6A8501508F0FCF17FF9 /* macosAppWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = macosAppWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7F9E655D9228462CC5D07244 /* WidgetImageLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetImageLoader.swift; sourceTree = "<group>"; };
 		8161ACAF466954CEF4417EC2 /* CollectionDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionDetailViewModel.swift; sourceTree = "<group>"; };
 		86038AE1032E284E79B32AD6 /* iosApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8A910A3554731F46B6ECF16D /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
@@ -173,8 +237,12 @@
 		90B4B3F4E8D6A3DEE40893BA /* AdaptiveLayoutHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayoutHelper.swift; sourceTree = "<group>"; };
 		92B4A9E113E9BB4D1F01CD4B /* PhotoDetailsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailsViewModel.swift; sourceTree = "<group>"; };
 		976BC9C97B9942D93BCE031B /* AnimationPrimitives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationPrimitives.swift; sourceTree = "<group>"; };
+		99EB880B06275D7C9C4CE5A4 /* DailyPhotoWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPhotoWidget.swift; sourceTree = "<group>"; };
+		9C214D645231081C251CB31F /* DailyPhotoWidgetSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPhotoWidgetSupportTests.swift; sourceTree = "<group>"; };
 		A5D095E525492E5CA4F66DD4 /* UIWindowServerSnapshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIWindowServerSnapshotUITests.swift; sourceTree = "<group>"; };
+		AE1BE73AD5FF04701ED1FBC3 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		B1ADEE70AE758623B67E8B39 /* CollectionsFeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionsFeedView.swift; sourceTree = "<group>"; };
+		B31FE5283B0BC36594F62795 /* iosAppWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = iosAppWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C251B3C61DC7A5331D494E06 /* FeedScrollTracking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedScrollTracking.swift; sourceTree = "<group>"; };
 		C8D379848BE9625CE5FA250D /* FloatingTabCapsule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingTabCapsule.swift; sourceTree = "<group>"; };
 		C95990034037290B8EAC0A34 /* PhotoInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoInspectorView.swift; sourceTree = "<group>"; };
@@ -184,6 +252,7 @@
 		D8CCCB22056E4C1A2C7CB29B /* NavigationContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationContracts.swift; sourceTree = "<group>"; };
 		DAAE3814823D63890A4E3B26 /* MetricCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricCard.swift; sourceTree = "<group>"; };
 		DB9097594A75CB6B99A79426 /* PhotoDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailsView.swift; sourceTree = "<group>"; };
+		DDB42E6DDF738F0C224AAD8E /* DailyPhotoTimelineSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPhotoTimelineSupport.swift; sourceTree = "<group>"; };
 		E2602ADC60092CD73AED30B5 /* MacOSContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOSContentView.swift; sourceTree = "<group>"; };
 		E73FB459E709770CEE4196ED /* macosApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "macosApp-Info.plist"; sourceTree = "<group>"; };
 		E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyHeroOverlayModifier.swift; sourceTree = "<group>"; };
@@ -244,6 +313,7 @@
 				1DB4B685CAEE8BEFEBBAEF94 /* iosApp */,
 				407F741E7FEBA273A8579B0E /* iosAppTests */,
 				FC16215C5E8EEAF655CB992F /* iosAppUITests */,
+				A795A079A61B73EB2CA424AE /* WidgetExtension */,
 				94C98B8B3A2BFC1966447269 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -252,6 +322,7 @@
 			isa = PBXGroup;
 			children = (
 				6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */,
+				9C214D645231081C251CB31F /* DailyPhotoWidgetSupportTests.swift */,
 				687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */,
 				176E0A416949D5AAB35A10B5 /* DetachedPhotoDetailTests.swift */,
 				8EF2F2B76938D304029E77B7 /* PlatformNavigationShellTests.swift */,
@@ -305,10 +376,26 @@
 				86038AE1032E284E79B32AD6 /* iosApp.app */,
 				56583BC252B5F01ED9DEA19D /* iosAppTests.xctest */,
 				323906AFB18147ABEDEBDB38 /* iosAppUITests.xctest */,
+				B31FE5283B0BC36594F62795 /* iosAppWidgetExtension.appex */,
 				F04EBD45B68A305E25BC7F1D /* macosApp.app */,
 				ED146E8CC68764C67F702F2C /* macosAppTests.xctest */,
+				7D5EF6A8501508F0FCF17FF9 /* macosAppWidgetExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A795A079A61B73EB2CA424AE /* WidgetExtension */ = {
+			isa = PBXGroup;
+			children = (
+				183B951C1780827B82B3D5A2 /* DailyPhotoTimelineProvider.swift */,
+				DDB42E6DDF738F0C224AAD8E /* DailyPhotoTimelineSupport.swift */,
+				99EB880B06275D7C9C4CE5A4 /* DailyPhotoWidget.swift */,
+				38C251D27A1A3E9AC1C060D0 /* Info.plist */,
+				AE1BE73AD5FF04701ED1FBC3 /* Localizable.xcstrings */,
+				3F8FD3ED5189A462F68EB412 /* RefreshDailyPhotoIntent.swift */,
+				7F9E655D9228462CC5D07244 /* WidgetImageLoader.swift */,
+			);
+			path = WidgetExtension;
 			sourceTree = "<group>";
 		};
 		AE68498EC947EA5B280AEF6D /* Preview */ = {
@@ -381,6 +468,25 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2BB9BD5BA29D1B07F746ED80 /* iosAppWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 98C251B0D11B276F86349ACE /* Build configuration list for PBXNativeTarget "iosAppWidgetExtension" */;
+			buildPhases = (
+				6642029BE74A8CF2A7B1F978 /* Compile Kotlin Widget Shared Framework */,
+				A0561C2827E173E081240361 /* Sources */,
+				BFB1CC7496F9E87460F9E4E3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = iosAppWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = iosAppWidgetExtension;
+			productReference = B31FE5283B0BC36594F62795 /* iosAppWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		78B53CC79860CBFC2F5543C6 /* iosApp */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 29DCA9F0B3A40325067EB163 /* Build configuration list for PBXNativeTarget "iosApp" */;
@@ -388,10 +494,12 @@
 				73FB7F947713B04AB4166518 /* Compile Kotlin Shared Framework */,
 				297B59D9CE634556D6007C40 /* Sources */,
 				1623B02D10928C8101C1F806 /* Resources */,
+				E99160E501832DB2CECE6CFF /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				943C746F90B19947B3ED3138 /* PBXTargetDependency */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
@@ -417,6 +525,25 @@
 			productName = macosAppTests;
 			productReference = ED146E8CC68764C67F702F2C /* macosAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AF2CFE49A85884F73269F3CB /* macosAppWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1EAD76015239457454B505B /* Build configuration list for PBXNativeTarget "macosAppWidgetExtension" */;
+			buildPhases = (
+				D1AFD359D292987D9A8A880E /* Compile Kotlin Widget Shared Framework */,
+				1292D7B119F58C462D035D2A /* Sources */,
+				262DC31BC5FD6B0AA717ECF0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = macosAppWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = macosAppWidgetExtension;
+			productReference = 7D5EF6A8501508F0FCF17FF9 /* macosAppWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		C6FCE5742C7A4D59A165E213 /* iosAppUITests */ = {
 			isa = PBXNativeTarget;
@@ -461,10 +588,12 @@
 				FE6189B836B2F5614841F754 /* Compile Kotlin Shared Framework */,
 				70593276F6B9349AF95349D6 /* Sources */,
 				52774957202FE93EE951C9FD /* Resources */,
+				3669976A708931F15FC1805E /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				58EDBAE18DA1CAEF86EDB4A8 /* PBXTargetDependency */,
 			);
 			name = macosApp;
 			packageProductDependencies = (
@@ -482,10 +611,16 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					2BB9BD5BA29D1B07F746ED80 = {
+						DevelopmentTeam = "";
+					};
 					78B53CC79860CBFC2F5543C6 = {
 						DevelopmentTeam = "";
 					};
 					9DED6798905ECB272D20CF5B = {
+						DevelopmentTeam = "";
+					};
+					AF2CFE49A85884F73269F3CB = {
 						DevelopmentTeam = "";
 					};
 					C6FCE5742C7A4D59A165E213 = {
@@ -519,6 +654,8 @@
 				9DED6798905ECB272D20CF5B /* macosAppTests */,
 				C6FCE5742C7A4D59A165E213 /* iosAppUITests */,
 				F0191BB75DCC2E6CE375FB04 /* macosApp */,
+				2BB9BD5BA29D1B07F746ED80 /* iosAppWidgetExtension */,
+				AF2CFE49A85884F73269F3CB /* macosAppWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -534,6 +671,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		262DC31BC5FD6B0AA717ECF0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD25B35385D935B9D7443086 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		52774957202FE93EE951C9FD /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -544,9 +689,36 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BFB1CC7496F9E87460F9E4E3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				902F852A6830E626B84B36D9 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		6642029BE74A8CF2A7B1F978 /* Compile Kotlin Widget Shared Framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile Kotlin Widget Shared Framework";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  USER_JDK=$(find \"$HOME/Library/Java/JavaVirtualMachines\" -maxdepth 4 -name \"Home\" 2>/dev/null | head -n 1)\n  if [ -n \"$USER_JDK\" ] && [ -d \"$USER_JDK\" ]; then\n    export JAVA_HOME=\"$USER_JDK\"\n  elif [ -x \"/usr/libexec/java_home\" ]; then\n    export JAVA_HOME=\"$(/usr/libexec/java_home 2>/dev/null || true)\"\n  fi\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  for BREW_JDK in \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -d \"$BREW_JDK\" ]; then\n      export JAVA_HOME=\"$BREW_JDK\"\n      break\n    fi\n  done\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin\"\nfi\nif [ -z \"$KOTLIN_WIDGET_BUILD_INVOKED\" ]; then\n  export KOTLIN_WIDGET_BUILD_INVOKED=1\n  \"$SRCROOT/../gradlew\" -p \"$SRCROOT/..\" :shared-widget:embedAndSignAppleFrameworkForXcode\nfi\n";
+		};
 		73FB7F947713B04AB4166518 /* Compile Kotlin Shared Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -565,6 +737,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  USER_JDK=$(find \"$HOME/Library/Java/JavaVirtualMachines\" -maxdepth 4 -name \"Home\" 2>/dev/null | head -n 1)\n  if [ -n \"$USER_JDK\" ] && [ -d \"$USER_JDK\" ]; then\n    export JAVA_HOME=\"$USER_JDK\"\n  elif [ -x \"/usr/libexec/java_home\" ]; then\n    export JAVA_HOME=\"$(/usr/libexec/java_home 2>/dev/null || true)\"\n  fi\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  for BREW_JDK in \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -d \"$BREW_JDK\" ]; then\n      export JAVA_HOME=\"$BREW_JDK\"\n      break\n    fi\n  done\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin\"\nfi\nif [ -z \"$KOTLIN_BUILD_INVOKED\" ]; then\n  export KOTLIN_BUILD_INVOKED=1\n  \"$SRCROOT/../gradlew\" -p \"$SRCROOT/..\" :shared:embedAndSignAppleFrameworkForXcode\nfi\n";
+		};
+		D1AFD359D292987D9A8A880E /* Compile Kotlin Widget Shared Framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile Kotlin Widget Shared Framework";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  USER_JDK=$(find \"$HOME/Library/Java/JavaVirtualMachines\" -maxdepth 4 -name \"Home\" 2>/dev/null | head -n 1)\n  if [ -n \"$USER_JDK\" ] && [ -d \"$USER_JDK\" ]; then\n    export JAVA_HOME=\"$USER_JDK\"\n  elif [ -x \"/usr/libexec/java_home\" ]; then\n    export JAVA_HOME=\"$(/usr/libexec/java_home 2>/dev/null || true)\"\n  fi\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  for BREW_JDK in \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -d \"$BREW_JDK\" ]; then\n      export JAVA_HOME=\"$BREW_JDK\"\n      break\n    fi\n  done\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin\"\nfi\nif [ -z \"$KOTLIN_WIDGET_BUILD_INVOKED\" ]; then\n  export KOTLIN_WIDGET_BUILD_INVOKED=1\n  \"$SRCROOT/../gradlew\" -p \"$SRCROOT/..\" :shared-widget:embedAndSignAppleFrameworkForXcode\nfi\n";
 		};
 		FE6189B836B2F5614841F754 /* Compile Kotlin Shared Framework */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -588,6 +779,18 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		1292D7B119F58C462D035D2A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				38DF9D94B4D77345B7A2AC6F /* DailyPhotoTimelineProvider.swift in Sources */,
+				F68D73BDE666888EF6CDAB49 /* DailyPhotoTimelineSupport.swift in Sources */,
+				8A130BE8B54C032F17EA1A78 /* DailyPhotoWidget.swift in Sources */,
+				119E627E82D9380C7AAF135E /* RefreshDailyPhotoIntent.swift in Sources */,
+				0C30840A6DC34CA70F08CF49 /* WidgetImageLoader.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		230C1ACAE727061B7F5FBD3D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -650,10 +853,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				EF6D5A95A904D2D8CBC02E59 /* AdaptiveLayoutHelperTests.swift in Sources */,
+				7B59746A5BA334800441A195 /* DailyPhotoTimelineSupport.swift in Sources */,
+				1244A9F40DDFBCC2C1D96C24 /* DailyPhotoWidgetSupportTests.swift in Sources */,
 				1D925BF93298C0A51CCA6E37 /* DeepLinkParserTests.swift in Sources */,
 				563CE8683A345923C7C2E73D /* DetachedPhotoDetailTests.swift in Sources */,
 				5DDB2C050B28687DAD9DB16F /* PlatformNavigationShellTests.swift in Sources */,
 				CB5CD3B3E6D4021464338963 /* UIVisualSnapshotTests.swift in Sources */,
+				7FA7794C6CA09350667F0F2C /* WidgetImageLoader.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -662,10 +868,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				961C21CF9DC612727FA6F52C /* AdaptiveLayoutHelperTests.swift in Sources */,
+				F9AF4FACA40123CC80F8E6F8 /* DailyPhotoTimelineSupport.swift in Sources */,
+				0150C2796DF505B9AFC9CA4A /* DailyPhotoWidgetSupportTests.swift in Sources */,
 				0F18DF3FCD6B72DD206EDBC2 /* DeepLinkParserTests.swift in Sources */,
 				203A17FB59B022AD2E5D78BF /* DetachedPhotoDetailTests.swift in Sources */,
 				A8BA8FB85802C6AC9C252B52 /* PlatformNavigationShellTests.swift in Sources */,
 				F3182322DDF7DC53829F2FE9 /* UIVisualSnapshotTests.swift in Sources */,
+				2314FCEE5EC06FA100EE6438 /* WidgetImageLoader.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -718,6 +927,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A0561C2827E173E081240361 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B185C412AC5387772062132 /* DailyPhotoTimelineProvider.swift in Sources */,
+				DAD9CA019CB489753B1B228E /* DailyPhotoTimelineSupport.swift in Sources */,
+				7785A7794ADA905FCA4FEAAB /* DailyPhotoWidget.swift in Sources */,
+				A6C08255C00270C8494CC0EB /* RefreshDailyPhotoIntent.swift in Sources */,
+				1B47B356B09029AFCE0C15F6 /* WidgetImageLoader.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -730,6 +951,16 @@
 			isa = PBXTargetDependency;
 			target = F0191BB75DCC2E6CE375FB04 /* macosApp */;
 			targetProxy = DFF6177225F303F8A6CCAD94 /* PBXContainerItemProxy */;
+		};
+		58EDBAE18DA1CAEF86EDB4A8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AF2CFE49A85884F73269F3CB /* macosAppWidgetExtension */;
+			targetProxy = 807F64B97DA0968DBF95AA6F /* PBXContainerItemProxy */;
+		};
+		943C746F90B19947B3ED3138 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2BB9BD5BA29D1B07F746ED80 /* iosAppWidgetExtension */;
+			targetProxy = 03A7821001E960DF2FCD64EC /* PBXContainerItemProxy */;
 		};
 		D6369A31B29DDC1641D6E6F0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -801,6 +1032,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -812,6 +1044,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.macosApp;
 				SDKROOT = macosx;
 			};
@@ -837,6 +1070,34 @@
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/iosApp.app/iosApp";
+			};
+			name = Debug;
+		};
+		4CF08468E2CBD00CBEBB75AC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_ENTITLEMENTS = "WidgetExtension/WidgetExtension-macOS.entitlements";
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=macosx*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Daily Photo";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.macosApp.WidgetExtension;
+				SDKROOT = macosx;
 			};
 			name = Debug;
 		};
@@ -971,6 +1232,34 @@
 			};
 			name = Debug;
 		};
+		7DB49DE756FA296B6EEEEC52 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_ENTITLEMENTS = "WidgetExtension/WidgetExtension-macOS.entitlements";
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=macosx*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Daily Photo";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.macosApp.WidgetExtension;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
 		87B17B5399C9FFE987AA9050 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1001,6 +1290,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
@@ -1016,7 +1306,35 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.iosApp;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AB102E1A47C85423FEB78AB7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Daily Photo";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.iosApp.WidgetExtension;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1029,6 +1347,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
@@ -1044,6 +1363,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.iosApp;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1058,6 +1378,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -1069,6 +1390,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.macosApp;
 				SDKROOT = macosx;
 			};
@@ -1098,6 +1420,33 @@
 			};
 			name = Debug;
 		};
+		E9195F0BD9313B1578570ED0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Daily Photo";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.imagefeed.iosApp.WidgetExtension;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1124,6 +1473,24 @@
 			buildConfigurations = (
 				9221A1FDC06803E8A2FC6E61 /* Debug */,
 				AF835BFF1220CA5AB5B867E4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		98C251B0D11B276F86349ACE /* Build configuration list for PBXNativeTarget "iosAppWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB102E1A47C85423FEB78AB7 /* Debug */,
+				E9195F0BD9313B1578570ED0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C1EAD76015239457454B505B /* Build configuration list for PBXNativeTarget "macosAppWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CF08468E2CBD00CBEBB75AC /* Debug */,
+				7DB49DE756FA296B6EEEEC52 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

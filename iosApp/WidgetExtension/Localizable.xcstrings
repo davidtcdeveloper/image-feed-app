@@ -1,0 +1,96 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Daily Photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Photo"
+          }
+        }
+      }
+    },
+    "Displays a curated random photo from Unsplash every day." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Displays a curated random photo from Unsplash every day."
+          }
+        }
+      }
+    },
+    "Fetches a new random photo from Unsplash." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetches a new random photo from Unsplash."
+          }
+        }
+      }
+    },
+    "Open daily photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open daily photo"
+          }
+        }
+      }
+    },
+    "Photo by %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo by %@"
+          }
+        }
+      }
+    },
+    "Refresh Daily Photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Daily Photo"
+          }
+        }
+      }
+    },
+    "Refresh daily photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh daily photo"
+          }
+        }
+      }
+    },
+    "Unable to load daily photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to load daily photo"
+          }
+        }
+      }
+    },
+    "Unsplash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsplash"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

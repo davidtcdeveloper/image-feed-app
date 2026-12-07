@@ -20,6 +20,9 @@ targets:
       testTargets:
         - iosAppTests
         - iosAppUITests
+    dependencies:
+      - target: iosAppWidgetExtension
+        embed: true
     sources:
       - iosApp
     settings:
@@ -31,6 +34,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         PRODUCT_BUNDLE_IDENTIFIER: com.example.imagefeed.iosApp
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_IDENTITY: ""
         CODE_SIGNING_REQUIRED: NO
@@ -78,6 +83,8 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - iosAppTests
+      - WidgetExtension/DailyPhotoTimelineSupport.swift
+      - WidgetExtension/WidgetImageLoader.swift
     dependencies:
       - target: iosApp
     settings:
@@ -98,6 +105,8 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - iosAppTests
+      - WidgetExtension/DailyPhotoTimelineSupport.swift
+      - WidgetExtension/WidgetImageLoader.swift
     dependencies:
       - target: macosApp
     settings:
@@ -146,12 +155,17 @@ targets:
     scheme:
       testTargets:
         - macosAppTests
+    dependencies:
+      - target: macosAppWidgetExtension
+        embed: true
     sources:
       - iosApp
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.example.imagefeed.macosApp
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_IDENTITY: ""
         CODE_SIGNING_REQUIRED: NO
@@ -191,5 +205,128 @@ targets:
           if [ -z "$KOTLIN_BUILD_INVOKED" ]; then
             export KOTLIN_BUILD_INVOKED=1
             "$SRCROOT/../gradlew" -p "$SRCROOT/.." :shared:embedAndSignAppleFrameworkForXcode
+          fi
+        shell: /bin/sh
+
+  iosAppWidgetExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    info:
+      path: WidgetExtension/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - path: WidgetExtension
+        excludes:
+          - "*.entitlements"
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Daily Photo"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.imagefeed.iosApp.WidgetExtension
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+        DEAD_CODE_STRIPPING: YES
+    preBuildScripts:
+      - name: Compile Kotlin Widget Shared Framework
+        alwaysRun: true
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
+            echo "Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \"YES\""
+            exit 0
+          fi
+          if [ -z "$JAVA_HOME" ] || [ ! -d "$JAVA_HOME" ]; then
+            USER_JDK=$(find "$HOME/Library/Java/JavaVirtualMachines" -maxdepth 4 -name "Home" 2>/dev/null | head -n 1)
+            if [ -n "$USER_JDK" ] && [ -d "$USER_JDK" ]; then
+              export JAVA_HOME="$USER_JDK"
+            elif [ -x "/usr/libexec/java_home" ]; then
+              export JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null || true)"
+            fi
+          fi
+          if [ -z "$JAVA_HOME" ] || [ ! -d "$JAVA_HOME" ]; then
+            for BREW_JDK in "/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home" "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home" "/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"; do
+              if [ -d "$BREW_JDK" ]; then
+                export JAVA_HOME="$BREW_JDK"
+                break
+              fi
+            done
+          fi
+          if [ -n "$JAVA_HOME" ]; then
+            export PATH="$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin"
+          fi
+          if [ -z "$KOTLIN_WIDGET_BUILD_INVOKED" ]; then
+            export KOTLIN_WIDGET_BUILD_INVOKED=1
+            "$SRCROOT/../gradlew" -p "$SRCROOT/.." :shared-widget:embedAndSignAppleFrameworkForXcode
+          fi
+        shell: /bin/sh
+
+  macosAppWidgetExtension:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "14.0"
+    info:
+      path: WidgetExtension/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - path: WidgetExtension
+        excludes:
+          - "*.entitlements"
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Daily Photo"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.imagefeed.macosApp.WidgetExtension
+        CODE_SIGN_ENTITLEMENTS: WidgetExtension/WidgetExtension-macOS.entitlements
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        "EXCLUDED_ARCHS[sdk=macosx*]": x86_64
+        DEAD_CODE_STRIPPING: YES
+    preBuildScripts:
+      - name: Compile Kotlin Widget Shared Framework
+        alwaysRun: true
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
+            echo "Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \"YES\""
+            exit 0
+          fi
+          if [ -z "$JAVA_HOME" ] || [ ! -d "$JAVA_HOME" ]; then
+            USER_JDK=$(find "$HOME/Library/Java/JavaVirtualMachines" -maxdepth 4 -name "Home" 2>/dev/null | head -n 1)
+            if [ -n "$USER_JDK" ] && [ -d "$USER_JDK" ]; then
+              export JAVA_HOME="$USER_JDK"
+            elif [ -x "/usr/libexec/java_home" ]; then
+              export JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null || true)"
+            fi
+          fi
+          if [ -z "$JAVA_HOME" ] || [ ! -d "$JAVA_HOME" ]; then
+            for BREW_JDK in "/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home" "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home" "/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"; do
+              if [ -d "$BREW_JDK" ]; then
+                export JAVA_HOME="$BREW_JDK"
+                break
+              fi
+            done
+          fi
+          if [ -n "$JAVA_HOME" ]; then
+            export PATH="$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin"
+          fi
+          if [ -z "$KOTLIN_WIDGET_BUILD_INVOKED" ]; then
+            export KOTLIN_WIDGET_BUILD_INVOKED=1
+            "$SRCROOT/../gradlew" -p "$SRCROOT/.." :shared-widget:embedAndSignAppleFrameworkForXcode
           fi
         shell: /bin/sh
