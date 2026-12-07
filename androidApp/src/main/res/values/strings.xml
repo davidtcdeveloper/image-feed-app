@@ -99,4 +99,13 @@
     <string name="content_desc_selected">Selected</string>
     <string name="content_desc_location">Location</string>
     <string name="content_desc_open_in_browser">Open in Browser</string>
+
+    <!-- Daily Photo Widget -->
+    <string name="widget_daily_photo_name">Daily Photo</string>
+    <string name="widget_daily_photo_description">Displays a curated random Unsplash photo each day with photographer attribution.</string>
+    <string name="widget_daily_photo_loading">Loading daily photo…</string>
+    <string name="widget_daily_photo_error">Unable to load daily photo. Tap refresh to try again.</string>
+    <string name="widget_daily_photo_refresh_accessibility">Refresh daily photo</string>
+    <string name="widget_daily_photo_attribution_prefix">Photo by %1$s</string>
+    <string name="widget_daily_photo_image_accessibility">Daily photo by %1$s</string>
 </resources>

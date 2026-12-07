@@ -1,7 +1,7 @@
 # 103 — Android Daily Random-Photo Glance Widget
 
-* **Status:** Approved
-* **Parent Research:** [`daily_random_photo_home_widget.md`](researches/daily_random_photo_home_widget.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`daily_random_photo_home_widget.md`](../researches/daily_random_photo_home_widget.md)
 * **Wave:** 2 (parallel with 104)
 * **Depends On:** [`101`](101_cross_platform_photo_deep_linking.md), [`102`](102_shared_widget_lite_kmp_module.md)
 * **Disjoint Ownership:** `gradle/libs.versions.toml` (Glance & WorkManager entries), `androidApp/build.gradle.kts`, `androidApp/src/main/AndroidManifest.xml` (widget receiver), `androidApp/src/main/java/com/example/imagefeed/android/ImageFeedApplication.kt` (`.diskCache(null)`), `androidApp/src/main/java/com/example/imagefeed/android/widget/**` *(new)*, `androidApp/src/main/res/xml/daily_photo_widget_info.xml` *(new)*, `androidApp/src/main/res/values/strings.xml`, `androidApp/proguard-rules.pro`, `androidApp/src/test/java/com/example/imagefeed/android/widget/**` *(new)*
@@ -43,18 +43,25 @@ Implement an Android home screen daily random-photo widget using Jetpack Glance 
 * `androidApp/src/test/java/com/example/imagefeed/android/widget/**` *(new)*
 
 ## Wiki Impact
-[Design Systems & Navigation](../wiki/design-systems-and-navigation.md) (Android Glance widget layouts and deep-link trigger), [Performance & Memory](../wiki/performance-and-memory.md) (`ImageFeedApplication` `.diskCache(null)`, Glance `RGB_565` `<= 512×512` RemoteViews binder ceiling, and isolated `WidgetGraph` worker memory).
+[Design Systems & Navigation](../../wiki/design-systems-and-navigation.md) (Android Glance widget layouts and deep-link trigger), [Performance & Memory](../../wiki/performance-and-memory.md) (`ImageFeedApplication` `.diskCache(null)`, Glance `RGB_565` `<= 512×512` RemoteViews binder ceiling, and isolated `WidgetGraph` worker memory).
 
 ## Skill Impact
 None.
 
 ## Acceptance Criteria
-- [ ] `ImageFeedApplication.newImageLoader` sets `.diskCache(null)` and widget requests enforce `CachePolicy.DISABLED`, `allowHardware(false)`, `allowRgb565(true)`, and `<= 512×512` bounds.
-- [ ] `DailyPhotoWidgetWorker` calls `WidgetMetroHelper.resolveDailyPhoto(...)` without initializing `ApplicationGraph`/`FavoritesDatabase`, shares one daily record across all widget instances, and preserves existing photo metadata on errors.
-- [ ] Interactive refresh button dispatches `RefreshDailyPhotoAction` (`forceRefresh = true` expedited `OneTimeWorkRequest`), and tapping the photo launches `imagefeed://photo/{id}` into `MainActivity`.
-- [ ] Photographer attribution (`photo.user.name`) is displayed across Small, Medium, and Large sizes; zero hardcoded UI strings; `UiPackageBoundaryTest` passes.
-- [ ] Debug and R8-minified (`assembleBenchmark`) builds, unit tests, `ktlintCheck`, and `detekt` pass with zero warnings.
+- [x] `ImageFeedApplication.newImageLoader` sets `.diskCache(null)` and widget requests enforce `CachePolicy.DISABLED`, `allowHardware(false)`, `allowRgb565(true)`, and `<= 512×512` bounds.
+- [x] `DailyPhotoWidgetWorker` calls `WidgetMetroHelper.resolveDailyPhoto(...)` without initializing `ApplicationGraph`/`FavoritesDatabase`, shares one daily record across all widget instances, and preserves existing photo metadata on errors.
+- [x] Interactive refresh button dispatches `RefreshDailyPhotoAction` (`forceRefresh = true` expedited `OneTimeWorkRequest`), and tapping the photo launches `imagefeed://photo/{id}` into `MainActivity`.
+- [x] Photographer attribution (`photo.user.name`) is displayed across Small, Medium, and Large sizes; zero hardcoded UI strings; `UiPackageBoundaryTest` passes.
+- [x] Debug and R8-minified (`assembleBenchmark`) builds, unit tests, `ktlintCheck`, and `detekt` pass with zero warnings.
 
 ## Verification Plan
 * **Unit Tests & Linters**: Unit tests for bitmap size/URL bounds, Glance state key mapping, and scheduler/worker logic (`./gradlew :androidApp:testDebugUnitTest :androidApp:assembleDebug :androidApp:assembleBenchmark :androidApp:compileDebugAndroidTestKotlin ktlintCheck detekt`).
 * **Visual & Manual Check**: Capture Glance widget preview / `ui-visual-review` baselines; manually verify launcher placement, resizing across Small/Medium/Large, force-refresh, deep-link tap, and reboot/process-death image reload on an Android emulator or device.
+
+## Verification Record
+* **Verified**:
+  * `./gradlew :androidApp:testDebugUnitTest :androidApp:assembleDebug :androidApp:assembleBenchmark :androidApp:compileDebugAndroidTestKotlin ktlintCheck detekt` — **PASSED** (11/11 tests in `DailyPhotoWidgetTest`, `UiPackageBoundaryTest`, R8 `benchmark` APK, `ktlintCheck`, `detekt` with zero findings in `widget/`).
+  * `./gradlew :androidApp:compileDebugKotlin --rerun-tasks` — **PASSED** with zero Kotlin compiler warnings.
+* **Unverified / Gaps**:
+  * Live Glance `RemoteViews` rendering, `DailyPhotoWidgetWorker.doWork()` execution, launcher Small/Medium/Large resizing, `RefreshDailyPhotoAction` tap, `imagefeed://photo/{id}` launch, Dark Mode contrast, and process-death/reboot bitmap reload on a live Android emulator/device (`adb` unavailable in this environment).

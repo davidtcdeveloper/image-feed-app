@@ -52,6 +52,7 @@ dependencies {
     implementation(project(":android-core-ui"))
     implementation(project(":android-feature-details"))
     implementation(project(":shared"))
+    implementation(project(":shared-widget"))
 
     // Jetpack Compose
     implementation(platform(libs.androidx.compose.bom))
@@ -78,6 +79,13 @@ dependencies {
     // Coil (Image Loading)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+
+    // Glance & WorkManager (Home Screen Widget)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+    implementation(libs.androidx.glance.preview)
+    implementation(libs.androidx.glance.appwidget.preview)
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Baseline Profile & Performance Tooling
     implementation(libs.androidx.profileinstaller)

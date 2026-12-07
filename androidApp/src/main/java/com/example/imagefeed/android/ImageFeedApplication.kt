@@ -30,6 +30,7 @@ class ImageFeedApplication :
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader
             .Builder(context)
+            .diskCache(null)
             .memoryCache {
                 MemoryCache
                     .Builder()

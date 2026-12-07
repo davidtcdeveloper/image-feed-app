@@ -68,3 +68,13 @@
 -keep class * implements androidx.room.RoomDatabaseConstructor { *; }
 -keep @androidx.room.Entity class * { *; }
 -keep class com.example.imagefeed.core.database.FavoritesDatabase* { *; }
+
+# --- Daily Photo Glance Widget & WorkManager ---
+-keep class com.example.imagefeed.android.widget.DailyPhotoWidgetReceiver { *; }
+-keep class com.example.imagefeed.android.widget.DailyPhotoWidgetWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class com.example.imagefeed.android.widget.RefreshDailyPhotoAction {
+    public <init>();
+}
+-keep class com.example.imagefeed.widget.** { *; }

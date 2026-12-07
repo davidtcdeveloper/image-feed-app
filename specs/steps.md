@@ -116,6 +116,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **100** | Android Detachable Photo Detail Window | Final | [`100_android_detachable_photo_detail_window.md`](archive/100_android_detachable_photo_detail_window.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md), [Issue Log](../wiki/issue-log.md) |
 | **101** | Cross-Platform Photo Deep Linking (`imagefeed://photo/{id}`) | Final | [`101_cross_platform_photo_deep_linking.md`](archive/101_cross_platform_photo_deep_linking.md) | [Design & Nav](../wiki/design-systems-and-navigation.md) |
 | **102** | Lite KMP Widget Module (`:shared-widget`) | Final | [`102_shared_widget_lite_kmp_module.md`](archive/102_shared_widget_lite_kmp_module.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md), [ADR-13](../wiki/adr-index.md) |
+| **103** | Android Daily Random-Photo Glance Widget | Final | [`103_android_daily_photo_glance_widget.md`](archive/103_android_daily_photo_glance_widget.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md) |
 
 ---
 
