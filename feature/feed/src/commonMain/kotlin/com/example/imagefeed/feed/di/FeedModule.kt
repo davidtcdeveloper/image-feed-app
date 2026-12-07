@@ -1,5 +1,7 @@
 package com.example.imagefeed.feed.di
 
+import com.example.imagefeed.core.network.KtorRandomPhotoApi
+import com.example.imagefeed.core.network.RandomPhotoApi
 import com.example.imagefeed.core.network.di.AppScope
 import com.example.imagefeed.feed.data.FeedApiClient
 import com.example.imagefeed.feed.data.FeedRepository
@@ -15,5 +17,12 @@ import io.ktor.client.HttpClient
 object FeedModule {
     @Provides
     @SingleIn(AppScope::class)
-    fun provideFeedRepository(client: HttpClient): FeedRepository = FeedRepositoryImpl(FeedApiClient(client))
+    fun provideRandomPhotoApi(client: HttpClient): RandomPhotoApi = KtorRandomPhotoApi(client)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideFeedRepository(
+        client: HttpClient,
+        randomPhotoApi: RandomPhotoApi,
+    ): FeedRepository = FeedRepositoryImpl(FeedApiClient(client, randomPhotoApi))
 }

@@ -1,5 +1,7 @@
 package com.example.imagefeed.feed.data
 
+import com.example.imagefeed.core.network.KtorRandomPhotoApi
+import com.example.imagefeed.core.network.RandomPhotoApi
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.Topic
 import io.ktor.client.HttpClient
@@ -9,6 +11,7 @@ import io.ktor.client.request.parameter
 
 internal class FeedApiClient(
     private val client: HttpClient,
+    private val randomPhotoApi: RandomPhotoApi = KtorRandomPhotoApi(client),
 ) {
     suspend fun getPhotos(
         page: Int,
@@ -24,13 +27,7 @@ internal class FeedApiClient(
         orientation: String? = null,
         query: String? = null,
         count: Int? = null,
-    ): List<Photo> =
-        client
-            .get("photos/random") {
-                orientation?.let { parameter("orientation", it) }
-                query?.let { parameter("query", it) }
-                count?.let { parameter("count", it) }
-            }.body()
+    ): List<Photo> = randomPhotoApi.getRandomPhotos(orientation = orientation, query = query, count = count)
 
     suspend fun getTopics(
         page: Int,
