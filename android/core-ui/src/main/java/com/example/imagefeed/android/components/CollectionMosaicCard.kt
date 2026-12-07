@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -73,6 +75,7 @@ fun CollectionMosaicCard(
             Modifier
                 .fillMaxWidth()
                 .staggeredEntrance(index = index)
+                .pointerHoverIcon(PointerIcon.Hand)
                 .bounceClick(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -293,6 +296,7 @@ fun CollectionMosaicCard(
                         modifier =
                             Modifier
                                 .weight(1f)
+                                .pointerHoverIcon(PointerIcon.Hand)
                                 .clickable { onUserClick(collection.user) },
                     ) {
                         val curatorAvatarRequest =

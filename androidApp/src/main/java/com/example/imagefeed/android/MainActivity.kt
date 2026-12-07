@@ -47,10 +47,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -67,8 +79,10 @@ import com.example.imagefeed.android.adaptive.ProvideAdaptiveLayoutInfo
 import com.example.imagefeed.android.designsystem.ExpressiveNavigationRail
 import com.example.imagefeed.android.designsystem.FloatingBottomNavigationBar
 import com.example.imagefeed.android.designsystem.NavigationDestinationItem
+import com.example.imagefeed.android.features.search.SearchFocusConfig
 import com.example.imagefeed.android.navigation.AppRoute
 import com.example.imagefeed.android.navigation.DeepLinkParser
+import com.example.imagefeed.android.navigation.DesktopShortcuts
 import com.example.imagefeed.android.navigation.NavigationState
 import com.example.imagefeed.android.navigation.Navigator
 import com.example.imagefeed.android.navigation.TOP_LEVEL_DESTINATIONS
@@ -88,6 +102,7 @@ import com.example.imagefeed.presentation.random.RandomPhotoViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
+import android.view.KeyEvent as AndroidKeyEvent
 
 private const val TRANSITION_SLIDE_FRACTION = 0.15f
 private const val SHAKE_THRESHOLD = 800
@@ -99,12 +114,24 @@ private data class PendingDeepLink(
     val nonce: Long,
 )
 
+private data class MainShellCallbacks(
+    val onDeepLinkConsumed: (Long) -> Unit,
+    val onRegisterShake: ((() -> Unit)?) -> Unit,
+    val onRegisterShortcutHandler: ((DesktopShortcuts.Action) -> Boolean) -> Unit,
+    val onTextInputFocusChanged: (Boolean) -> Unit,
+    val onSystemBack: () -> Unit,
+    val onExitApp: () -> Unit,
+)
+
 class MainActivity : ComponentActivity() {
     private var sensorManager: SensorManager? = null
     private var shakeDetector: ShakeDetector? = null
     private var onShakeDetected: (() -> Unit)? = null
     private var pendingDeepLink by mutableStateOf<PendingDeepLink?>(null)
     private var deepLinkNonce = 0L
+    private var handleDesktopShortcut: (DesktopShortcuts.Action) -> Boolean = { false }
+    private var isTextInputFocused = false
+    private var consumedEscapeDown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -114,7 +141,7 @@ class MainActivity : ComponentActivity() {
             handleDeepLinkIntent(intent)
         }
 
-        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
         shakeDetector = ShakeDetector { onShakeDetected?.invoke() }
 
         setContent {
@@ -126,18 +153,58 @@ class MainActivity : ComponentActivity() {
                     ) {
                         MainAppShell(
                             pendingDeepLink = pendingDeepLink,
-                            onDeepLinkConsumed = { consumedNonce ->
-                                if (pendingDeepLink?.nonce == consumedNonce) {
-                                    pendingDeepLink = null
-                                }
-                            },
-                            onRegisterShake = { handler -> onShakeDetected = handler },
-                            onExitApp = { finish() },
+                            callbacks =
+                                MainShellCallbacks(
+                                    onDeepLinkConsumed = { consumedNonce ->
+                                        if (pendingDeepLink?.nonce == consumedNonce) {
+                                            pendingDeepLink = null
+                                        }
+                                    },
+                                    onRegisterShake = { handler -> onShakeDetected = handler },
+                                    onRegisterShortcutHandler = { handler -> handleDesktopShortcut = handler },
+                                    onTextInputFocusChanged = { focused -> isTextInputFocused = focused },
+                                    onSystemBack = { onBackPressedDispatcher.onBackPressed() },
+                                    onExitApp = { finish() },
+                                ),
                         )
                     }
                 }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: AndroidKeyEvent): Boolean {
+        val noModifiers = !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
+        var handled = false
+        if (event.keyCode == AndroidKeyEvent.KEYCODE_ESCAPE) {
+            if (event.action == AndroidKeyEvent.ACTION_DOWN && noModifiers) {
+                handled = handleDesktopShortcut(DesktopShortcuts.Action.BACK_OR_COLLAPSE)
+                consumedEscapeDown = handled
+            } else if (event.action == AndroidKeyEvent.ACTION_UP && consumedEscapeDown) {
+                consumedEscapeDown = false
+                handled = true
+            } else if (event.action == AndroidKeyEvent.ACTION_DOWN) {
+                consumedEscapeDown = false
+            }
+        }
+        if (!handled && super.dispatchKeyEvent(event)) {
+            handled = true
+        } else if (!handled && event.action == AndroidKeyEvent.ACTION_DOWN) {
+            val action =
+                DesktopShortcuts.resolve(
+                    DesktopShortcuts.KeyInput(
+                        key = Key(event.keyCode),
+                        utf16CodePoint = event.unicodeChar,
+                        isCtrlPressed = event.isCtrlPressed,
+                        isAltPressed = event.isAltPressed,
+                        isMetaPressed = event.isMetaPressed,
+                        isShiftPressed = event.isShiftPressed,
+                        isTextInputFocused = isTextInputFocused,
+                    ),
+                )
+            handled = action != DesktopShortcuts.Action.NONE && handleDesktopShortcut(action)
+        }
+        return handled
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -167,19 +234,57 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MainAppShell(
     pendingDeepLink: PendingDeepLink?,
-    onDeepLinkConsumed: (Long) -> Unit,
-    onRegisterShake: ((() -> Unit)?) -> Unit,
-    onExitApp: () -> Unit,
+    callbacks: MainShellCallbacks,
 ) {
     val adaptiveLayoutInfo = LocalAdaptiveLayoutInfo.current
     val navigationState = rememberAppNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
+    var searchFocusNonce by remember { mutableLongStateOf(0L) }
+    var isTextInputFocused by remember { mutableStateOf(false) }
+
+    val executeShortcutAction: (DesktopShortcuts.Action) -> Boolean = { action ->
+        when (action) {
+            DesktopShortcuts.Action.NONE -> false
+            DesktopShortcuts.Action.BACK_OR_COLLAPSE -> {
+                if (navigator.canGoBack()) {
+                    callbacks.onSystemBack()
+                }
+                true
+            }
+            DesktopShortcuts.Action.OPEN_OR_FOCUS_SEARCH -> {
+                navigator.openRootSearch()
+                searchFocusNonce++
+                true
+            }
+            DesktopShortcuts.Action.REFRESH_ACTIVE_SCREEN -> navigator.refreshCurrentRoute()
+        }
+    }
+
+    DisposableEffect(navigator, callbacks) {
+        callbacks.onRegisterShortcutHandler(executeShortcutAction)
+        onDispose {
+            callbacks.onRegisterShortcutHandler { false }
+            callbacks.onTextInputFocusChanged(false)
+        }
+    }
+
+    val searchFocusConfig =
+        remember(searchFocusNonce, callbacks) {
+            SearchFocusConfig(
+                searchFocusNonce = searchFocusNonce,
+                onSearchFocusConsumed = { searchFocusNonce = 0L },
+                onInputFocusChanged = { focused ->
+                    isTextInputFocused = focused
+                    callbacks.onTextInputFocusChanged(focused)
+                },
+            )
+        }
 
     LaunchedEffect(pendingDeepLink, navigator) {
         val request = pendingDeepLink ?: return@LaunchedEffect
         navigator.navigate(AppRoute.Feed)
         navigator.navigate(AppRoute.PhotoDetails(request.photoId))
-        onDeepLinkConsumed(request.nonce)
+        callbacks.onDeepLinkConsumed(request.nonce)
     }
     val randomPhotoViewModel: RandomPhotoViewModel =
         viewModel(key = "random_photo_discovery") {
@@ -192,7 +297,7 @@ private fun MainAppShell(
         randomPhotoViewModel = randomPhotoViewModel,
         navigator = navigator,
         snackbarHostState = snackbarHostState,
-        onRegisterShake = onRegisterShake,
+        onRegisterShake = callbacks.onRegisterShake,
     )
 
     val currentStack = navigationState.backStacks[navigationState.topLevelRoute]
@@ -213,7 +318,61 @@ private fun MainAppShell(
         randomPhotoViewModel.dispatch(RandomPhotoIntent.FetchRandomPhoto())
     }
 
-    Row(modifier = Modifier.fillMaxSize()) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { keyEvent ->
+                    if (keyEvent.type != KeyEventType.KeyDown) {
+                        return@onPreviewKeyEvent false
+                    }
+                    val action =
+                        DesktopShortcuts.resolve(
+                            DesktopShortcuts.KeyInput(
+                                key = keyEvent.key,
+                                utf16CodePoint = keyEvent.utf16CodePoint,
+                                isCtrlPressed = keyEvent.isCtrlPressed,
+                                isAltPressed = keyEvent.isAltPressed,
+                                isMetaPressed = keyEvent.isMetaPressed,
+                                isShiftPressed = keyEvent.isShiftPressed,
+                                isTextInputFocused = isTextInputFocused,
+                            ),
+                        )
+                    when (action) {
+                        DesktopShortcuts.Action.BACK_OR_COLLAPSE,
+                        DesktopShortcuts.Action.REFRESH_ACTIVE_SCREEN,
+                        -> executeShortcutAction(action)
+                        DesktopShortcuts.Action.OPEN_OR_FOCUS_SEARCH ->
+                            if (keyEvent.isCtrlPressed) {
+                                executeShortcutAction(action)
+                            } else {
+                                false
+                            }
+                        DesktopShortcuts.Action.NONE -> false
+                    }
+                }.onKeyEvent { keyEvent ->
+                    if (keyEvent.type != KeyEventType.KeyDown) {
+                        return@onKeyEvent false
+                    }
+                    val action =
+                        DesktopShortcuts.resolve(
+                            DesktopShortcuts.KeyInput(
+                                key = keyEvent.key,
+                                utf16CodePoint = keyEvent.utf16CodePoint,
+                                isCtrlPressed = keyEvent.isCtrlPressed,
+                                isAltPressed = keyEvent.isAltPressed,
+                                isMetaPressed = keyEvent.isMetaPressed,
+                                isShiftPressed = keyEvent.isShiftPressed,
+                                isTextInputFocused = isTextInputFocused,
+                            ),
+                        )
+                    if (action == DesktopShortcuts.Action.OPEN_OR_FOCUS_SEARCH && !keyEvent.isCtrlPressed) {
+                        executeShortcutAction(action)
+                    } else {
+                        false
+                    }
+                },
+    ) {
         if (useRail) {
             ExpressiveNavigationRail(
                 destinations = destinationItems,
@@ -258,8 +417,9 @@ private fun MainAppShell(
                 navigator = navigator,
                 innerPadding = innerPadding,
                 useBottomBar = useBottomBar,
+                searchFocusConfig = searchFocusConfig,
                 onRandomClick = onRandomClick,
-                onExitApp = onExitApp,
+                onExitApp = callbacks.onExitApp,
             )
         }
     }
@@ -309,6 +469,7 @@ private fun RandomPhotoDiscoveryEffects(
     }
 }
 
+@Suppress("LongParameterList")
 @OptIn(
     ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class,
@@ -320,6 +481,7 @@ private fun AppNavigationHost(
     navigator: Navigator,
     innerPadding: PaddingValues,
     useBottomBar: Boolean,
+    searchFocusConfig: SearchFocusConfig,
     onRandomClick: () -> Unit,
     onExitApp: () -> Unit,
 ) {
@@ -330,6 +492,7 @@ private fun AppNavigationHost(
                 navigationState = navigationState,
                 sharedTransitionScope = sharedTransitionScope,
                 navigator = navigator,
+                searchFocusConfig = searchFocusConfig,
                 onRandomClick = onRandomClick,
             )
 
@@ -458,6 +621,7 @@ private fun buildNavigationEntries(
     navigationState: NavigationState,
     sharedTransitionScope: SharedTransitionScope,
     navigator: Navigator,
+    searchFocusConfig: SearchFocusConfig,
     onRandomClick: () -> Unit,
 ) = navigationState.toDecoratedEntries(
     entryProvider =
@@ -478,6 +642,7 @@ private fun buildNavigationEntries(
             searchSection(
                 sharedTransitionScope = sharedTransitionScope,
                 navigator = navigator,
+                focusConfig = searchFocusConfig,
             )
             photoDetailsSection(
                 sharedTransitionScope = sharedTransitionScope,

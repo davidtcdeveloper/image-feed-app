@@ -31,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -236,6 +238,7 @@ fun ApertureRandomizeButton(
         modifier =
             modifier
                 .minimumInteractiveComponentSize()
+                .pointerHoverIcon(PointerIcon.Hand)
                 .semantics {
                     if (isLoading) stateDescription = loadingDescription
                 }.clickable(

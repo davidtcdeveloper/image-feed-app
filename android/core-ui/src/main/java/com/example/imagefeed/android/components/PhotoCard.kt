@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -105,6 +107,7 @@ fun PhotoCard(
             Modifier
                 .fillMaxWidth()
                 .staggeredEntrance(index = index)
+                .pointerHoverIcon(PointerIcon.Hand)
                 .bounceClick(onClick = onClick),
     ) {
         Box(
@@ -155,6 +158,7 @@ fun PhotoCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier =
                             Modifier
+                                .pointerHoverIcon(PointerIcon.Hand)
                                 .clickable { onUserClick() }
                                 .padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
                     ) {

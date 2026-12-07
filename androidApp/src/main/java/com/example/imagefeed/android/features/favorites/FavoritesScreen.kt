@@ -64,6 +64,7 @@ import com.example.imagefeed.presentation.favorites.FavoritesIntent
 import com.example.imagefeed.presentation.favorites.FavoritesState
 import com.example.imagefeed.presentation.favorites.FavoritesViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import com.example.imagefeed.android.core.ui.R as CoreUiR
 
@@ -71,6 +72,7 @@ import com.example.imagefeed.android.core.ui.R as CoreUiR
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
     reselectEvents: Flow<Unit>? = null,
+    refreshEvents: Flow<Unit> = emptyFlow(),
     onPhotoClick: (Photo) -> Unit,
     onUserClick: (User) -> Unit,
 ) {
@@ -100,6 +102,14 @@ fun FavoritesScreen(
 
     LaunchedEffect(reselectEvents) {
         reselectEvents?.collect {
+            if (listState.layoutInfo.totalItemsCount > 0) {
+                listState.animateScrollToItem(0)
+            }
+        }
+    }
+
+    LaunchedEffect(refreshEvents) {
+        refreshEvents.collect {
             if (listState.layoutInfo.totalItemsCount > 0) {
                 listState.animateScrollToItem(0)
             }

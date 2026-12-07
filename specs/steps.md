@@ -118,6 +118,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **102** | Lite KMP Widget Module (`:shared-widget`) | Final | [`102_shared_widget_lite_kmp_module.md`](archive/102_shared_widget_lite_kmp_module.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md), [ADR-13](../wiki/adr-index.md) |
 | **103** | Android Daily Random-Photo Glance Widget | Final | [`103_android_daily_photo_glance_widget.md`](archive/103_android_daily_photo_glance_widget.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md) |
 | **104** | Apple WidgetKit Daily Random-Photo Widget (iOS & macOS) | Final | [`104_apple_widgetkit_daily_photo_widget.md`](archive/104_apple_widgetkit_daily_photo_widget.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md) |
+| **105** | Android Desktop Windowing & Chromebook Compatibility | Final | [`105_android_desktop_and_chromebook_compatibility.md`](archive/105_android_desktop_and_chromebook_compatibility.md) | [Design & Nav](../wiki/design-systems-and-navigation.md) |
 
 ---
 

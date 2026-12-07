@@ -10,13 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -39,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -197,12 +195,9 @@ internal fun PhotoDetailsScreenContent(
     val coroutineScope = rememberCoroutineScope()
     val adaptiveLayoutInfo = LocalAdaptiveLayoutInfo.current
     val posture = adaptiveLayoutInfo.posture
-    val statusBarTopPadding =
-        WindowInsets.statusBars
-            .union(WindowInsets.captionBar)
-            .asPaddingValues()
-            .calculateTopPadding()
-    val bottomInsetPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
+    val statusBarTopPadding = systemBarsPadding.calculateTopPadding()
+    val bottomInsetPadding = systemBarsPadding.calculateBottomPadding()
     val topOrbClearance = statusBarTopPadding + TOP_ORB_ROW_CLEARANCE
 
     val dynamicScheme =
@@ -583,6 +578,25 @@ fun PhotoDetailsTabletDetailPanePreview() {
 @Composable
 fun PhotoDetailsExpandedPreview() {
     PreviewScaffold(widthDp = 900, heightDp = 700, darkTheme = false) { sharedScope, visibilityScope ->
+        PhotoDetailsScreen(
+            sharedTransitionScope = sharedScope,
+            animatedVisibilityScope = visibilityScope,
+            state = DetailsPreviewFixtures.photoDetailsState,
+            onRetry = {},
+            onTrackDownload = {},
+            onToggleFavorite = {},
+            onBack = {},
+            onUserClick = {},
+            onTagClick = {},
+        )
+    }
+}
+
+@Preview(name = "Desktop", device = Devices.DESKTOP, showBackground = true)
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun PhotoDetailsDesktopPreview() {
+    PreviewScaffold(widthDp = 1920, heightDp = 1080, darkTheme = false) { sharedScope, visibilityScope ->
         PhotoDetailsScreen(
             sharedTransitionScope = sharedScope,
             animatedVisibilityScope = visibilityScope,

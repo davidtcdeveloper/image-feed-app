@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,14 +84,17 @@ import com.example.imagefeed.presentation.feed.FeedState
 import com.example.imagefeed.presentation.feed.FeedViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlin.math.roundToInt
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun FeedScreen(
     viewModel: FeedViewModel,
     reselectEvents: Flow<Unit>? = null,
+    refreshEvents: Flow<Unit> = emptyFlow(),
     onPhotoClick: (Photo) -> Unit,
     onUserClick: (User) -> Unit,
     onRandomClick: () -> Unit,
@@ -110,6 +114,12 @@ fun FeedScreen(
     LaunchedEffect(reselectEvents) {
         reselectEvents?.collect {
             listState.animateScrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(refreshEvents) {
+        refreshEvents.collect {
+            viewModel.dispatch(FeedIntent.Refresh)
         }
     }
 
@@ -457,6 +467,23 @@ fun FeedScreenDarkPreview() {
 @Composable
 fun FeedScreenExpandedPreview() {
     PreviewScaffold(widthDp = 900, heightDp = 700, darkTheme = false) { _, _ ->
+        FeedScreenContent(
+            state = FeaturePreviewFixtures.feedState,
+            onSelectTopic = {},
+            onRefresh = {},
+            onLoadNextPage = {},
+            onPhotoClick = {},
+            onUserClick = {},
+            onRandomClick = {},
+        )
+    }
+}
+
+@Preview(name = "Desktop", device = Devices.DESKTOP, showBackground = true)
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun FeedScreenDesktopPreview() {
+    PreviewScaffold(widthDp = 1920, heightDp = 1080, darkTheme = false) { _, _ ->
         FeedScreenContent(
             state = FeaturePreviewFixtures.feedState,
             onSelectTopic = {},

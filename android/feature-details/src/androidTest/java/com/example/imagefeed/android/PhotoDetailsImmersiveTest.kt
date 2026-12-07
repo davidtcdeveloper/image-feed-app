@@ -20,7 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -33,13 +38,18 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.imagefeed.android.adaptive.AdaptiveLayoutInfo
@@ -81,10 +91,15 @@ import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 private const val DEFAULT_ZOOM_SCALE = 1f
 private const val EXPECTED_DOUBLE_TAP_SCALE = 2.5f
+private const val EXPECTED_KEYBOARD_ZOOM_IN_SCALE = 1.25f
 private const val ZOOM_TOLERANCE = 0.05f
 private const val TALL_CONTENT_HEIGHT_DP = 1600
 private const val EXPLICIT_CANVAS_HEIGHT_DP = 500
 private const val COMPACT_VIEWPORT_HEIGHT_DP = 892
+private const val DESKTOP_VIEWPORT_WIDTH_DP = 900
+private const val DESKTOP_VIEWPORT_HEIGHT_DP = 700
+private const val CAPTION_BAR_TOP_INSET_DP = 48
+private const val CAPTION_BAR_BOTTOM_INSET_DP = 24
 private const val MIN_FULL_CANVAS_HEIGHT_FRACTION = 0.8f
 private const val MAX_COMPACT_TOOLBAR_HEIGHT_DP = 80
 
@@ -565,5 +580,137 @@ class PhotoDetailsImmersiveTest {
 
         composeTestRule.runOnIdle { isInDetachedWindow = true }
         composeTestRule.onNodeWithTag(PHOTO_DETAILS_DETACH_ORB_TAG).assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalTestApi::class)
+    @Test
+    fun floatingTopOrbsAndToolbarClearCaptionBarSystemBarsInsets() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val backDesc = context.getString(CoreUiR.string.content_desc_back)
+        val openWebDesc = context.getString(R.string.details_action_open_web)
+        val topInset = CAPTION_BAR_TOP_INSET_DP.dp
+        val bottomInset = CAPTION_BAR_BOTTOM_INSET_DP.dp
+
+        composeTestRule.setContent {
+            val density = LocalDensity.current
+            val captionBarInsets =
+                remember(density) {
+                    val topPx = with(density) { topInset.roundToPx() }
+                    val bottomPx = with(density) { bottomInset.roundToPx() }
+                    WindowInsetsCompat
+                        .Builder()
+                        .setInsets(
+                            WindowInsetsCompat.Type.captionBar(),
+                            Insets.of(0, topPx, 0, bottomPx),
+                        ).build()
+                }
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(captionBarInsets)) {
+                PreviewScaffold(
+                    widthDp = DESKTOP_VIEWPORT_WIDTH_DP,
+                    heightDp = DESKTOP_VIEWPORT_HEIGHT_DP,
+                    darkTheme = false,
+                ) { sharedScope, visibilityScope ->
+                    PhotoDetailsScreen(
+                        sharedTransitionScope = sharedScope,
+                        animatedVisibilityScope = visibilityScope,
+                        state = DetailsPreviewFixtures.photoDetailsState,
+                        onRetry = {},
+                        onTrackDownload = {},
+                        onToggleFavorite = {},
+                        onBack = {},
+                        onUserClick = {},
+                        onTagClick = {},
+                    )
+                }
+            }
+        }
+
+        val backBounds =
+            composeTestRule
+                .onNodeWithContentDescription(backDesc)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+        val openWebBounds =
+            composeTestRule
+                .onNodeWithContentDescription(openWebDesc)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+        val toolbarBounds =
+            composeTestRule
+                .onNodeWithTag(PHOTO_TOOLBAR_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+        val rootBounds = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "Expected Back orb top (${backBounds.top}) to clear $topInset captionBar inset",
+            backBounds.top >= topInset,
+        )
+        assertTrue(
+            "Expected Open-in-Web orb top (${openWebBounds.top}) to clear $topInset captionBar inset",
+            openWebBounds.top >= topInset,
+        )
+        assertTrue(
+            "Expected toolbar bottom (${toolbarBounds.bottom}) to clear $bottomInset bottom captionBar inset " +
+                "from root bottom (${rootBounds.bottom})",
+            rootBounds.bottom - toolbarBounds.bottom >= bottomInset,
+        )
+    }
+
+    @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalTestApi::class)
+    @Test
+    fun photoCanvasKeyboardZoomShortcutsUpdateScaleAndReset() {
+        val samplePhoto = CorePreviewFixtures.samplePhoto
+
+        composeTestRule.setContent {
+            PreviewScaffold(
+                widthDp = DESKTOP_VIEWPORT_WIDTH_DP,
+                heightDp = DESKTOP_VIEWPORT_HEIGHT_DP,
+                darkTheme = false,
+            ) { sharedScope, visibilityScope ->
+                PhotoCanvasPane(
+                    sharedTransitionScope = sharedScope,
+                    animatedVisibilityScope = visibilityScope,
+                    photo = samplePhoto,
+                    painter = ColorPainter(Color.DarkGray),
+                    isDualPane = true,
+                    onUserClick = {},
+                )
+            }
+        }
+
+        val canvasNode = composeTestRule.onNodeWithTag(PHOTO_CANVAS_IMAGE_TAG)
+        canvasNode
+            .assertIsDisplayed()
+            .assert(hasZoomScaleNear(DEFAULT_ZOOM_SCALE))
+            .requestFocus()
+
+        canvasNode.performKeyInput {
+            keyDown(Key.Plus)
+            keyUp(Key.Plus)
+        }
+        composeTestRule.waitForIdle()
+        canvasNode.assert(hasZoomScaleNear(EXPECTED_KEYBOARD_ZOOM_IN_SCALE))
+
+        canvasNode.performKeyInput {
+            keyDown(Key.Minus)
+            keyUp(Key.Minus)
+        }
+        composeTestRule.waitForIdle()
+        canvasNode.assert(hasZoomScaleNear(DEFAULT_ZOOM_SCALE))
+
+        canvasNode.performKeyInput {
+            keyDown(Key.Plus)
+            keyUp(Key.Plus)
+        }
+        composeTestRule.waitForIdle()
+        canvasNode.assert(hasZoomScaleNear(EXPECTED_KEYBOARD_ZOOM_IN_SCALE))
+
+        canvasNode.performKeyInput {
+            keyDown(Key.Zero)
+            keyUp(Key.Zero)
+        }
+        composeTestRule.waitForIdle()
+        canvasNode.assert(hasZoomScaleNear(DEFAULT_ZOOM_SCALE))
     }
 }

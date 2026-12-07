@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +50,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
@@ -90,6 +94,7 @@ import com.example.imagefeed.presentation.search.UnifiedSearchIntent
 import com.example.imagefeed.presentation.search.UnifiedSearchViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.math.roundToInt
 import com.example.imagefeed.android.core.ui.R as CoreUiR
 
@@ -98,16 +103,28 @@ private val SEARCH_BAR_MAX_WIDTH = 720.dp
 internal const val SEARCH_BAR_TAG = "search_bar"
 internal const val EXPANDED_SEARCH_BAR_TAG = "expanded_search_bar"
 
+data class SearchFocusConfig(
+    val searchFocusNonce: Long = 0L,
+    val onSearchFocusConsumed: () -> Unit = {},
+    val onInputFocusChanged: (Boolean) -> Unit = {},
+)
+
+data class SearchCallbacks(
+    val onBack: () -> Unit,
+    val onPhotoClick: (Photo) -> Unit,
+    val onUserClick: (User) -> Unit,
+    val onCollectionClick: (CollectionSummary) -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun SearchScreen(
     initialQuery: String = "",
     viewModel: UnifiedSearchViewModel,
     reselectEvents: Flow<Unit>? = null,
-    onBack: () -> Unit,
-    onPhotoClick: (Photo) -> Unit,
-    onUserClick: (User) -> Unit,
-    onCollectionClick: (CollectionSummary) -> Unit,
+    refreshEvents: Flow<Unit> = emptyFlow(),
+    focusConfig: SearchFocusConfig = SearchFocusConfig(),
+    callbacks: SearchCallbacks,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle(initialValue = SearchState())
 
@@ -118,6 +135,12 @@ fun SearchScreen(
                 is UnifiedSearchEffect.ScrollToTop -> Unit
                 is UnifiedSearchEffect.ShowError -> Unit
             }
+        }
+    }
+
+    LaunchedEffect(refreshEvents) {
+        refreshEvents.collect {
+            viewModel.dispatch(UnifiedSearchIntent.Refresh)
         }
     }
 
@@ -139,6 +162,7 @@ fun SearchScreen(
     SearchScreenContent(
         state = state,
         reselectEvents = reselectEvents,
+        focusConfig = focusConfig,
         onQueryChange = { viewModel.dispatch(UnifiedSearchIntent.UpdateQuery(it)) },
         onSearchSubmit = { viewModel.dispatch(UnifiedSearchIntent.SubmitSearch(it)) },
         onSetSearchActive = { viewModel.dispatch(UnifiedSearchIntent.SetSearchActive(it)) },
@@ -149,18 +173,20 @@ fun SearchScreen(
         onLoadMore = { viewModel.dispatch(UnifiedSearchIntent.LoadNextPage) },
         onRemoveHistoryEntry = { viewModel.dispatch(UnifiedSearchIntent.RemoveHistoryEntry(it)) },
         onClearHistory = { viewModel.dispatch(UnifiedSearchIntent.ClearHistory) },
-        onBack = onBack,
-        onPhotoClick = onPhotoClick,
-        onUserClick = onUserClick,
-        onCollectionClick = onCollectionClick,
+        onBack = callbacks.onBack,
+        onPhotoClick = callbacks.onPhotoClick,
+        onUserClick = callbacks.onUserClick,
+        onCollectionClick = callbacks.onCollectionClick,
     )
 }
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun SearchScreenContent(
     state: SearchState,
     reselectEvents: Flow<Unit>? = null,
+    focusConfig: SearchFocusConfig = SearchFocusConfig(),
     onQueryChange: (String) -> Unit,
     onSearchSubmit: (String) -> Unit,
     onSetSearchActive: (Boolean) -> Unit,
@@ -194,6 +220,29 @@ fun SearchScreenContent(
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
     val currentIsSearchActive by rememberUpdatedState(state.isSearchActive)
     val currentOnSetSearchActive by rememberUpdatedState(onSetSearchActive)
+    val currentOnInputFocusChanged by rememberUpdatedState(focusConfig.onInputFocusChanged)
+    val currentOnSearchFocusConsumed by rememberUpdatedState(focusConfig.onSearchFocusConsumed)
+
+    var pendingFocusRequest by remember { mutableStateOf(false) }
+    var isCollapsedInputFocused by remember { mutableStateOf(false) }
+    var isExpandedInputFocused by remember { mutableStateOf(false) }
+    val expandedFocusRequester = remember { FocusRequester() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            currentOnInputFocusChanged(false)
+        }
+    }
+
+    LaunchedEffect(focusConfig.searchFocusNonce) {
+        if (focusConfig.searchFocusNonce > 0L) {
+            pendingFocusRequest = true
+            if (!currentIsSearchActive) {
+                currentOnSetSearchActive(true)
+            }
+            currentOnSearchFocusConsumed()
+        }
+    }
 
     val textFieldState = rememberTextFieldState(initialText = state.query)
     LaunchedEffect(textFieldState) {
@@ -239,76 +288,80 @@ fun SearchScreenContent(
         }
     }
 
-    val searchInputField: @Composable (Boolean) -> Unit = { canFocus ->
-        SearchBarDefaults.InputField(
-            textFieldState = textFieldState,
-            searchBarState = searchBarState,
-            onSearch = onSearchSubmit,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .focusProperties { this.canFocus = canFocus },
-            placeholder = {
-                Text(
-                    stringResource(R.string.search_input_prompt),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            leadingIcon = {
-                if (state.isSearchActive) {
-                    IconButton(onClick = { onSetSearchActive(false) }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.search_action_collapse_accessibility),
-                        )
-                    }
-                } else {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(CoreUiR.string.content_desc_back),
-                        )
-                    }
-                }
-            },
-            trailingIcon = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (textFieldState.text.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
-                                textFieldState.clearText()
-                                onQueryChange("")
-                            },
-                        ) {
+    val searchInputField: @Composable (Boolean, Modifier, (Boolean) -> Unit, @Composable () -> Unit) -> Unit =
+        { canFocus, inputModifier, onFieldFocusChanged, onExpandedInputComposed ->
+            onExpandedInputComposed()
+            SearchBarDefaults.InputField(
+                textFieldState = textFieldState,
+                searchBarState = searchBarState,
+                onSearch = onSearchSubmit,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(inputModifier)
+                        .onFocusChanged { onFieldFocusChanged(it.hasFocus) }
+                        .focusProperties { this.canFocus = canFocus },
+                placeholder = {
+                    Text(
+                        stringResource(R.string.search_input_prompt),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                leadingIcon = {
+                    if (state.isSearchActive) {
+                        IconButton(onClick = { onSetSearchActive(false) }) {
                             Icon(
-                                Icons.Default.Clear,
-                                contentDescription = stringResource(R.string.search_action_clear_accessibility),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.search_action_collapse_accessibility),
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(CoreUiR.string.content_desc_back),
                             )
                         }
                     }
-                    IconButton(onClick = { showFiltersSheet = true }) {
-                        Icon(
-                            // Standard List serves as an elegant filter icon
-                            imageVector = Icons.AutoMirrored.Filled.List,
-                            contentDescription = stringResource(R.string.search_action_filters_accessibility),
-                            tint =
-                                if (state.filters !=
-                                    SearchFilters()
-                                ) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (textFieldState.text.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    textFieldState.clearText()
+                                    onQueryChange("")
                                 },
-                        )
+                            ) {
+                                Icon(
+                                    Icons.Default.Clear,
+                                    contentDescription = stringResource(R.string.search_action_clear_accessibility),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        IconButton(onClick = { showFiltersSheet = true }) {
+                            Icon(
+                                // Standard List serves as an elegant filter icon
+                                imageVector = Icons.AutoMirrored.Filled.List,
+                                contentDescription = stringResource(R.string.search_action_filters_accessibility),
+                                tint =
+                                    if (state.filters !=
+                                        SearchFilters()
+                                    ) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                            )
+                        }
                     }
-                }
-            },
-        )
-    }
+                },
+            )
+        }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
@@ -321,9 +374,37 @@ fun SearchScreenContent(
             ) {
                 val allowCollapsedFocus =
                     !isInTouchMode || state.isSearchActive || searchBarState.targetValue == SearchBarValue.Expanded
+                val onExpandedFocusChanged: (Boolean) -> Unit = { focused ->
+                    isExpandedInputFocused = focused
+                    currentOnInputFocusChanged(isCollapsedInputFocused || focused)
+                }
+                val onExpandedInputComposed: @Composable () -> Unit = {
+                    DisposableEffect(Unit) {
+                        onDispose {
+                            isExpandedInputFocused = false
+                            currentOnInputFocusChanged(isCollapsedInputFocused)
+                        }
+                    }
+                    if (pendingFocusRequest) {
+                        LaunchedEffect(pendingFocusRequest) {
+                            runCatching { expandedFocusRequester.requestFocus() }
+                            pendingFocusRequest = false
+                        }
+                    }
+                }
                 SearchBar(
                     state = searchBarState,
-                    inputField = { searchInputField(allowCollapsedFocus) },
+                    inputField = {
+                        searchInputField(
+                            allowCollapsedFocus,
+                            Modifier,
+                            { focused ->
+                                isCollapsedInputFocused = focused
+                                currentOnInputFocusChanged(focused || isExpandedInputFocused)
+                            },
+                            {},
+                        )
+                    },
                     modifier =
                         Modifier
                             .padding(
@@ -336,7 +417,14 @@ fun SearchScreenContent(
                 if (isCompact) {
                     ExpandedFullScreenSearchBar(
                         state = searchBarState,
-                        inputField = { searchInputField(true) },
+                        inputField = {
+                            searchInputField(
+                                true,
+                                Modifier.focusRequester(expandedFocusRequester),
+                                onExpandedFocusChanged,
+                                onExpandedInputComposed,
+                            )
+                        },
                         modifier = Modifier.testTag(EXPANDED_SEARCH_BAR_TAG),
                     ) {
                         SearchSuggestionsAndHistory(
@@ -349,7 +437,14 @@ fun SearchScreenContent(
                 } else {
                     ExpandedDockedSearchBar(
                         state = searchBarState,
-                        inputField = { searchInputField(true) },
+                        inputField = {
+                            searchInputField(
+                                true,
+                                Modifier.focusRequester(expandedFocusRequester),
+                                onExpandedFocusChanged,
+                                onExpandedInputComposed,
+                            )
+                        },
                         modifier = Modifier.testTag(EXPANDED_SEARCH_BAR_TAG),
                         properties = PopupProperties(focusable = true, blurBehindRadius = 16.dp),
                     ) {

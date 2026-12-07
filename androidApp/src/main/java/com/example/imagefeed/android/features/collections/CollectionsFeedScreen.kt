@@ -63,13 +63,16 @@ import com.example.imagefeed.presentation.collections.CollectionsFeedState
 import com.example.imagefeed.presentation.collections.CollectionsFeedViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun CollectionsFeedScreen(
     viewModel: CollectionsFeedViewModel,
     reselectEvents: Flow<Unit>? = null,
+    refreshEvents: Flow<Unit> = emptyFlow(),
     onCollectionClick: (PhotoCollection) -> Unit,
     onSearchClick: () -> Unit,
     onUserClick: (User) -> Unit = {},
@@ -89,6 +92,12 @@ fun CollectionsFeedScreen(
     LaunchedEffect(reselectEvents) {
         reselectEvents?.collect {
             listState.animateScrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(refreshEvents) {
+        refreshEvents.collect {
+            viewModel.dispatch(CollectionsFeedIntent.Refresh)
         }
     }
 

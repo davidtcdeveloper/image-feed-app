@@ -7,6 +7,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -25,6 +26,8 @@ import com.example.imagefeed.android.features.details.PhotoDetailsScreen
 import com.example.imagefeed.android.features.favorites.FavoritesScreen
 import com.example.imagefeed.android.features.feed.FeedScreen
 import com.example.imagefeed.android.features.profile.UserProfileScreen
+import com.example.imagefeed.android.features.search.SearchCallbacks
+import com.example.imagefeed.android.features.search.SearchFocusConfig
 import com.example.imagefeed.android.features.search.SearchScreen
 import com.example.imagefeed.di.MetroHelper
 import com.example.imagefeed.model.CollectionSummary
@@ -32,6 +35,7 @@ import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.PhotoCollection
 import com.example.imagefeed.model.User
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
@@ -67,8 +71,12 @@ fun EntryProviderScope<NavKey>.feedSection(
                             MetroHelper.getFeedViewModel()
                         },
                     reselectEvents =
-                        androidx.compose.runtime.remember(navigator.reselectEvents) {
+                        remember(navigator.reselectEvents) {
                             navigator.reselectEvents.filter { it == AppRoute.Feed }.map { }
+                        },
+                    refreshEvents =
+                        remember(navigator.refreshEvents) {
+                            navigator.refreshEvents.filter { it == AppRoute.Feed }.map { }
                         },
                     onPhotoClick =
                         dropUnlessResumedWithArg { photo ->
@@ -108,8 +116,12 @@ fun EntryProviderScope<NavKey>.collectionsSection(
                             MetroHelper.getCollectionsFeedViewModel()
                         },
                     reselectEvents =
-                        androidx.compose.runtime.remember(navigator.reselectEvents) {
+                        remember(navigator.reselectEvents) {
                             navigator.reselectEvents.filter { it == AppRoute.Collections }.map { }
+                        },
+                    refreshEvents =
+                        remember(navigator.refreshEvents) {
+                            navigator.refreshEvents.filter { it == AppRoute.Collections }.map { }
                         },
                     onCollectionClick =
                         dropUnlessResumedWithArg { collection ->
@@ -200,8 +212,12 @@ fun EntryProviderScope<NavKey>.favoritesSection(
                             MetroHelper.getFavoritesViewModel()
                         },
                     reselectEvents =
-                        androidx.compose.runtime.remember(navigator.reselectEvents) {
+                        remember(navigator.reselectEvents) {
                             navigator.reselectEvents.filter { it == AppRoute.Favorites }.map { }
+                        },
+                    refreshEvents =
+                        remember(navigator.refreshEvents) {
+                            navigator.refreshEvents.filter { it == AppRoute.Favorites }.map { }
                         },
                     onPhotoClick =
                         dropUnlessResumedWithArg { photo ->
@@ -222,6 +238,7 @@ fun EntryProviderScope<NavKey>.favoritesSection(
 fun EntryProviderScope<NavKey>.searchSection(
     sharedTransitionScope: SharedTransitionScope,
     navigator: Navigator,
+    focusConfig: SearchFocusConfig = SearchFocusConfig(),
 ) {
     searchEntry(
         sharedTransitionScope = sharedTransitionScope,
@@ -230,6 +247,8 @@ fun EntryProviderScope<NavKey>.searchSection(
                 detailPlaceholder = { PhotoDetailPlaceholder() },
             ),
         reselectEvents = navigator.reselectEvents.filter { it is AppRoute.Search }.map { },
+        refreshRouteEvents = navigator.refreshEvents,
+        focusConfig = focusConfig,
         onBack = { navigator.goBack() },
         onPhotoClick = { photo ->
             MetroHelper.seedPhotoPreview(photo)
@@ -261,6 +280,8 @@ fun EntryProviderScope<NavKey>.searchEntry(
     sharedTransitionScope: SharedTransitionScope,
     metadata: Map<String, Any> = emptyMap(),
     reselectEvents: Flow<Unit>? = null,
+    refreshRouteEvents: Flow<NavKey> = emptyFlow(),
+    focusConfig: SearchFocusConfig = SearchFocusConfig(),
     onBack: () -> Unit,
     onPhotoClick: (Photo) -> Unit,
     onUserClick: (User) -> Unit,
@@ -281,10 +302,18 @@ fun EntryProviderScope<NavKey>.searchEntry(
                             MetroHelper.getUnifiedSearchViewModel()
                         },
                     reselectEvents = reselectEvents,
-                    onBack = dropUnlessResumed { onBack() },
-                    onPhotoClick = dropUnlessResumedWithArg(onPhotoClick),
-                    onUserClick = dropUnlessResumedWithArg(onUserClick),
-                    onCollectionClick = dropUnlessResumedWithArg(onCollectionClick),
+                    refreshEvents =
+                        remember(refreshRouteEvents, key) {
+                            refreshRouteEvents.filter { it == key }.map { }
+                        },
+                    focusConfig = focusConfig,
+                    callbacks =
+                        SearchCallbacks(
+                            onBack = dropUnlessResumed { onBack() },
+                            onPhotoClick = dropUnlessResumedWithArg(onPhotoClick),
+                            onUserClick = dropUnlessResumedWithArg(onUserClick),
+                            onCollectionClick = dropUnlessResumedWithArg(onCollectionClick),
+                        ),
                 )
             }
         }

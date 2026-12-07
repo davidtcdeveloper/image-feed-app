@@ -3,7 +3,9 @@
 package com.example.imagefeed.android.features.details
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -157,5 +159,148 @@ class PhotoCanvasZoomMathTest {
             endPoints.any { (x, y) -> x > 0.85f && y > 0.70f },
             "Expected upright axis-aligned rounded squircle corners rather than a 45-degree diamond",
         )
+    }
+
+    @Test
+    fun calculateScrollWheelZoomFactorHandlesZeroNonFiniteDirectionSymmetryAndClamping() {
+        assertEquals(1f, calculateScrollWheelZoomFactor(0f), 0.0001f)
+        assertEquals(1f, calculateScrollWheelZoomFactor(-0f), 0.0001f)
+        assertEquals(1f, calculateScrollWheelZoomFactor(Float.NaN), 0.0001f)
+        assertEquals(1f, calculateScrollWheelZoomFactor(Float.POSITIVE_INFINITY), 0.0001f)
+        assertEquals(1f, calculateScrollWheelZoomFactor(Float.NEGATIVE_INFINITY), 0.0001f)
+
+        val zoomInFactor = calculateScrollWheelZoomFactor(-1f)
+        val zoomOutFactor = calculateScrollWheelZoomFactor(1f)
+        assertTrue(zoomInFactor > 1f, "Wheel up (negative delta) should zoom in (> 1f)")
+        assertTrue(zoomOutFactor < 1f, "Wheel down (positive delta) should zoom out (< 1f)")
+        assertEquals(WHEEL_ZOOM_STEP_FACTOR, zoomInFactor, 0.0001f)
+        assertEquals(1f / WHEEL_ZOOM_STEP_FACTOR, zoomOutFactor, 0.0001f)
+        assertEquals(1f, zoomInFactor * zoomOutFactor, 0.0001f)
+
+        val maxIn = calculateScrollWheelZoomFactor(-3f)
+        val clampedIn = calculateScrollWheelZoomFactor(-12f)
+        assertEquals(WHEEL_ZOOM_STEP_FACTOR.pow(3f), maxIn, 0.0001f)
+        assertEquals(maxIn, clampedIn, 0.0001f)
+
+        val maxOut = calculateScrollWheelZoomFactor(3f)
+        val clampedOut = calculateScrollWheelZoomFactor(12f)
+        assertEquals(WHEEL_ZOOM_STEP_FACTOR.pow(-3f), maxOut, 0.0001f)
+        assertEquals(maxOut, clampedOut, 0.0001f)
+    }
+
+    @Test
+    fun ctrlScrollWheelZoomAnchorsTransformAroundPointerPosition() {
+        val size = IntSize(width = 1000, height = 800)
+        val pointer = Offset(250f, 200f) // Top-left quadrant: (-250, -200) from center (500, 400)
+        val zoomIn = calculateScrollWheelZoomFactor(-2f)
+
+        val zoomed =
+            calculateTransformTarget(
+                current = PhotoZoomTransform(),
+                centroid = pointer,
+                zoomChange = zoomIn,
+                panChange = Offset.Zero,
+                containerSize = size,
+            )
+        assertEquals(zoomIn, zoomed.scale, 0.0001f)
+        // Keeping pointer fixed under zoom shifts content toward bottom-right (+x, +y)
+        assertEquals(250f * (zoomIn - 1f), zoomed.offset.x, 0.01f)
+        assertEquals(200f * (zoomIn - 1f), zoomed.offset.y, 0.01f)
+
+        // Equal opposite wheel scroll returns cleanly to 1.0x and Offset.Zero
+        val zoomOut = calculateScrollWheelZoomFactor(2f)
+        val reset =
+            calculateTransformTarget(
+                current = zoomed,
+                centroid = pointer,
+                zoomChange = zoomOut,
+                panChange = Offset.Zero,
+                containerSize = size,
+            )
+        assertEquals(MIN_ZOOM_SCALE, reset.scale, 0.0001f)
+        assertEquals(Offset.Zero, reset.offset)
+    }
+
+    @Test
+    fun resolveKeyboardZoomActionMapsKeysAndRejectsAltOrMeta() {
+        assertEquals(
+            KeyboardZoomAction.ZOOM_IN,
+            resolveKeyboardZoomAction(Key.Plus, '+'.code, isAltPressed = false, isMetaPressed = false),
+        )
+        assertEquals(
+            KeyboardZoomAction.ZOOM_IN,
+            resolveKeyboardZoomAction(Key.Equals, '='.code, isAltPressed = false, isMetaPressed = false),
+        )
+        assertEquals(
+            KeyboardZoomAction.ZOOM_IN,
+            resolveKeyboardZoomAction(Key.NumPadAdd, 0, isAltPressed = false, isMetaPressed = false),
+        )
+        assertEquals(
+            KeyboardZoomAction.ZOOM_IN,
+            resolveKeyboardZoomAction(Key.Unknown, '+'.code, isAltPressed = false, isMetaPressed = false),
+        )
+
+        assertEquals(
+            KeyboardZoomAction.ZOOM_OUT,
+            resolveKeyboardZoomAction(Key.Minus, '-'.code, isAltPressed = false, isMetaPressed = false),
+        )
+        assertEquals(
+            KeyboardZoomAction.ZOOM_OUT,
+            resolveKeyboardZoomAction(Key.NumPadSubtract, 0, isAltPressed = false, isMetaPressed = false),
+        )
+
+        assertEquals(
+            KeyboardZoomAction.RESET,
+            resolveKeyboardZoomAction(Key.Zero, '0'.code, isAltPressed = false, isMetaPressed = false),
+        )
+        assertEquals(
+            KeyboardZoomAction.RESET,
+            resolveKeyboardZoomAction(Key.NumPad0, 0, isAltPressed = false, isMetaPressed = false),
+        )
+
+        assertEquals(
+            KeyboardZoomAction.NONE,
+            resolveKeyboardZoomAction(Key.Plus, '+'.code, isAltPressed = true, isMetaPressed = false),
+        )
+        assertEquals(
+            KeyboardZoomAction.NONE,
+            resolveKeyboardZoomAction(Key.Minus, '-'.code, isAltPressed = false, isMetaPressed = true),
+        )
+        assertEquals(
+            KeyboardZoomAction.NONE,
+            resolveKeyboardZoomAction(Key.A, 'a'.code, isAltPressed = false, isMetaPressed = false),
+        )
+    }
+
+    @Test
+    fun calculateKeyboardZoomTargetStepsClampsResetsAndPreservesNone() {
+        val size = IntSize(width = 1000, height = 1000)
+        val initial = PhotoZoomTransform()
+
+        val zoomedIn = calculateKeyboardZoomTarget(initial, KeyboardZoomAction.ZOOM_IN, size)
+        assertEquals(KEYBOARD_ZOOM_STEP_FACTOR, zoomedIn.scale, 0.0001f)
+        assertEquals(Offset.Zero, zoomedIn.offset)
+
+        val zoomedOut = calculateKeyboardZoomTarget(zoomedIn, KeyboardZoomAction.ZOOM_OUT, size)
+        assertEquals(MIN_ZOOM_SCALE, zoomedOut.scale, 0.0001f)
+        assertEquals(Offset.Zero, zoomedOut.offset)
+
+        // Clamps at MIN_ZOOM_SCALE when zooming out from 1.0x
+        val clampedMin = calculateKeyboardZoomTarget(initial, KeyboardZoomAction.ZOOM_OUT, size)
+        assertEquals(MIN_ZOOM_SCALE, clampedMin.scale, 0.0001f)
+        assertEquals(Offset.Zero, clampedMin.offset)
+
+        // Clamps at MAX_ZOOM_SCALE when zooming in past upper bound
+        val nearMax = PhotoZoomTransform(scale = 3.5f, offset = Offset(100f, -50f))
+        val clampedMax = calculateKeyboardZoomTarget(nearMax, KeyboardZoomAction.ZOOM_IN, size)
+        assertEquals(MAX_ZOOM_SCALE, clampedMax.scale, 0.0001f)
+
+        // RESET clears scale and pan offset
+        val panned = PhotoZoomTransform(scale = 2.5f, offset = Offset(300f, -200f))
+        val reset = calculateKeyboardZoomTarget(panned, KeyboardZoomAction.RESET, size)
+        assertEquals(PhotoZoomTransform(), reset)
+
+        // NONE leaves transform untouched
+        assertEquals(panned, calculateKeyboardZoomTarget(panned, KeyboardZoomAction.NONE, size))
     }
 }

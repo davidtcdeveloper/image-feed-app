@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -42,12 +43,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -72,11 +86,15 @@ import com.example.imagefeed.android.feature.details.R
 import com.example.imagefeed.model.Photo
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.pow
 import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 internal const val MIN_ZOOM_SCALE = 1f
 internal const val MAX_ZOOM_SCALE = 4f
 internal const val DOUBLE_TAP_ZOOM_SCALE = 2.5f
+internal const val KEYBOARD_ZOOM_STEP_FACTOR = 1.25f
+internal const val WHEEL_ZOOM_STEP_FACTOR = 1.15f
+private const val MAX_WHEEL_DELTA_UNITS = 3f
 private const val ZOOM_EPSILON = 0.01f
 private const val DUAL_PANE_SCRIM_ALPHA = 0.78f
 
@@ -85,10 +103,71 @@ const val PHOTO_CANVAS_IMAGE_TAG = "photo_canvas_image"
 val PhotoZoomScaleKey = SemanticsPropertyKey<Float>("PhotoZoomScale")
 var SemanticsPropertyReceiver.photoZoomScale by PhotoZoomScaleKey
 
+internal enum class KeyboardZoomAction {
+    NONE,
+    ZOOM_IN,
+    ZOOM_OUT,
+    RESET,
+}
+
 internal data class PhotoZoomTransform(
     val scale: Float = MIN_ZOOM_SCALE,
     val offset: Offset = Offset.Zero,
 )
+
+private val ZOOM_IN_KEYS = setOf(Key.Plus, Key.Equals, Key.NumPadAdd)
+private val ZOOM_OUT_KEYS = setOf(Key.Minus, Key.NumPadSubtract)
+private val ZOOM_RESET_KEYS = setOf(Key.Zero, Key.NumPad0)
+private val ZOOM_IN_CODE_POINTS = setOf('+'.code, '='.code)
+
+internal fun resolveKeyboardZoomAction(
+    key: Key,
+    utf16CodePoint: Int,
+    isAltPressed: Boolean,
+    isMetaPressed: Boolean,
+): KeyboardZoomAction =
+    when {
+        isAltPressed || isMetaPressed -> KeyboardZoomAction.NONE
+        key in ZOOM_IN_KEYS || utf16CodePoint in ZOOM_IN_CODE_POINTS -> KeyboardZoomAction.ZOOM_IN
+        key in ZOOM_OUT_KEYS || utf16CodePoint == '-'.code -> KeyboardZoomAction.ZOOM_OUT
+        key in ZOOM_RESET_KEYS || utf16CodePoint == '0'.code -> KeyboardZoomAction.RESET
+        else -> KeyboardZoomAction.NONE
+    }
+
+internal fun calculateKeyboardZoomTarget(
+    current: PhotoZoomTransform,
+    action: KeyboardZoomAction,
+    containerSize: IntSize,
+): PhotoZoomTransform {
+    val center = Offset(containerSize.width / 2f, containerSize.height / 2f)
+    return when (action) {
+        KeyboardZoomAction.NONE -> current
+        KeyboardZoomAction.ZOOM_IN ->
+            calculateTransformTarget(
+                current = current,
+                centroid = center,
+                zoomChange = KEYBOARD_ZOOM_STEP_FACTOR,
+                panChange = Offset.Zero,
+                containerSize = containerSize,
+            )
+        KeyboardZoomAction.ZOOM_OUT ->
+            calculateTransformTarget(
+                current = current,
+                centroid = center,
+                zoomChange = 1f / KEYBOARD_ZOOM_STEP_FACTOR,
+                panChange = Offset.Zero,
+                containerSize = containerSize,
+            )
+        KeyboardZoomAction.RESET -> PhotoZoomTransform()
+    }
+}
+
+internal fun calculateScrollWheelZoomFactor(scrollDeltaY: Float): Float =
+    if (scrollDeltaY == 0f || !scrollDeltaY.isFinite()) {
+        1f
+    } else {
+        WHEEL_ZOOM_STEP_FACTOR.pow((-scrollDeltaY).coerceIn(-MAX_WHEEL_DELTA_UNITS, MAX_WHEEL_DELTA_UNITS))
+    }
 
 internal fun clampPanOffset(
     offset: Offset,
@@ -197,11 +276,40 @@ fun PhotoCanvasPane(
     val isReducedMotion = remember(context, isInspection) { isInspection || isReducedMotionActive(context) }
     val coroutineScope = rememberCoroutineScope()
     val zoomAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val canvasFocusRequester = remember { FocusRequester() }
 
     var scale by remember(photo.id) { mutableFloatStateOf(MIN_ZOOM_SCALE) }
     var offset by remember(photo.id) { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var zoomAnimJob by remember(photo.id) { mutableStateOf<Job?>(null) }
+
+    fun applyZoomTarget(target: PhotoZoomTransform) {
+        zoomAnimJob?.cancel()
+        val start = PhotoZoomTransform(scale = scale, offset = offset)
+        if (isReducedMotion) {
+            scale = target.scale
+            offset = target.offset
+        } else {
+            zoomAnimJob =
+                coroutineScope.launch {
+                    animate(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec = zoomAnimationSpec,
+                    ) { fraction, _ ->
+                        val frame =
+                            interpolateZoomFrame(
+                                start = start,
+                                target = target,
+                                fraction = fraction,
+                                containerSize = containerSize,
+                            )
+                        scale = frame.scale
+                        offset = frame.offset
+                    }
+                }
+        }
+    }
 
     DisposableEffect(photo.id) {
         onDispose {
@@ -259,6 +367,31 @@ fun PhotoCanvasPane(
                 .onSizeChanged { newSize ->
                     containerSize = newSize
                     offset = clampPanOffset(offset, scale, newSize)
+                }.pointerInput(photo.id, containerSize) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Scroll && event.keyboardModifiers.isCtrlPressed) {
+                                val change = event.changes.firstOrNull()
+                                val scrollDeltaY = change?.scrollDelta?.y ?: 0f
+                                if (change != null && scrollDeltaY != 0f) {
+                                    zoomAnimJob?.cancel()
+                                    val zoomChange = calculateScrollWheelZoomFactor(scrollDeltaY)
+                                    val next =
+                                        calculateTransformTarget(
+                                            current = PhotoZoomTransform(scale = scale, offset = offset),
+                                            centroid = change.position,
+                                            zoomChange = zoomChange,
+                                            panChange = Offset.Zero,
+                                            containerSize = containerSize,
+                                        )
+                                    scale = next.scale
+                                    offset = next.offset
+                                    change.consume()
+                                }
+                            }
+                        }
+                    }
                 },
         contentAlignment = Alignment.Center,
     ) {
@@ -270,36 +403,46 @@ fun PhotoCanvasPane(
                     .fillMaxSize()
                     .testTag(PHOTO_CANVAS_IMAGE_TAG)
                     .semantics { photoZoomScale = scale }
-                    .pointerInput(photo.id, isReducedMotion, onTap) {
+                    .focusRequester(canvasFocusRequester)
+                    .focusable()
+                    .onKeyEvent { event ->
+                        val action =
+                            if (event.type == KeyEventType.KeyDown) {
+                                resolveKeyboardZoomAction(
+                                    key = event.key,
+                                    utf16CodePoint = event.utf16CodePoint,
+                                    isAltPressed = event.isAltPressed,
+                                    isMetaPressed = event.isMetaPressed,
+                                )
+                            } else {
+                                KeyboardZoomAction.NONE
+                            }
+                        if (action == KeyboardZoomAction.NONE) {
+                            false
+                        } else {
+                            applyZoomTarget(
+                                calculateKeyboardZoomTarget(
+                                    current = PhotoZoomTransform(scale = scale, offset = offset),
+                                    action = action,
+                                    containerSize = containerSize,
+                                ),
+                            )
+                            true
+                        }
+                    }.pointerInput(photo.id, isReducedMotion, onTap) {
                         detectTapGestures(
+                            onPress = {
+                                runCatching { canvasFocusRequester.requestFocus() }
+                            },
                             onTap = onTap?.let { handler -> { handler() } },
                             onDoubleTap = { tapOffset ->
-                                zoomAnimJob?.cancel()
-                                val start = PhotoZoomTransform(scale = scale, offset = offset)
-                                val target = calculateDoubleTapTarget(start.scale, tapOffset, containerSize)
-                                if (isReducedMotion) {
-                                    scale = target.scale
-                                    offset = target.offset
-                                } else {
-                                    zoomAnimJob =
-                                        coroutineScope.launch {
-                                            animate(
-                                                initialValue = 0f,
-                                                targetValue = 1f,
-                                                animationSpec = zoomAnimationSpec,
-                                            ) { fraction, _ ->
-                                                val frame =
-                                                    interpolateZoomFrame(
-                                                        start = start,
-                                                        target = target,
-                                                        fraction = fraction,
-                                                        containerSize = containerSize,
-                                                    )
-                                                scale = frame.scale
-                                                offset = frame.offset
-                                            }
-                                        }
-                                }
+                                applyZoomTarget(
+                                    calculateDoubleTapTarget(
+                                        currentScale = scale,
+                                        tapOffset = tapOffset,
+                                        containerSize = containerSize,
+                                    ),
+                                )
                             },
                         )
                     }.transformable(

@@ -22,8 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,6 +157,28 @@ val LocalSatinHeaderPadding = compositionLocalOf { 0.dp }
 
 private const val OCCLUSION_FEATHER_MS = 550
 
+internal data class SatinHeaderDimensions(
+    val widthPx: Int = 0,
+    val maxHeightPx: Int = 0,
+)
+
+internal fun updateSatinHeaderDimensions(
+    current: SatinHeaderDimensions,
+    measuredWidthPx: Int,
+    measuredHeightPx: Int,
+): SatinHeaderDimensions {
+    val safeWidth = measuredWidthPx.coerceAtLeast(0)
+    val safeHeight = measuredHeightPx.coerceAtLeast(0)
+    return if (safeWidth != current.widthPx) {
+        SatinHeaderDimensions(widthPx = safeWidth, maxHeightPx = safeHeight)
+    } else {
+        SatinHeaderDimensions(
+            widthPx = current.widthPx,
+            maxHeightPx = maxOf(current.maxHeightPx, safeHeight),
+        )
+    }
+}
+
 /**
  * Scaffold for screens adopting the edge-to-edge Satin top header layer: [content] draws beneath a
  * transparent [topBar] and receives the header height as top padding for `contentPadding`.
@@ -173,7 +198,7 @@ fun SatinHeaderScaffold(
     val controller = LocalSatinOcclusionController.current
     val transition = LocalAppSharedTransition.current
     val headerHeightPx = remember { mutableIntStateOf(0) }
-    val maxHeaderHeightPx = remember { mutableIntStateOf(0) }
+    var headerDimensions by remember { mutableStateOf(SatinHeaderDimensions()) }
     val feather = remember { Animatable(1f) }
 
     LaunchedEffect(controller, transition) {
@@ -190,7 +215,7 @@ fun SatinHeaderScaffold(
             }
     }
 
-    val headerPadding = with(density) { maxHeaderHeightPx.intValue.toDp() }
+    val headerPadding = with(density) { headerDimensions.maxHeightPx.toDp() }
 
     Scaffold(
         modifier = modifier,
@@ -222,9 +247,10 @@ fun SatinHeaderScaffold(
                         .align(Alignment.TopStart)
                         .fillMaxWidth()
                         .onGloballyPositioned { coordinates ->
+                            val width = coordinates.size.width
                             val height = coordinates.size.height
                             headerHeightPx.intValue = height
-                            if (height > maxHeaderHeightPx.intValue) maxHeaderHeightPx.intValue = height
+                            headerDimensions = updateSatinHeaderDimensions(headerDimensions, width, height)
                             controller?.updateHeaderBottom(coordinates.positionInRoot().y + height)
                         },
             ) {

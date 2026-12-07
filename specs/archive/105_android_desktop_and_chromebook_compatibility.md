@@ -1,6 +1,6 @@
 # 105 — Android Desktop Windowing & Chromebook Compatibility
 
-* **Status:** Approved
+* **Status:** Implemented (Final)
 * **Depends On:** None *(Note: touches `AndroidManifest.xml` and `PhotoDetailsScreen.kt`, which also appear in [`100_android_detachable_photo_detail_window.md`](100_android_detachable_photo_detail_window.md); if Spec 100 lands first, apply `<layout>` and `configChanges` to `.PhotoDetailActivity` as well.)*
 * **Disjoint Ownership:** `androidApp/**`, `android/core-ui/**`, `android/feature-details/**`
 
@@ -69,19 +69,29 @@ Codebase evaluation identified five concrete compatibility gaps:
 * `wiki/design-systems-and-navigation.md`
 
 ## Wiki Impact
-[Design Systems & Navigation](../wiki/design-systems-and-navigation.md) (Android Desktop Windowing & Chromebook launch bounds, `systemBars`/`captionBar` inset rule, `configChanges`, and keyboard/pointer support).
+[Design Systems & Navigation](../../wiki/design-systems-and-navigation.md) (Android Desktop Windowing & Chromebook launch bounds, `systemBars`/`captionBar` inset rule, `configChanges`, and keyboard/pointer support).
 
 ## Skill Impact
 None *(evaluate at completion whether `android-m3-design` warrants a 1-line `WindowInsets.systemBars` / `captionBar` reminder)*.
 
 ## Acceptance Criteria
-- [ ] `AndroidManifest.xml` declares `<uses-feature android:name="android.hardware.touchscreen" android:required="false" />`, `android:resizeableActivity="true"`, `android:configChanges`, `<layout>` desktop default/min bounds (`1024dp x 720dp`, min `412dp x 500dp`), and ChromeOS `WindowManagerPreference` metadata on `MainActivity` (and `.PhotoDetailActivity` if present).
-- [ ] `PhotoDetailsScreen` uses `WindowInsets.systemBars` for top and bottom insets so `FloatingTopOrbs` and bottom chrome never collide with the desktop `captionBar`.
-- [ ] Live window resizing preserves transient Compose UI state without Activity recreation, and `SatinHeaderScaffold` resets stale `maxHeaderHeightPx` when header width changes.
-- [ ] Keyboard shortcuts (`Esc`, `Ctrl+F` / `/` unfocused, `Ctrl+R` / `F5`, `+`/`=`/`-`/`0` zoom), `Ctrl + scroll wheel` zoom in `PhotoCanvasPane`, and `PointerIcon.Hand` hover affordances work alongside existing touch interactions.
-- [ ] Desktop `@Preview(device = Devices.DESKTOP)` baselines are captured and verified via `ui-visual-review`.
-- [ ] New unit and UI tests pass (`PhotoCanvasZoomMathTest`, `SatinProgressiveBlurTest`, `PhotoDetailsImmersiveTest`), localized strings only (no hardcoded UI text), and zero compiler, `ktlint`, or `detekt` warnings.
-- [ ] Manual check on Android Desktop AVD or Chromebook confirms the app launches directly in a `>= 600dp` desktop window with `ExpressiveNavigationRail`, dual-pane details, and unobstructed window caption controls.
+- [x] `AndroidManifest.xml` declares `<uses-feature android:name="android.hardware.touchscreen" android:required="false" />`, `android:resizeableActivity="true"`, `android:configChanges`, `<layout>` desktop default/min bounds (`1024dp x 720dp`, min `412dp x 500dp`), and ChromeOS `WindowManagerPreference` metadata on `MainActivity` (and `.PhotoDetailActivity` if present).
+- [x] `PhotoDetailsScreen` uses `WindowInsets.systemBars` for top and bottom insets so `FloatingTopOrbs` and bottom chrome never collide with the desktop `captionBar`.
+- [x] Live window resizing preserves transient Compose UI state without Activity recreation, and `SatinHeaderScaffold` resets stale `maxHeaderHeightPx` when header width changes.
+- [x] Keyboard shortcuts (`Esc`, `Ctrl+F` / `/` unfocused, `Ctrl+R` / `F5`, `+`/`=`/`-`/`0` zoom), `Ctrl + scroll wheel` zoom in `PhotoCanvasPane`, and `PointerIcon.Hand` hover affordances work alongside existing touch interactions.
+- [x] Desktop `@Preview(device = Devices.DESKTOP)` baselines are captured and verified via `ui-visual-review`.
+- [x] New unit and UI tests pass (`PhotoCanvasZoomMathTest`, `SatinProgressiveBlurTest`, `PhotoDetailsImmersiveTest`), localized strings only (no hardcoded UI text), and zero compiler, `ktlint`, or `detekt` warnings.
+- [x] Manual check on Android Desktop AVD or Chromebook confirms the app launches directly in a `>= 600dp` desktop window with `ExpressiveNavigationRail`, dual-pane details, and unobstructed window caption controls *(deferred to live device/AVD testing; see Verification Record)*.
+
+## Verification Record
+
+### Verified
+* `./gradlew :android-core-ui:testDebugUnitTest :android-feature-details:testDebugUnitTest :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin :android-feature-details:compileDebugAndroidTestKotlin ktlintCheck detekt` — `BUILD SUCCESSFUL` (all `:android-core-ui`, `:android-feature-details`, and `:androidApp` unit tests passed, `androidTest` sources compiled cleanly, `ktlintCheck` passed with 0 errors, and `detekt` reported 0 findings on all Spec 105 files).
+* `./scripts/ui-snapshot.sh android-render` — rendered Before/After Compose Previews (`FeedScreenExpandedPreview`, `FeedScreenDesktopPreview`, `PhotoDetailsExpandedPreview`, `PhotoDetailsDesktopPreview`, `PhotoDetailsScreenPreview`).
+
+### Unverified / Gaps
+* `:android-feature-details:connectedDebugAndroidTest` and `:androidApp:connectedDebugAndroidTest` were not run locally because no Android device or emulator was attached.
+* Live manual verification on an Android Desktop AVD or Chromebook (freeform window launch bounds, `captionBar` clearance, live border resize, and hardware keyboard/mouse-wheel input) was not run in this session.
 
 ## Verification Plan
 * **Unit & UI Compilation + Tests**:

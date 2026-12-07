@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
     <application
         android:name=".ImageFeedApplication"
         android:allowBackup="true"
@@ -20,9 +24,23 @@
             android:value="${GOOGLE_MAPS_API_KEY}" />
         <activity
             android:name=".MainActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:launchMode="singleTop"
+            android:resizeableActivity="true"
             android:theme="@android:style/Theme.Material.NoActionBar">
+            <layout
+                android:defaultWidth="1024dp"
+                android:defaultHeight="720dp"
+                android:gravity="center"
+                android:minWidth="412dp"
+                android:minHeight="500dp" />
+            <meta-data
+                android:name="WindowManagerPreference:FreeformWindowSize"
+                android:value="tablet" />
+            <meta-data
+                android:name="WindowManagerPreference:FreeformWindowOrientation"
+                android:value="landscape" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -39,10 +57,18 @@
         <activity
             android:name=".PhotoDetailActivity"
             android:autoRemoveFromRecents="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation"
             android:exported="false"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <layout
+                android:defaultWidth="900dp"
+                android:defaultHeight="700dp"
+                android:gravity="center"
+                android:minWidth="412dp"
+                android:minHeight="500dp" />
+        </activity>
 
         <receiver
             android:name=".widget.DailyPhotoWidgetReceiver"
