@@ -17,6 +17,7 @@ struct PhotosFeedTabView: View {
 
     private var coordinator: CapsuleScrollCoordinator?
     private let initialViewModel: FeedViewModel?
+    private let dismissHeroOverlayTrigger: Int
 
     @Namespace private var heroNamespace
     @State private var selectedPhotoForHero: Photo?
@@ -25,12 +26,14 @@ struct PhotosFeedTabView: View {
         path: Binding<NavigationPath>? = nil,
         isDetailPresented: Binding<Bool>? = nil,
         coordinator: CapsuleScrollCoordinator? = nil,
-        initialViewModel: FeedViewModel? = nil)
+        initialViewModel: FeedViewModel? = nil,
+        dismissHeroOverlayTrigger: Int = 0)
     {
         self.externalPath = path
         self.externalDetailPresented = isDetailPresented
         self.coordinator = coordinator
         self.initialViewModel = initialViewModel
+        self.dismissHeroOverlayTrigger = dismissHeroOverlayTrigger
     }
 
     private var isLegacyHeroOverlayActive: Bool {
@@ -104,6 +107,15 @@ struct PhotosFeedTabView: View {
                 selectedPhoto: $selectedPhotoForHero,
                 activeDetailPresented: activeDetailPresented,
                 pathCount: activePath.wrappedValue.count))
+            .onChange(of: dismissHeroOverlayTrigger) { _, _ in
+                #if os(iOS)
+                if #unavailable(iOS 18.0), selectedPhotoForHero != nil {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
+                        selectedPhotoForHero = nil
+                    }
+                }
+                #endif
+            }
             .appNavigationDestinations(path: activePath, heroNamespace: heroNamespace)
         }
     }

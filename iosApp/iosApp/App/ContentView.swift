@@ -10,6 +10,7 @@ struct ContentView: View {
     @State private var searchFocusTrigger = 0
     @State private var isPhotosDetailPresented = false
     @State private var isFavoritesDetailPresented = false
+    @State private var dismissPhotosHeroTrigger = 0
     private let initialFeedViewModel: FeedViewModel?
     private let initialSearchViewModel: SearchViewModel?
 
@@ -54,7 +55,8 @@ struct ContentView: View {
                     path: $photosPath,
                     isDetailPresented: $isPhotosDetailPresented,
                     coordinator: coordinator,
-                    initialViewModel: initialFeedViewModel)
+                    initialViewModel: initialFeedViewModel,
+                    dismissHeroOverlayTrigger: dismissPhotosHeroTrigger)
             }
         } collectionsContent: {
             CollectionsFeedTabView(path: $collectionsPath)
@@ -70,6 +72,7 @@ struct ContentView: View {
         }
         .environment(\.openRootSearch, openRootSearch)
         .environment(\.searchFocusTrigger, searchFocusTrigger)
+        .onOpenURL(perform: handleOpenURL)
         .background {
             Button("") {
                 openRootSearch()
@@ -89,6 +92,15 @@ struct ContentView: View {
         searchPath = NavigationPath()
         searchFocusTrigger += 1
     }
+
+    #if os(iOS)
+    private func handleOpenURL(_ url: URL) {
+        guard let photoId = DeepLinkParser.parsePhotoId(url) else { return }
+        selectedTab = .photos
+        dismissPhotosHeroTrigger += 1
+        AppNavigationDefaults.push(.photo(id: photoId), onto: $photosPath)
+    }
+    #endif
 }
 
 #if os(iOS)

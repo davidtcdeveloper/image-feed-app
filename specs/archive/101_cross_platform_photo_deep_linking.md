@@ -1,7 +1,7 @@
 # 101 — Cross-Platform Photo Deep Linking (`imagefeed://photo/{id}`)
 
-* **Status:** Approved
-* **Parent Research:** [`daily_random_photo_home_widget.md`](researches/daily_random_photo_home_widget.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`daily_random_photo_home_widget.md`](../researches/daily_random_photo_home_widget.md)
 * **Wave:** 1 (parallel with 102)
 * **Depends On:** None
 * **Disjoint Ownership:** `androidApp/src/main/AndroidManifest.xml` (`MainActivity` `launchMode` + `<intent-filter>`), `androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt`, `androidApp/src/main/java/com/example/imagefeed/android/navigation/DeepLinkParser.kt` *(new)*, `androidApp/src/test/**`, `iosApp/project.yml` (`CFBundleURLTypes` on `iosApp` & `macosApp`), `iosApp/iosApp/App/iOSApp.swift`, `iosApp/iosApp/App/ContentView.swift`, `iosApp/iosApp/App/MacOSContentView.swift`, `iosApp/iosApp/Navigation/TabShells.swift`, `iosApp/iosApp/Navigation/DeepLinkParser.swift` *(new)*, `iosApp/iosAppTests/**` *(additive merge points if Specs `99`/`100` run concurrently: `AndroidManifest.xml`, `iosApp/project.yml`, `iOSApp.swift`)*
@@ -37,17 +37,29 @@ No `imagefeed://` deep-link routing exists on Android, iOS, or macOS. Introduce 
 * `iosApp/iosAppTests/DeepLinkParserTests.swift` *(new)*
 
 ## Wiki Impact
-[Design Systems & Navigation](../wiki/design-systems-and-navigation.md) (document `imagefeed://photo/{id}` deep-link routing contract and tab-switch behavior across Android, iOS, and macOS).
+[Design Systems & Navigation](../../wiki/design-systems-and-navigation.md) (document `imagefeed://photo/{id}` deep-link routing contract and tab-switch behavior across Android, iOS, and macOS).
 
 ## Skill Impact
 None.
 
 ## Acceptance Criteria
-- [ ] `imagefeed://photo/{id}` accepts valid IDs matching `^[A-Za-z0-9_-]{1,64}$` and silently ignores invalid schemes, hosts, multi-segment paths, traversal payloads, and oversized/blank IDs on Android, iOS, and macOS.
-- [ ] Android: cold-start and `singleTop` warm `onNewIntent` deep links switch to `AppRoute.Feed` and push `AppRoute.PhotoDetails(photoId)`; configuration changes do not replay consumed deep links.
-- [ ] iOS: `.onOpenURL` selects `.photos`, dismisses any active iOS 17 `selectedPhotoForHero` overlay, and pushes `AppRoute.photo(id:)` onto `$photosPath`.
-- [ ] macOS: `.onOpenURL` selects `.photos` and pushes `AppRoute.photo(id:)` onto lifted `$photosPath` in the existing main `WindowGroup` without opening a duplicate window.
-- [ ] Built `iosApp.app/Info.plist` and `macosApp.app/Contents/Info.plist` both contain `CFBundleURLTypes` for `imagefeed`; zero compiler or linter warnings.
+- [x] `imagefeed://photo/{id}` accepts valid IDs matching `^[A-Za-z0-9_-]{1,64}$` and silently ignores invalid schemes, hosts, multi-segment paths, traversal payloads, and oversized/blank IDs on Android, iOS, and macOS.
+- [x] Android: cold-start and `singleTop` warm `onNewIntent` deep links switch to `AppRoute.Feed` and push `AppRoute.PhotoDetails(photoId)`; configuration changes do not replay consumed deep links.
+- [x] iOS: `.onOpenURL` selects `.photos`, dismisses any active iOS 17 `selectedPhotoForHero` overlay, and pushes `AppRoute.photo(id:)` onto `$photosPath`.
+- [x] macOS: `.onOpenURL` selects `.photos` and pushes `AppRoute.photo(id:)` onto lifted `$photosPath` in the existing main `WindowGroup` without opening a duplicate window.
+- [x] Built `iosApp.app/Info.plist` and `macosApp.app/Contents/Info.plist` both contain `CFBundleURLTypes` for `imagefeed`; zero compiler or linter warnings.
+
+## Verification Record
+* **Verified**:
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :androidApp:testDebugUnitTest :androidApp:assembleDebug :androidApp:compileDebugAndroidTestKotlin :androidApp:ktlintCheck :androidApp:detekt` — **PASSED** (0 errors; 0 ktlint/detekt violations).
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' test CODE_SIGNING_ALLOWED=NO` — **PASSED** (`macosAppTests`: 31 tests, 0 failures).
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:iosAppTests test CODE_SIGNING_ALLOWED=NO` — **PASSED** (`iosAppTests`: 31 tests, 0 failures).
+  * `plutil -p` on built `macosApp.app/Contents/Info.plist` and `iosApp.app/Info.plist` — **PASSED** (both contain `CFBundleURLTypes` with `CFBundleURLName = "com.example.imagefeed.deeplink"` and `CFBundleURLSchemes = ["imagefeed"]`).
+  * `swiftformat --lint .` (0/48 files require formatting) and `swiftlint` on all modified/created Swift files (0 violations) — **PASSED**.
+* **Unverified / Gaps**:
+  * Live runtime deep-link dispatch (`adb shell am start -a android.intent.action.VIEW -d "imagefeed://photo/<id>"`, `xcrun simctl openurl booted "imagefeed://photo/<id>"`, and `open "imagefeed://photo/<id>"` on macOS) and macOS `.handlesExternalEvents` single-window reuse were verified by code inspection and not executed on a running device/simulator.
+  * Android `Uri`/`Intent` wrapper lines (`DeepLinkParser.parsePhotoId(Uri?)` / `parsePhotoId(Intent?)`) are verified via compilation; JVM unit tests cover `parsePhotoId` and `parsePhotoIdFromEncodedPath` without Robolectric.
+  * iOS 17 `#unavailable(iOS 18.0)` hero overlay dismissal runtime path (only iOS 27.2 simulator runtime is available locally).
 
 ## Verification Plan
 * **Unit Tests**: JVM unit tests for `DeepLinkParser` and `Navigator` Feed-tab switch + `PhotoDetails` push (`./gradlew :androidApp:testDebugUnitTest`); Swift unit tests for `DeepLinkParser` in both `iosAppTests` and `macosAppTests`.

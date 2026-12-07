@@ -1,5 +1,6 @@
 package com.example.imagefeed.android
 
+import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -46,7 +47,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -65,6 +68,7 @@ import com.example.imagefeed.android.designsystem.ExpressiveNavigationRail
 import com.example.imagefeed.android.designsystem.FloatingBottomNavigationBar
 import com.example.imagefeed.android.designsystem.NavigationDestinationItem
 import com.example.imagefeed.android.navigation.AppRoute
+import com.example.imagefeed.android.navigation.DeepLinkParser
 import com.example.imagefeed.android.navigation.NavigationState
 import com.example.imagefeed.android.navigation.Navigator
 import com.example.imagefeed.android.navigation.TOP_LEVEL_DESTINATIONS
@@ -90,14 +94,25 @@ private const val SHAKE_THRESHOLD = 800
 private const val SHAKE_SAMPLE_INTERVAL_MS = 100L
 private const val SHAKE_SPEED_SCALE = 10_000f
 
+private data class PendingDeepLink(
+    val photoId: String,
+    val nonce: Long,
+)
+
 class MainActivity : ComponentActivity() {
     private var sensorManager: SensorManager? = null
     private var shakeDetector: ShakeDetector? = null
     private var onShakeDetected: (() -> Unit)? = null
+    private var pendingDeepLink by mutableStateOf<PendingDeepLink?>(null)
+    private var deepLinkNonce = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        if (savedInstanceState == null) {
+            handleDeepLinkIntent(intent)
+        }
 
         sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
         shakeDetector = ShakeDetector { onShakeDetected?.invoke() }
@@ -110,6 +125,12 @@ class MainActivity : ComponentActivity() {
                         color = MaterialTheme.colorScheme.background,
                     ) {
                         MainAppShell(
+                            pendingDeepLink = pendingDeepLink,
+                            onDeepLinkConsumed = { consumedNonce ->
+                                if (pendingDeepLink?.nonce == consumedNonce) {
+                                    pendingDeepLink = null
+                                }
+                            },
                             onRegisterShake = { handler -> onShakeDetected = handler },
                             onExitApp = { finish() },
                         )
@@ -117,6 +138,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        val photoId = DeepLinkParser.parsePhotoId(intent) ?: return
+        pendingDeepLink = PendingDeepLink(photoId = photoId, nonce = ++deepLinkNonce)
     }
 
     override fun onResume() {
@@ -134,12 +166,21 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MainAppShell(
+    pendingDeepLink: PendingDeepLink?,
+    onDeepLinkConsumed: (Long) -> Unit,
     onRegisterShake: ((() -> Unit)?) -> Unit,
     onExitApp: () -> Unit,
 ) {
     val adaptiveLayoutInfo = LocalAdaptiveLayoutInfo.current
     val navigationState = rememberAppNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
+
+    LaunchedEffect(pendingDeepLink, navigator) {
+        val request = pendingDeepLink ?: return@LaunchedEffect
+        navigator.navigate(AppRoute.Feed)
+        navigator.navigate(AppRoute.PhotoDetails(request.photoId))
+        onDeepLinkConsumed(request.nonce)
+    }
     val randomPhotoViewModel: RandomPhotoViewModel =
         viewModel(key = "random_photo_discovery") {
             MetroHelper.getRandomPhotoViewModel(autoFetchOnInit = false)

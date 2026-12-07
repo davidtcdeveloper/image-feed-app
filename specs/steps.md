@@ -114,6 +114,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **98** | Photo Details Shared TTL Cache | Final | [`98_details_shared_ttl_cache.md`](archive/98_details_shared_ttl_cache.md) | [Architecture](../wiki/architecture-and-modules.md), [Performance](../wiki/performance-and-memory.md) |
 | **99** | Apple Detachable Photo Detail Window (macOS + iPadOS) | Final | [`99_apple_detachable_photo_detail_window.md`](archive/99_apple_detachable_photo_detail_window.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md) |
 | **100** | Android Detachable Photo Detail Window | Final | [`100_android_detachable_photo_detail_window.md`](archive/100_android_detachable_photo_detail_window.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md), [Issue Log](../wiki/issue-log.md) |
+| **101** | Cross-Platform Photo Deep Linking (`imagefeed://photo/{id}`) | Final | [`101_cross_platform_photo_deep_linking.md`](archive/101_cross_platform_photo_deep_linking.md) | [Design & Nav](../wiki/design-systems-and-navigation.md) |
 
 ---
 

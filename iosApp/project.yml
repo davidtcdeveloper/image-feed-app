@@ -9,6 +9,13 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
+    info:
+      path: iosApp/iosApp-Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.imagefeed.deeplink
+            CFBundleURLSchemes:
+              - imagefeed
     scheme:
       testTargets:
         - iosAppTests
@@ -129,6 +136,13 @@ targets:
     type: application
     platform: macOS
     deploymentTarget: "14.0"
+    info:
+      path: iosApp/macosApp-Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.imagefeed.deeplink
+            CFBundleURLSchemes:
+              - imagefeed
     scheme:
       testTargets:
         - macosAppTests

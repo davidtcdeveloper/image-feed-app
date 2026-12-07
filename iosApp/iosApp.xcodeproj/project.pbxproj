@@ -13,13 +13,16 @@
 		07B63366DFE61A1CEFD306E1 /* AppNavigationDestinations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04FCF3536A527F45D89AD721 /* AppNavigationDestinations.swift */; };
 		0838168D448B414783F24BF6 /* CollectionsFeedViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FE44F94045C350347FD3DD /* CollectionsFeedViewModel.swift */; };
 		0D1B7EFCC6C37A652B2A2BD6 /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1281FD7988A07F5CCC33C4 /* iOSApp.swift */; };
+		0F18DF3FCD6B72DD206EDBC2 /* DeepLinkParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */; };
 		170F6AC8EE50A66EFC601E36 /* NavigationContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8CCCB22056E4C1A2C7CB29B /* NavigationContracts.swift */; };
 		19A613CC8A8A53E4F21B3EAE /* FeedViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42205C4720F2A2DA1509AE9C /* FeedViewModel.swift */; };
 		1C155D8EAB46BAECA0D99EB7 /* MacOSContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2602ADC60092CD73AED30B5 /* MacOSContentView.swift */; };
+		1D925BF93298C0A51CCA6E37 /* DeepLinkParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */; };
 		203A17FB59B022AD2E5D78BF /* DetachedPhotoDetailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 176E0A416949D5AAB35A10B5 /* DetachedPhotoDetailTests.swift */; };
 		203E239495733F2EC461732B /* UserProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D74B1508D1365F0A4401046 /* UserProfileViewModel.swift */; };
 		21741CE6021F5464DBE572EE /* UserProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3912A30CDEF462D04C520C16 /* UserProfileView.swift */; };
 		22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
+		25B6C2CA152ADCCB0D7EAC11 /* macosApp-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = E73FB459E709770CEE4196ED /* macosApp-Info.plist */; };
 		2B36F27849A273816F72A49B /* MacOSHorizontalScrollBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D770038D1F7151BB6C8BCBF3 /* MacOSHorizontalScrollBridge.swift */; };
 		2F2661E415EA20D6BA898223 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
 		2F3A0490C18698EC8B1BC92F /* PlatformNavigationShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 640A8FF986307649F1B014C6 /* PlatformNavigationShell.swift */; };
@@ -62,6 +65,7 @@
 		9BF82195E7C094B69A9F93A7 /* TabShells.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C6F091D0CA173143DF60C1 /* TabShells.swift */; };
 		9C90180F8E0FF804F8569E86 /* CollectionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 261548D85A6DADABB0EBED49 /* CollectionDetailView.swift */; };
 		9E53BDFB18A56D9EAB03BD9F /* LegacyHeroOverlayModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */; };
+		9E610ECDC63245688AF4294A /* DeepLinkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1641E89FE30E3FC3B8409120 /* DeepLinkParser.swift */; };
 		9FE86F499B7608A495AEB3F8 /* PhotoDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB9097594A75CB6B99A79426 /* PhotoDetailsView.swift */; };
 		A0A5FACAFAB03894A636BB39 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A910A3554731F46B6ECF16D /* SearchViewModel.swift */; };
 		A3206BD1086CDC5877B8D55D /* CollectionsFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ADEE70AE758623B67E8B39 /* CollectionsFeedView.swift */; };
@@ -93,9 +97,11 @@
 		E12B4E28BDB61CC452C823DB /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379FA2EE434ADB8CCEA2E90D /* FavoritesView.swift */; };
 		E59816914BF0472B21813D75 /* PlatformToolbarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */; };
 		E747107CCEBC600E4E479CA1 /* FavoritesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64831A7DCAC69915B3B83177 /* FavoritesViewModel.swift */; };
+		E7968937BDDBC6C04D23DDEC /* DeepLinkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1641E89FE30E3FC3B8409120 /* DeepLinkParser.swift */; };
 		E808CF2152776240321E3063 /* CategoryTabButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5B1F9579684B4F221DF9F6 /* CategoryTabButton.swift */; };
 		EE3E63283C977E2C63AFF327 /* AdaptiveLayoutHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90B4B3F4E8D6A3DEE40893BA /* AdaptiveLayoutHelper.swift */; };
 		EF6D5A95A904D2D8CBC02E59 /* AdaptiveLayoutHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */; };
+		EF6EDA8363DB61796404CCF0 /* iosApp-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 462EF4B2B65AE79C4422AADF /* iosApp-Info.plist */; };
 		F3182322DDF7DC53829F2FE9 /* UIVisualSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DE983CFAE20E2FE08B8ED9 /* UIVisualSnapshotTests.swift */; };
 		FBB5EF3BFDE6FD2A0B8763C1 /* GlassToastPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A403854631B27344D26050B /* GlassToastPill.swift */; };
 		FC3377C137E7A57BE7AE3A07 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379FA2EE434ADB8CCEA2E90D /* FavoritesView.swift */; };
@@ -133,6 +139,7 @@
 		04FCF3536A527F45D89AD721 /* AppNavigationDestinations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationDestinations.swift; sourceTree = "<group>"; };
 		1257FD88072017CEF913A106 /* DetachedPhotoDetailWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetachedPhotoDetailWindowView.swift; sourceTree = "<group>"; };
 		13C6F091D0CA173143DF60C1 /* TabShells.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabShells.swift; sourceTree = "<group>"; };
+		1641E89FE30E3FC3B8409120 /* DeepLinkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkParser.swift; sourceTree = "<group>"; };
 		16DE983CFAE20E2FE08B8ED9 /* UIVisualSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIVisualSnapshotTests.swift; sourceTree = "<group>"; };
 		172E75FFB95BD5E03765FF29 /* PhotoGridCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoGridCard.swift; sourceTree = "<group>"; };
 		176E0A416949D5AAB35A10B5 /* DetachedPhotoDetailTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetachedPhotoDetailTests.swift; sourceTree = "<group>"; };
@@ -149,10 +156,12 @@
 		3F5B1F9579684B4F221DF9F6 /* CategoryTabButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryTabButton.swift; sourceTree = "<group>"; };
 		412D797998F272F2B5A0EE55 /* KFImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KFImage.swift; sourceTree = "<group>"; };
 		42205C4720F2A2DA1509AE9C /* FeedViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedViewModel.swift; sourceTree = "<group>"; };
+		462EF4B2B65AE79C4422AADF /* iosApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "iosApp-Info.plist"; sourceTree = "<group>"; };
 		53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformToolbarButton.swift; sourceTree = "<group>"; };
 		56583BC252B5F01ED9DEA19D /* iosAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = iosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		640A8FF986307649F1B014C6 /* PlatformNavigationShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformNavigationShell.swift; sourceTree = "<group>"; };
 		64831A7DCAC69915B3B83177 /* FavoritesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesViewModel.swift; sourceTree = "<group>"; };
+		687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkParserTests.swift; sourceTree = "<group>"; };
 		6A8D1EB5C724332B1C0F728D /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayoutHelperTests.swift; sourceTree = "<group>"; };
 		7A1281FD7988A07F5CCC33C4 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
@@ -176,6 +185,7 @@
 		DAAE3814823D63890A4E3B26 /* MetricCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricCard.swift; sourceTree = "<group>"; };
 		DB9097594A75CB6B99A79426 /* PhotoDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailsView.swift; sourceTree = "<group>"; };
 		E2602ADC60092CD73AED30B5 /* MacOSContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOSContentView.swift; sourceTree = "<group>"; };
+		E73FB459E709770CEE4196ED /* macosApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "macosApp-Info.plist"; sourceTree = "<group>"; };
 		E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyHeroOverlayModifier.swift; sourceTree = "<group>"; };
 		ED146E8CC68764C67F702F2C /* macosAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = macosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF943D0FB98FA04866AA5D77 /* AppErrorLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppErrorLocalization.swift; sourceTree = "<group>"; };
@@ -202,7 +212,9 @@
 			isa = PBXGroup;
 			children = (
 				F543015C899423D4B01CEB2E /* Assets.xcassets */,
+				462EF4B2B65AE79C4422AADF /* iosApp-Info.plist */,
 				6A8D1EB5C724332B1C0F728D /* Localizable.xcstrings */,
+				E73FB459E709770CEE4196ED /* macosApp-Info.plist */,
 				5DBDE60058A6672895D37E2A /* App */,
 				BB343BC5AC4DAADDC5FEBA13 /* DesignSystem */,
 				00DC1A39F70C25CE0C0A51BF /* Features */,
@@ -216,6 +228,7 @@
 			isa = PBXGroup;
 			children = (
 				04FCF3536A527F45D89AD721 /* AppNavigationDestinations.swift */,
+				1641E89FE30E3FC3B8409120 /* DeepLinkParser.swift */,
 				1257FD88072017CEF913A106 /* DetachedPhotoDetailWindowView.swift */,
 				C8D379848BE9625CE5FA250D /* FloatingTabCapsule.swift */,
 				E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */,
@@ -239,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */,
+				687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */,
 				176E0A416949D5AAB35A10B5 /* DetachedPhotoDetailTests.swift */,
 				8EF2F2B76938D304029E77B7 /* PlatformNavigationShellTests.swift */,
 				16DE983CFAE20E2FE08B8ED9 /* UIVisualSnapshotTests.swift */,
@@ -516,6 +530,7 @@
 			files = (
 				22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */,
 				4361743AA269158A01337511 /* Localizable.xcstrings in Resources */,
+				25B6C2CA152ADCCB0D7EAC11 /* macosApp-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -525,6 +540,7 @@
 			files = (
 				2F2661E415EA20D6BA898223 /* Assets.xcassets in Resources */,
 				A4399B24F95BAFCDD6DB5474 /* Localizable.xcstrings in Resources */,
+				EF6EDA8363DB61796404CCF0 /* iosApp-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -595,6 +611,7 @@
 				4952E9EFC895A9BE6BCB77A0 /* CollectionsFeedView.swift in Sources */,
 				0838168D448B414783F24BF6 /* CollectionsFeedViewModel.swift in Sources */,
 				554EC41F7859ABC375A9D3A4 /* ContentView.swift in Sources */,
+				9E610ECDC63245688AF4294A /* DeepLinkParser.swift in Sources */,
 				00CAA4BF88E351A4D2193F46 /* DetachedPhotoDetailWindowView.swift in Sources */,
 				E12B4E28BDB61CC452C823DB /* FavoritesView.swift in Sources */,
 				E0CEF6FAA22BF7449F9D5E10 /* FavoritesViewModel.swift in Sources */,
@@ -633,6 +650,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EF6D5A95A904D2D8CBC02E59 /* AdaptiveLayoutHelperTests.swift in Sources */,
+				1D925BF93298C0A51CCA6E37 /* DeepLinkParserTests.swift in Sources */,
 				563CE8683A345923C7C2E73D /* DetachedPhotoDetailTests.swift in Sources */,
 				5DDB2C050B28687DAD9DB16F /* PlatformNavigationShellTests.swift in Sources */,
 				CB5CD3B3E6D4021464338963 /* UIVisualSnapshotTests.swift in Sources */,
@@ -644,6 +662,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				961C21CF9DC612727FA6F52C /* AdaptiveLayoutHelperTests.swift in Sources */,
+				0F18DF3FCD6B72DD206EDBC2 /* DeepLinkParserTests.swift in Sources */,
 				203A17FB59B022AD2E5D78BF /* DetachedPhotoDetailTests.swift in Sources */,
 				A8BA8FB85802C6AC9C252B52 /* PlatformNavigationShellTests.swift in Sources */,
 				F3182322DDF7DC53829F2FE9 /* UIVisualSnapshotTests.swift in Sources */,
@@ -665,6 +684,7 @@
 				A3206BD1086CDC5877B8D55D /* CollectionsFeedView.swift in Sources */,
 				B3A7E3516D02D2FA75BE3F3E /* CollectionsFeedViewModel.swift in Sources */,
 				447EE80508B48CFCA5EE0CB6 /* ContentView.swift in Sources */,
+				E7968937BDDBC6C04D23DDEC /* DeepLinkParser.swift in Sources */,
 				7567981F77C44B8E95A43446 /* DetachedPhotoDetailWindowView.swift in Sources */,
 				FC3377C137E7A57BE7AE3A07 /* FavoritesView.swift in Sources */,
 				E747107CCEBC600E4E479CA1 /* FavoritesViewModel.swift in Sources */,
@@ -786,6 +806,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_ARCHS[sdk=macosx*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iosApp/macosApp-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -984,6 +1005,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iosApp/iosApp-Info.plist";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsMultipleScenes = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1011,6 +1033,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iosApp/iosApp-Info.plist";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsMultipleScenes = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1040,6 +1063,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_ARCHS[sdk=macosx*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iosApp/macosApp-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

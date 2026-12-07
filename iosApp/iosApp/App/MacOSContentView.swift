@@ -10,6 +10,7 @@ struct MacOSContentView: View {
     }
 
     @State private var selection: SidebarSelection? = .photos
+    @State private var photosPath = NavigationPath()
     @State private var searchFocusTrigger = 0
     private let initialFeedViewModel: FeedViewModel?
     private let initialSearchViewModel: SearchViewModel?
@@ -57,7 +58,7 @@ struct MacOSContentView: View {
             if let selection {
                 switch selection {
                 case .photos:
-                    PhotosFeedTabView(initialViewModel: initialFeedViewModel)
+                    PhotosFeedTabView(path: $photosPath, initialViewModel: initialFeedViewModel)
                         .frame(minWidth: 500)
                 case .collections:
                     CollectionsFeedTabView()
@@ -81,6 +82,7 @@ struct MacOSContentView: View {
         }
         .environment(\.searchFocusTrigger, searchFocusTrigger)
         #if os(macOS)
+        .onOpenURL(perform: handleOpenURL)
         .background {
             Button("") {
                 selection = .search
@@ -93,4 +95,12 @@ struct MacOSContentView: View {
         }
         #endif
     }
+
+    #if os(macOS)
+    private func handleOpenURL(_ url: URL) {
+        guard let photoId = DeepLinkParser.parsePhotoId(url) else { return }
+        selection = .photos
+        AppNavigationDefaults.push(.photo(id: photoId), onto: $photosPath)
+    }
+    #endif
 }

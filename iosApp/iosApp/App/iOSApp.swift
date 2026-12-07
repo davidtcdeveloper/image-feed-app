@@ -39,11 +39,24 @@ struct IOSApp: App {
                     .accessibilityIdentifier("ui_fixture_ready")
             } else {
                 rootView
+                    #if os(macOS)
+                    .handlesExternalEvents(
+                        preferring: ["photo"],
+                        allowing: ["photo"])
+                    #endif
             }
             #else
             rootView
+                #if os(macOS)
+                .handlesExternalEvents(
+                    preferring: ["photo"],
+                    allowing: ["photo"])
+                #endif
             #endif
         }
+        #if os(macOS)
+        .handlesExternalEvents(matching: ["photo"])
+        #endif
     }
 
     static var detachedPhotoDetailScene: some Scene {
