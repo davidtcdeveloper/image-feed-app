@@ -38,4 +38,4 @@ This directory is the **active specification work queue** for the Unsplash Image
    * Confirm `- [x]` checkboxes and `## Verification Record` (`Verified` + `Unverified / Gaps`).
    * Update affected [`wiki/*.md`](../wiki/README.md) pages; edit [`.agents/skills/*/SKILL.md`](../.agents/skills) **only** for net-new reusable rules or commands—avoid bloat by keeping skills lean with short imperative bullets and no per-screen rollouts, inventories, or boilerplate blocks (keep `AGENTS.md` under 75 lines).
    * Log systemic issues in [`wiki/issue-log.md`](../wiki/issue-log.md) via [`session-issue-capture`](../.agents/skills/session-issue-capture/SKILL.md).
-   * Re-check `NN` collision, set `Implemented (Final)`, move to `specs/archive/NN_<slug>.md`, append a 1-line row to [`specs/steps.md`](steps.md), and archive any `Parent Research` whose child specs are all finalized.
+   * Re-check `NN` collision, set `Implemented (Final)`, move to `specs/archive/NN_<slug>.md`, append a 1-line row to [`specs/steps.md`](steps.md), archive any `Parent Research` whose child specs are all finalized, commit, merge into `main`, and remove the feature worktree.

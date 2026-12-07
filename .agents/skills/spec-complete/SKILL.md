@@ -2,7 +2,8 @@
 name: spec-complete
 description: >-
   Finalize an implemented spec: verify criteria, sync wiki cleanly, capture
-  issues, archive spec and completed parent research, commit, and clean up.
+  issues, archive spec and completed parent research, commit, merge into main,
+  and clean up the worktree.
 ---
 
 # Specification Completion & Archival
@@ -23,7 +24,8 @@ Execute every step in order before declaring a specification complete.
 2. Set `**Status:** Implemented (Final)`, shift `../` links if needed, move the file to `specs/archive/NN_<slug>.md`, and append a 1-line row to [`specs/steps.md`](../../../specs/steps.md).
 3. If linked to an active `specs/researches/` document and **all** of its `Child Specs` now reside in `specs/archive/`, follow [`research-lifecycle`](../research-lifecycle/SKILL.md) to mark it `Completed`, archive it to `specs/researches/archive/`, and register it in `specs/steps.md`.
 
-## 4. Hygiene, Commit & Worktree Cleanup
+## 4. Hygiene, Commit, Merge & Worktree Cleanup
 1. Remove any temporary scratch files created during the session and verify all edited relative markdown links resolve.
 2. Commit using the [`AGENTS.md`](../../../AGENTS.md) trailer (`Spec: specs/archive/NN_<slug>.md` and `Model: <human-readable model name>`).
-3. When requested to merge, fast-forward/merge into `main` and remove the feature worktree and branch cleanly.
+3. Confirm the `main` checkout is clean, then fast-forward or merge the feature branch into `main` (`git merge --no-edit <branch>`). Never push to a remote unless explicitly asked.
+4. If working in a dedicated feature worktree separate from the `main` checkout, remove the worktree (`git worktree remove <path>`) and delete the merged branch (`git branch -d <branch>`).
