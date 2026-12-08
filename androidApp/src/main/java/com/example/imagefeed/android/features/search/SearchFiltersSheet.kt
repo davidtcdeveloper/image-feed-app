@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -23,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,9 +39,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.imagefeed.android.R
+import com.example.imagefeed.android.designsystem.PreviewScaffold
 import com.example.imagefeed.android.theme.ConnectedToggleGroup
 import com.example.imagefeed.presentation.search.SearchFilters
 
@@ -122,185 +126,256 @@ fun SearchFiltersSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Column(
+        SearchFiltersSheetContent(
+            selectedOrderBy = selectedOrderBy,
+            selectedOrientation = selectedOrientation,
+            selectedColor = selectedColor,
+            colors = colors,
+            colorHexes = colorHexes,
+            onReset = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                selectedOrderBy = "relevant"
+                selectedOrientation = null
+                selectedColor = null
+            },
+            onSelectOrderBy = { orderBy ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                selectedOrderBy = orderBy
+            },
+            onSelectOrientation = { orientation ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                selectedOrientation = orientation
+            },
+            onSelectColor = { value ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                selectedColor = value
+            },
+            onApply = {
+                onApply(
+                    SearchFilters(
+                        orderBy = selectedOrderBy,
+                        color = selectedColor,
+                        orientation = selectedOrientation,
+                    ),
+                )
+                onDismiss()
+            },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+}
+
+@Suppress("MagicNumber", "LongParameterList")
+@Composable
+private fun SearchFiltersSheetContent(
+    selectedOrderBy: String,
+    selectedOrientation: String?,
+    selectedColor: String?,
+    colors: List<Pair<String, String?>>,
+    colorHexes: Map<String, Color>,
+    onReset: () -> Unit,
+    onSelectOrderBy: (String) -> Unit,
+    onSelectOrientation: (String?) -> Unit,
+    onSelectColor: (String?) -> Unit,
+    onApply: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .widthIn(max = 560.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.search_filter_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                stringResource(R.string.search_filter_action_reset),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onReset),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Sort Order Section
+        Text(
+            stringResource(R.string.search_filter_sort_by),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 1.sp,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ConnectedToggleGroup(
+            options =
+                listOf(
+                    "relevant" to stringResource(R.string.search_filter_sort_relevant),
+                    "latest" to stringResource(R.string.search_filter_sort_latest),
+                ),
+            selected = selectedOrderBy,
+            onSelect = onSelectOrderBy,
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Orientation Section
+        Text(
+            stringResource(R.string.search_filter_orientation),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 1.sp,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ConnectedToggleGroup(
+            options =
+                listOf(
+                    null to stringResource(R.string.search_filter_orientation_all),
+                    "landscape" to stringResource(R.string.search_filter_orientation_landscape),
+                    "portrait" to stringResource(R.string.search_filter_orientation_portrait),
+                ),
+            selected = selectedOrientation,
+            onSelect = onSelectOrientation,
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Color Section
+        Text(
+            stringResource(R.string.search_filter_color_tone),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 1.sp,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        // Retained LazyRow over Row+horizontalScroll to maintain nested scroll
+        // gesture dispatch with ModalBottomSheet drag handling.
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            items(
+                items = colors,
+                key = { it.second ?: "any" },
+            ) { pair ->
+                val name = pair.first
+                val value = pair.second
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { onSelectColor(value) },
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(colorHexes[value] ?: MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .border(
+                                    width = if (selectedColor == value) 2.dp else 1.dp,
+                                    color =
+                                        if (selectedColor == value) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        },
+                                    shape = CircleShape,
+                                ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (selectedColor == value) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = stringResource(R.string.content_desc_selected),
+                                tint = if (value == "white" || value == "yellow") Color.Black else Color.White,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = name,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Button(
+            onClick = onApply,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 560.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .heightIn(min = 48.dp),
+            shape = MaterialTheme.shapes.small,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.search_filter_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    stringResource(R.string.search_filter_action_reset),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier =
-                        Modifier.clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            selectedOrderBy = "relevant"
-                            selectedOrientation = null
-                            selectedColor = null
-                        },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Sort Order Section
             Text(
-                stringResource(R.string.search_filter_sort_by),
-                style = MaterialTheme.typography.labelSmall,
+                stringResource(R.string.search_filter_action_apply),
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 1.sp,
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            ConnectedToggleGroup(
-                options =
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, fontScale = 1.0f, name = "Search Filters Sheet - Default")
+@Composable
+private fun SearchFiltersSheetPreview() {
+    SearchFiltersSheetPreviewContent()
+}
+
+@Preview(showBackground = true, widthDp = 412, fontScale = 2.0f, name = "Search Filters Sheet - Large Font")
+@Composable
+private fun SearchFiltersSheetLargeFontPreview() {
+    SearchFiltersSheetPreviewContent()
+}
+
+@Composable
+private fun SearchFiltersSheetPreviewContent() {
+    PreviewScaffold(widthDp = 412, heightDp = 640, darkTheme = false) { _, _ ->
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            SearchFiltersSheetContent(
+                selectedOrderBy = "relevant",
+                selectedOrientation = null,
+                selectedColor = "blue",
+                colors =
                     listOf(
-                        "relevant" to stringResource(R.string.search_filter_sort_relevant),
-                        "latest" to stringResource(R.string.search_filter_sort_latest),
+                        stringResource(R.string.search_filter_color_any) to null,
+                        stringResource(R.string.search_filter_color_bw) to "black_and_white",
+                        stringResource(R.string.search_filter_color_blue) to "blue",
                     ),
-                selected = selectedOrderBy,
-                onSelect = { orderBy ->
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    selectedOrderBy = orderBy
-                },
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Orientation Section
-            Text(
-                stringResource(R.string.search_filter_orientation),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 1.sp,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            ConnectedToggleGroup(
-                options =
-                    listOf(
-                        null to stringResource(R.string.search_filter_orientation_all),
-                        "landscape" to stringResource(R.string.search_filter_orientation_landscape),
-                        "portrait" to stringResource(R.string.search_filter_orientation_portrait),
+                colorHexes =
+                    mapOf(
+                        "black_and_white" to Color.Gray,
+                        "blue" to Color(0xFF2196F3),
                     ),
-                selected = selectedOrientation,
-                onSelect = { orientation ->
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    selectedOrientation = orientation
-                },
+                onReset = {},
+                onSelectOrderBy = {},
+                onSelectOrientation = {},
+                onSelectColor = {},
+                onApply = {},
             )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Color Section
-            Text(
-                stringResource(R.string.search_filter_color_tone),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 1.sp,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            // Retained LazyRow over Row+horizontalScroll to maintain nested scroll
-            // gesture dispatch with ModalBottomSheet drag handling.
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                items(
-                    items = colors,
-                    key = { it.second ?: "any" },
-                ) { pair ->
-                    val name = pair.first
-                    val value = pair.second
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier =
-                            Modifier.clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                selectedColor = value
-                            },
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(colorHexes[value] ?: MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .border(
-                                        width = if (selectedColor == value) 2.dp else 1.dp,
-                                        color =
-                                            if (selectedColor == value) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            },
-                                        shape = CircleShape,
-                                    ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (selectedColor == value) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = stringResource(R.string.content_desc_selected),
-                                    tint = if (value == "white" || value == "yellow") Color.Black else Color.White,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = name,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            Button(
-                onClick = {
-                    onApply(
-                        SearchFilters(
-                            orderBy = selectedOrderBy,
-                            color = selectedColor,
-                            orientation = selectedOrientation,
-                        ),
-                    )
-                    onDismiss()
-                },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                shape = MaterialTheme.shapes.small,
-            ) {
-                Text(
-                    stringResource(R.string.search_filter_action_apply),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

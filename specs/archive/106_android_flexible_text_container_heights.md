@@ -1,6 +1,6 @@
 # 106 — Android Flexible Text Container Heights for Dynamic System Fonts
 
-* **Status:** Approved
+* **Status:** Implemented (Final)
 * **Depends On:** None
 * **Disjoint Ownership:** `androidApp/src/main/java/com/example/imagefeed/android/features/search/SearchFiltersSheet.kt`, `androidApp/src/main/java/com/example/imagefeed/android/features/search/SearchDiscoveryView.kt`
 
@@ -31,7 +31,14 @@ Two Compose text containers in Search currently hardcode fixed `.height(...)` mo
 * **Skill Impact:** None (no net-new reusable rule or command).
 
 ## Acceptance Criteria
-- [ ] Apply button in `SearchFiltersSheet.kt` uses `.heightIn(min = 48.dp)` instead of fixed `.height(48.dp)`.
-- [ ] `PopularTopicMatteTile` in `SearchDiscoveryView.kt` uses `.heightIn(min = 64.dp)` and keeps text vertically centered without clipping when text wraps under large font scales or taller system fonts.
-- [ ] Android build, unit tests, `ktlintCheck`, and `detekt` pass with zero warnings.
-- [ ] Compose Preview visual check confirms unchanged layout at default font scale and clean expansion without clipping at large font scale.
+- [x] Apply button in `SearchFiltersSheet.kt` uses `.heightIn(min = 48.dp)` instead of fixed `.height(48.dp)`.
+- [x] `PopularTopicMatteTile` in `SearchDiscoveryView.kt` uses `.heightIn(min = 64.dp)` and keeps text vertically centered without clipping when text wraps under large font scales or taller system fonts.
+- [x] Android build, unit tests, `ktlintCheck`, and `detekt` pass with zero warnings.
+- [x] Compose Preview visual check confirms unchanged layout at default font scale and clean expansion without clipping at large font scale.
+
+## Verification Record
+* **Verified:**
+  * `./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin :androidApp:ktlintCheck :androidApp:detekt` — `BUILD SUCCESSFUL` (0 errors, 0 ktlint/detekt issues).
+  * Compose Preview renders via `./scripts/ui-snapshot.sh android-render`: `SearchFiltersSheetPreview` (`fontScale = 1.0f`), `SearchFiltersSheetLargeFontPreview` (`fontScale = 2.0f`), `PopularTopicTileWrappingLargeFontPreview` (`fontScale = 2.0f`), `SearchDiscoveryLargeFontPreview` (`fontScale = 2.0f`), and `SearchScreenPreview` (`fontScale = 1.0f`) — confirmed unchanged baseline at `1.0f` and clean expansion without clipping at `2.0f`.
+* **Unverified / Gaps:**
+  * `connectedDebugAndroidTest` on a live Android emulator/device was not executed (`ModalBottomSheet` window hosting and `SearchScreenInsetsTest` were verified via extracted `SearchFiltersSheetContent` previews and `:androidApp:compileDebugAndroidTestKotlin`).

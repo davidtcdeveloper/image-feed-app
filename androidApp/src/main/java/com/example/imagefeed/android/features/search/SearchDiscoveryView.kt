@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,12 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.imagefeed.android.R
 import com.example.imagefeed.android.adaptive.LocalAdaptiveLayoutInfo
 import com.example.imagefeed.android.adaptive.calculateBottomContentPadding
 import com.example.imagefeed.android.designsystem.MatteSurface
+import com.example.imagefeed.android.designsystem.PreviewScaffold
 import com.example.imagefeed.android.util.bounceClick
 
 private val POPULAR_TOPICS =
@@ -179,13 +182,14 @@ private fun PopularTopicMatteTile(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .heightIn(min = 64.dp)
                 .bounceClick(onClick = onClick),
     ) {
         Box(
             modifier =
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
                     .padding(8.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -194,6 +198,41 @@ private fun PopularTopicMatteTile(
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = contentColor,
                 textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, fontScale = 2.0f, name = "Search Discovery - Large Font")
+@Composable
+private fun SearchDiscoveryLargeFontPreview() {
+    PreviewScaffold(widthDp = 412, heightDp = 892, darkTheme = false) { _, _ ->
+        SearchSuggestionsAndHistory(
+            history = listOf("alpine mist", "minimalist architecture"),
+            onItemClick = {},
+            onDeleteClick = {},
+            onClearAll = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 200, fontScale = 2.0f, name = "Popular Topic Tile - Wrapping Large Font")
+@Composable
+private fun PopularTopicTileWrappingLargeFontPreview() {
+    PreviewScaffold(widthDp = 200, heightDp = 240, darkTheme = false) { _, _ ->
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PopularTopicMatteTile(
+                topic = "minimalist architecture & landscapes",
+                index = 0,
+                onClick = {},
+            )
+            PopularTopicMatteTile(
+                topic = "nature",
+                index = 1,
+                onClick = {},
             )
         }
     }
