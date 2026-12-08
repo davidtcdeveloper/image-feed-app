@@ -22,17 +22,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.CollectionsBookmark
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ExpandedDockedSearchBar
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -67,6 +70,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -482,32 +486,51 @@ fun SearchScreenContent(
                         )
 
                         // Search Category Tabs
-                        SecondaryTabRow(
+                        PrimaryTabRow(
                             selectedTabIndex = state.activeTab.ordinal,
                             containerColor = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.primary,
                             indicator = {
-                                TabRowDefaults.SecondaryIndicator(
-                                    modifier = Modifier.tabIndicatorOffset(state.activeTab.ordinal),
+                                TabRowDefaults.PrimaryIndicator(
+                                    modifier =
+                                        Modifier.tabIndicatorOffset(
+                                            selectedTabIndex = state.activeTab.ordinal,
+                                            matchContentSize = true,
+                                        ),
+                                    width = Dp.Unspecified,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             },
+                            divider = {},
                         ) {
                             SearchTab.entries.forEach { tab ->
-                                val tabLabel =
+                                val (tabLabel, tabIcon) =
                                     when (tab) {
-                                        SearchTab.PHOTOS -> stringResource(R.string.search_tab_photos)
-                                        SearchTab.COLLECTIONS -> stringResource(R.string.search_tab_collections)
-                                        SearchTab.USERS -> stringResource(R.string.search_tab_users)
+                                        SearchTab.PHOTOS ->
+                                            stringResource(R.string.search_tab_photos) to Icons.Filled.PhotoLibrary
+                                        SearchTab.COLLECTIONS ->
+                                            stringResource(R.string.search_tab_collections) to
+                                                Icons.Filled.CollectionsBookmark
+                                        SearchTab.USERS ->
+                                            stringResource(R.string.search_tab_users) to Icons.Filled.People
                                     }
-                                Tab(
+                                LeadingIconTab(
                                     selected = state.activeTab == tab,
                                     onClick = { onSelectSearchType(tab) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = tabIcon,
+                                            contentDescription = null,
+                                            modifier = Modifier.padding(end = 2.dp),
+                                        )
+                                    },
                                     text = {
                                         Text(
                                             text = tabLabel,
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     },
                                     selectedContentColor = MaterialTheme.colorScheme.primary,

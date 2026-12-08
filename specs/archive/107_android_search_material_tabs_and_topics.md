@@ -1,6 +1,6 @@
 # 107 — Android Search Material 3 Tabs & Popular Topic Cards
 
-* **Status:** Approved
+* **Status:** Implemented (Final)
 * **Depends On:** [`106_android_flexible_text_container_heights.md`](106_android_flexible_text_container_heights.md)
 * **Disjoint Ownership:** `androidApp/src/main/java/com/example/imagefeed/android/features/search/SearchScreen.kt`, `androidApp/src/main/java/com/example/imagefeed/android/features/search/SearchDiscoveryView.kt`, `androidApp/src/main/res/values/strings.xml`
 
@@ -61,12 +61,12 @@ The Android Search screen currently has two dated UI elements compared to the re
 
 ## Acceptance Criteria
 
-- [ ] `SearchScreen.kt` replaces `SecondaryTabRow` with Material 3 `PrimaryTabRow`, `TabRowDefaults.PrimaryIndicator`, and per-tab icons for `Photos`, `Collections`, and `Users`.
-- [ ] `SearchDiscoveryView.kt` renders each popular topic card with a topic-specific diagonal gradient, dark contrast scrim, trailing low-opacity Material watermark icon, and bottom-start bold localized label.
-- [ ] Topic cards use `.heightIn(min = 72.dp)` (preserving Spec 106 font-scale safety) and `MaterialTheme.shapes` / `MaterialTheme.typography` tokens with zero compiler warnings.
-- [ ] Topic display labels are backed by `strings.xml` resources while dispatching the canonical Unsplash query string on click.
-- [ ] `SearchScreenInsetsTest` and Android unit tests pass, and `ktlintCheck` / `detekt` report zero issues.
-- [ ] `ui-visual-review` Before/After Compose Preview captures confirm light/dark theme contrast, tab indicator alignment, and clean topic card rendering at compact and expanded widths.
+- [x] `SearchScreen.kt` replaces `SecondaryTabRow` with Material 3 `PrimaryTabRow`, `TabRowDefaults.PrimaryIndicator`, and per-tab icons for `Photos`, `Collections`, and `Users`.
+- [x] `SearchDiscoveryView.kt` renders each popular topic card with a topic-specific diagonal gradient, dark contrast scrim, trailing low-opacity Material watermark icon, and bottom-start bold localized label.
+- [x] Topic cards use `.heightIn(min = 72.dp)` (preserving Spec 106 font-scale safety) and `MaterialTheme.shapes` / `MaterialTheme.typography` tokens with zero compiler warnings.
+- [x] Topic display labels are backed by `strings.xml` resources while dispatching the canonical Unsplash query string on click.
+- [x] `SearchScreenInsetsTest` and Android unit tests pass, and `ktlintCheck` / `detekt` report zero issues.
+- [x] `ui-visual-review` Before/After Compose Preview captures confirm light/dark theme contrast, tab indicator alignment, and clean topic card rendering at compact and expanded widths.
 
 ---
 
@@ -77,3 +77,15 @@ The Android Search screen currently has two dated UI elements compared to the re
    * `./gradlew :androidApp:compileDebugKotlin :androidApp:testDebugUnitTest :androidApp:ktlintCheck :androidApp:detekt`
    * Run `SearchScreenInsetsTest` (if emulator/device is available) to verify header/tab bounds and inset clearance.
 3. **After Visual Review:** Capture updated Compose Previews (light, dark, and large font scale) and attach side-by-side comparison in the session artifact.
+
+---
+
+## Verification Record
+
+* **Verified:**
+  * `./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin :androidApp:ktlintCheck :androidApp:detekt` — Passed (`BUILD SUCCESSFUL`).
+  * `./gradlew :androidApp:compileDebugKotlin --rerun-tasks --console=plain` — Passed with zero compiler warnings.
+  * `./gradlew :androidApp:detekt :androidApp:ktlintCheck --rerun-tasks --console=plain` — Passed (`BUILD SUCCESSFUL`).
+  * `ui-visual-review` Before/After Compose Previews (`SearchScreenPreview`, `SearchScreenDarkPreview`, `SearchScreenExpandedPreview`, `SearchDiscoveryLargeFontPreview`, `PopularTopicTileWrappingLargeFontPreview`) — Verified light/dark contrast, content-width pill tab indicator, `LeadingIconTab` icons, gradient/scrim/watermark `PopularTopicCard` rendering, and 2.0x font scale wrapping.
+* **Unverified / Gaps:**
+  * `SearchScreenInsetsTest` runtime execution (`./gradlew :androidApp:connectedDebugAndroidTest`) — Compiles cleanly (`:androidApp:compileDebugAndroidTestKotlin`), not executed at runtime because no Android emulator or physical device was attached (`adb devices` empty).

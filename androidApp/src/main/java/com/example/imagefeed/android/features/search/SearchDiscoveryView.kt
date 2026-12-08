@@ -1,6 +1,8 @@
 package com.example.imagefeed.android.features.search
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +13,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,9 +37,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,16 +52,73 @@ import com.example.imagefeed.android.designsystem.MatteSurface
 import com.example.imagefeed.android.designsystem.PreviewScaffold
 import com.example.imagefeed.android.util.bounceClick
 
+private const val TOPIC_SCRIM_TOP_ALPHA = 0.15f
+private const val TOPIC_SCRIM_BOTTOM_ALPHA = 0.58f
+private const val TOPIC_WATERMARK_ALPHA = 0.16f
+private val TOPIC_CARD_MIN_HEIGHT = 72.dp
+private val TOPIC_WATERMARK_SIZE = 38.dp
+private val TOPIC_WATERMARK_OFFSET_X = 4.dp
+private val TOPIC_WATERMARK_OFFSET_Y = 6.dp
+private val TOPIC_LABEL_PADDING = 12.dp
+
+private data class PopularTopic(
+    val query: String,
+    @param:StringRes val labelRes: Int,
+    val icon: ImageVector,
+    val gradientColors: List<Color>,
+)
+
+@Suppress("MagicNumber")
 private val POPULAR_TOPICS =
     listOf(
-        "nature",
-        "travel",
-        "architecture",
-        "wallpapers",
-        "neon",
-        "minimalist",
-        "urban",
-        "textures",
+        PopularTopic(
+            query = "nature",
+            labelRes = R.string.search_topic_nature,
+            icon = Icons.Default.Eco,
+            gradientColors = listOf(Color(0xFF134E5E), Color(0xFF71B280)),
+        ),
+        PopularTopic(
+            query = "travel",
+            labelRes = R.string.search_topic_travel,
+            icon = Icons.Default.Flight,
+            gradientColors = listOf(Color(0xFF2B5876), Color(0xFF4E4376)),
+        ),
+        PopularTopic(
+            query = "architecture",
+            labelRes = R.string.search_topic_architecture,
+            icon = Icons.Default.Apartment,
+            gradientColors = listOf(Color(0xFF3A6073), Color(0xFF16222F)),
+        ),
+        PopularTopic(
+            query = "wallpapers",
+            labelRes = R.string.search_topic_wallpapers,
+            icon = Icons.Default.AutoAwesome,
+            gradientColors = listOf(Color(0xFF614385), Color(0xFF516395)),
+        ),
+        PopularTopic(
+            query = "neon",
+            labelRes = R.string.search_topic_neon,
+            icon = Icons.Default.Bolt,
+            gradientColors = listOf(Color(0xFFFF007F), Color(0xFF7928CA)),
+        ),
+        PopularTopic(
+            query = "minimalist",
+            labelRes = R.string.search_topic_minimalist,
+            icon = Icons.Default.Contrast,
+            gradientColors = listOf(Color(0xFF232526), Color(0xFF414345)),
+        ),
+        PopularTopic(
+            query = "urban",
+            labelRes = R.string.search_topic_urban,
+            icon = Icons.Default.DirectionsCar,
+            gradientColors = listOf(Color(0xFF4B6CB7), Color(0xFF182848)),
+        ),
+        PopularTopic(
+            query = "textures",
+            labelRes = R.string.search_topic_textures,
+            icon = Icons.Default.Layers,
+            gradientColors = listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)),
+        ),
     )
 
 @Composable
@@ -149,11 +219,12 @@ fun SearchSuggestionsAndHistory(
                 gap(10.dp)
             },
         ) {
-            POPULAR_TOPICS.forEachIndexed { index, topic ->
-                PopularTopicMatteTile(
-                    topic = topic,
-                    index = index,
-                    onClick = { onItemClick(topic) },
+            POPULAR_TOPICS.forEach { topic ->
+                PopularTopicCard(
+                    label = stringResource(topic.labelRes),
+                    icon = topic.icon,
+                    gradientColors = topic.gradientColors,
+                    onClick = { onItemClick(topic.query) },
                 )
             }
         }
@@ -161,43 +232,58 @@ fun SearchSuggestionsAndHistory(
 }
 
 @Composable
-private fun PopularTopicMatteTile(
-    topic: String,
-    index: Int,
+private fun PopularTopicCard(
+    label: String,
+    icon: ImageVector,
+    gradientColors: List<Color>,
     onClick: () -> Unit,
 ) {
-    val (containerColor, contentColor) =
-        when (index % 4) {
-            0 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-            1 -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface
-            2 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-            else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        }
-
     MatteSurface(
         shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        contentColor = contentColor,
+        color = Color.Transparent,
+        contentColor = Color.White,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
+                .heightIn(min = TOPIC_CARD_MIN_HEIGHT)
                 .bounceClick(onClick = onClick),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(8.dp),
-            contentAlignment = Alignment.Center,
+                    .heightIn(min = TOPIC_CARD_MIN_HEIGHT)
+                    .background(Brush.linearGradient(colors = gradientColors))
+                    .background(
+                        Brush.verticalGradient(
+                            colors =
+                                listOf(
+                                    Color.Black.copy(alpha = TOPIC_SCRIM_TOP_ALPHA),
+                                    Color.Black.copy(alpha = TOPIC_SCRIM_BOTTOM_ALPHA),
+                                ),
+                        ),
+                    ),
         ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = TOPIC_WATERMARK_ALPHA),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = TOPIC_WATERMARK_OFFSET_X, y = TOPIC_WATERMARK_OFFSET_Y)
+                        .size(TOPIC_WATERMARK_SIZE),
+            )
             Text(
-                text = topic.replaceFirstChar { it.uppercase() },
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = contentColor,
-                textAlign = TextAlign.Center,
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(TOPIC_LABEL_PADDING),
             )
         }
     }
@@ -224,14 +310,16 @@ private fun PopularTopicTileWrappingLargeFontPreview() {
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            PopularTopicMatteTile(
-                topic = "minimalist architecture & landscapes",
-                index = 0,
+            PopularTopicCard(
+                label = "Minimalist Architecture & Landscapes",
+                icon = Icons.Default.Apartment,
+                gradientColors = POPULAR_TOPICS.first { it.query == "architecture" }.gradientColors,
                 onClick = {},
             )
-            PopularTopicMatteTile(
-                topic = "nature",
-                index = 1,
+            PopularTopicCard(
+                label = stringResource(R.string.search_topic_nature),
+                icon = Icons.Default.Eco,
+                gradientColors = POPULAR_TOPICS.first { it.query == "nature" }.gradientColors,
                 onClick = {},
             )
         }

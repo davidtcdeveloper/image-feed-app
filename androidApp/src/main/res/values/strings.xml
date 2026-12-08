@@ -37,6 +37,14 @@
     <string name="search_tab_users">Users</string>
     <string name="search_section_recents">RECENTS</string>
     <string name="search_section_popular_topics">POPULAR TOPICS</string>
+    <string name="search_topic_nature">Nature</string>
+    <string name="search_topic_travel">Travel</string>
+    <string name="search_topic_architecture">Architecture</string>
+    <string name="search_topic_wallpapers">Wallpapers</string>
+    <string name="search_topic_neon">Neon</string>
+    <string name="search_topic_minimalist">Minimalist</string>
+    <string name="search_topic_urban">Urban</string>
+    <string name="search_topic_textures">Textures</string>
     <string name="search_action_clear_all">CLEAR ALL</string>
     <string name="search_action_clear_accessibility">Clear</string>
     <string name="search_action_collapse_accessibility">Collapse Search</string>
