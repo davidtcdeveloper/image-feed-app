@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +81,7 @@ fun FavoritesScreen(
     val listState = rememberLazyStaggeredGridState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -87,7 +89,7 @@ fun FavoritesScreen(
                 is FavoritesEffect.ShowFavoriteRemovedSnackbar -> {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     launch {
-                        snackbarHostState.showSnackbar(context.getString(CoreUiR.string.details_bookmark_removed))
+                        snackbarHostState.showSnackbar(resources.getString(CoreUiR.string.details_bookmark_removed))
                     }
                 }
                 is FavoritesEffect.ShowErrorSnackbar -> {

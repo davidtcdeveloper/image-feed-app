@@ -1,5 +1,6 @@
 package com.example.imagefeed.android
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -173,6 +174,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Activity.dispatchKeyEvent is a public framework API; androidx.core.app.ComponentActivity marks its override @RestrictTo.
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: AndroidKeyEvent): Boolean {
         val noModifiers = !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
         var handled = false

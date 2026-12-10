@@ -20,11 +20,7 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 
 ## Open Issues
 
-### [OPEN] ISS-015: Pre-Existing `:androidApp:lintDebug` Errors Block `./gradlew check`
-- **Date / Context**: 2026-12-10 (Spec 111 completion)
-- **Category**: `verification-gap`
-- **Symptom & Evidence**: `./gradlew :androidApp:lintDebug` fails on both `main` (`8b6ec26`) and Spec 111 with 4 pre-existing lint errors (`MainActivity.kt` `RestrictedApi` ×3 at lines 176/190, `FavoritesScreen.kt` `LocalContextGetResourceValueCall` ×1 at line 90) and 22 warnings, causing `./gradlew check` to fail despite all tests, `ktlintCheck`, and `detekt` passing.
-- **Suggested Layer**: `specs/` (code fix in `:androidApp`)
+*(None)*
 
 ---
 
@@ -39,6 +35,12 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 ---
 
 ## Resolved Issues
+
+### [RESOLVED] ISS-015: Pre-Existing `:androidApp:lintDebug` Errors Block `./gradlew check`
+- **Date / Context**: 2026-12-10 (originally logged 2026-12-10 in Spec 111 completion)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: `./gradlew :androidApp:lintDebug` failed on both `main` (`8b6ec26`) and Spec 111 with 4 pre-existing lint errors (`MainActivity.kt` `RestrictedApi` ×3 at lines 176/190, `FavoritesScreen.kt` `LocalContextGetResourceValueCall` ×1 at line 90) and 22 warnings, causing `./gradlew check` to fail despite all tests, `ktlintCheck`, and `detekt` passing.
+- **Resolution**: Added `@SuppressLint("RestrictedApi")` on [`MainActivity.dispatchKeyEvent`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt#L178) (since `Activity.dispatchKeyEvent` is public framework API while `androidx.core.app.ComponentActivity` marks its override `@RestrictTo`) and replaced `context.getString(...)` with `LocalResources.current.getString(...)` in [`FavoritesScreen`](../androidApp/src/main/java/com/example/imagefeed/android/features/favorites/FavoritesScreen.kt#L92); verified with `./gradlew :androidApp:lintDebug` and `./gradlew :androidApp:ktlintCheck :androidApp:detekt check` (all passing).
 
 ### [RESOLVED] ISS-013: Apple WidgetKit Extension Empirical RSS & Live Rendering Verification Pending
 - **Date / Context**: 2026-12-10 (Issue Log Resolution — originally logged 2026-12-07 in Spec 104)
