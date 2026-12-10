@@ -1,4 +1,4 @@
-import shared
+import CoreModel
 import SwiftUI
 import XCTest
 #if os(iOS)
@@ -285,7 +285,7 @@ final class AdaptiveLayoutHelperTests: XCTestCase {
                 height: template.height,
                 color: template.color,
                 blurHash: template.blurHash,
-                description: template.description_,
+                description: template.descriptionText,
                 altDescription: template.altDescription,
                 urls: template.urls,
                 user: template.user,

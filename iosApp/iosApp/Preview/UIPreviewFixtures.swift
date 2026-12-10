@@ -1,5 +1,8 @@
 #if DEBUG
-import shared
+import CoreModel
+import FeatureDetails
+import FeatureProfile
+import FeatureSearch
 import SwiftUI
 
 enum UIFixtureScreen: String, CaseIterable {
@@ -40,9 +43,9 @@ enum UIPreviewFixtures {
             photos: "https://api.unsplash.com/users/clara_mendes/photos"),
         bio: "Architectural & alpine landscape photographer documenting Nordic light.",
         location: "Lisbon, Portugal",
-        totalLikes: KotlinInt(int: 4820),
-        totalPhotos: KotlinInt(int: 312),
-        totalCollections: KotlinInt(int: 18),
+        totalLikes: 4820,
+        totalPhotos: 312,
+        totalCollections: 18,
         social: Social(
             instagramUsername: "claramendes",
             twitterUsername: "claramendes",
@@ -63,9 +66,9 @@ enum UIPreviewFixtures {
             photos: "https://api.unsplash.com/users/lucas_almeida/photos"),
         bio: "Minimalist street and coastal essays.",
         location: "Porto, Portugal",
-        totalLikes: KotlinInt(int: 1290),
-        totalPhotos: KotlinInt(int: 145),
-        totalCollections: KotlinInt(int: 9),
+        totalLikes: 1290,
+        totalPhotos: 145,
+        totalCollections: 9,
         social: nil)
 
     static let samplePhoto = Photo(
@@ -90,7 +93,7 @@ enum UIPreviewFixtures {
             exposureTime: "1/500",
             aperture: "2.8",
             focalLength: "35.0",
-            iso: KotlinInt(int: 160)),
+            iso: 160),
         location: Location(
             name: "Serra da Estrela, Portugal",
             city: "Covilha",
@@ -310,20 +313,20 @@ enum UIPreviewFixtures {
         id: "photo_1",
         downloads: StatMetric(
             total: 14820,
-            historical: HistoricalStats(change: KotlinInt(int: 1840), average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)),
+            historical: HistoricalStats(change: 1840, average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)),
         views: StatMetric(
             total: 482900,
-            historical: HistoricalStats(change: KotlinInt(int: 54200), average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)),
+            historical: HistoricalStats(change: 54200, average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)),
         likes: StatMetric(total: 6420, historical: nil))
 
     static let sampleUserStats = UserStats(
         username: "clara_mendes",
         downloads: StatMetric(
             total: 98400,
-            historical: HistoricalStats(change: KotlinInt(int: 4210), average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)),
+            historical: HistoricalStats(change: 4210, average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)),
         views: StatMetric(
             total: 3420000,
-            historical: HistoricalStats(change: KotlinInt(int: 148000), average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)))
+            historical: HistoricalStats(change: 148000, average: nil, resolution: nil, quantity: nil, values: sampleHistoricalValues)))
 }
 
 @MainActor
@@ -408,7 +411,7 @@ extension UIPreviewFixtures {
         case .searchResults:
             let searchVm = SearchViewModel(
                 previewQuery: "alpine",
-                previewTab: .photos,
+                previewTab: .PHOTOS,
                 previewPhotos: samplePhotos,
                 previewHistory: ["alpine", "architecture"],
                 isLoading: false)
@@ -433,7 +436,7 @@ extension UIPreviewFixtures {
         case .userProfileInsights:
             let profileVm = UserProfileViewModel(
                 previewUser: userOne,
-                previewTab: .insights,
+                previewTab: .INSIGHTS,
                 previewStats: sampleUserStats)
             return AnyView(
                 NavigationStack {
@@ -448,7 +451,7 @@ extension UIPreviewFixtures {
         case .userProfilePortfolio:
             let profileVm = UserProfileViewModel(
                 previewUser: userOne,
-                previewTab: .portfolio,
+                previewTab: .PORTFOLIO,
                 previewPortfolioPhotos: samplePhotos)
             return AnyView(
                 NavigationStack {
@@ -473,7 +476,7 @@ extension UIPreviewFixtures {
             isLoading: false)
         let searchVm = SearchViewModel(
             previewQuery: "alpine",
-            previewTab: .photos,
+            previewTab: .PHOTOS,
             previewPhotos: samplePhotos,
             previewHistory: ["alpine", "architecture"],
             isLoading: false)

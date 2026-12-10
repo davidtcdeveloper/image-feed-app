@@ -20,6 +20,10 @@ data class Photo(
     val location: Location? = null,
     val tags: List<Tag>? = null,
 ) {
+    @Suppress("unused") // Exposed for Swift Export where NSObject.description shadows val description
+    val descriptionText: String?
+        get() = description
+
     // Helper to calculate height given a target width (maintains original aspect ratio)
     fun getAspectRatioHeight(targetWidth: Int): Int {
         if (width <= 0 || height <= 0) return targetWidth

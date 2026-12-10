@@ -1,5 +1,11 @@
-import shared
+import CoreModel
+import CoreMvi
+import FeatureDetails
 import SwiftUI
+
+typealias PhotoStats = ExportedKotlinPackages.com.example.imagefeed.details.model.PhotoStats
+typealias PhotoColorEngine = ExportedKotlinPackages.com.example.imagefeed.model.color.PhotoColorEngine
+typealias PhotoTonalSwatch = ExportedKotlinPackages.com.example.imagefeed.model.color.PhotoTonalSwatch
 
 @MainActor
 @Observable
@@ -13,7 +19,7 @@ final class PhotoDetailsViewModel {
     var favoriteFeedbackTrigger = 0
     var favoriteToastBanner: ToastBanner?
 
-    private let viewModel: shared.PhotoDetailsViewModel?
+    private let viewModel: FeatureDetails.PhotoDetailsViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
@@ -35,13 +41,13 @@ final class PhotoDetailsViewModel {
     }
     #endif
 
-    init(makeViewModel: @escaping () -> shared.PhotoDetailsViewModel) {
+    init(makeViewModel: @escaping () -> FeatureDetails.PhotoDetailsViewModel) {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] state in
+        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
             MainActor.assumeIsolated {
-                guard let self, let state else { return }
+                guard let self, let state = rawState as? PhotoDetailsState else { return }
                 if self.photo != state.photo {
                     self.photo = state.photo
                 }
@@ -61,34 +67,32 @@ final class PhotoDetailsViewModel {
             }
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] effect in
+        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
             MainActor.assumeIsolated {
-                guard let self, let effect else { return }
+                guard let self, let effect = rawEffect as? PhotoDetailsEffect else { return }
                 self.handleEffect(effect)
             }
         }
     }
 
     private func handleEffect(_ effect: PhotoDetailsEffect) {
-        switch effect {
-        case is PhotoDetailsEffectDismissScreen:
+        switch effect.sealedType() {
+        case .dismissScreen:
             shouldDismiss = true
-        case let toggled as PhotoDetailsEffectShowFavoriteToggledSnackbar:
+        case .showFavoriteToggledSnackbar(let toggled):
             favoriteFeedbackTrigger += 1
             let banner = ToastBanner(
-                message: toggled.isFavorite
+                message: toggled.value.isFavorite
                     ? String(localized: "Saved to bookmarks")
                     : String(localized: "Removed from bookmarks"),
-                systemImage: toggled.isFavorite ? "bookmark.fill" : "bookmark.slash")
+                systemImage: toggled.value.isFavorite ? "bookmark.fill" : "bookmark.slash")
             showToast(banner)
-        case let snackbar as PhotoDetailsEffectShowErrorSnackbar:
-            let localized = snackbar.error.localizedMessage
+        case .showErrorSnackbar(let snackbar):
+            let localized = snackbar.value.error.localizedMessage
             error = localized
             if photo != nil {
                 showToast(ToastBanner(message: localized, systemImage: "exclamationmark.triangle.fill"))
             }
-        default:
-            break
         }
     }
 
@@ -111,16 +115,16 @@ final class PhotoDetailsViewModel {
     }
 
     func loadDetails() {
-        viewModel?.dispatch(intent: PhotoDetailsIntentLoadDetails.shared)
+        viewModel?.dispatch(intent: PhotoDetailsIntent.LoadDetails.shared)
     }
 
     func retry() {
-        viewModel?.dispatch(intent: PhotoDetailsIntentRetry.shared)
+        viewModel?.dispatch(intent: PhotoDetailsIntent.Retry.shared)
     }
 
     func trackDownload(fallbackPhoto: Photo? = nil) {
         if let targetPhoto = photo ?? fallbackPhoto {
-            viewModel?.dispatch(intent: PhotoDetailsIntentTrackDownload(photo: targetPhoto))
+            viewModel?.dispatch(intent: PhotoDetailsIntent.TrackDownload(photo: targetPhoto))
         }
     }
 
@@ -132,7 +136,7 @@ final class PhotoDetailsViewModel {
     }
 
     func toggleFavorite(fallbackPhoto: Photo? = nil) {
-        viewModel?.dispatch(intent: PhotoDetailsIntentToggleFavorite(fallbackPhoto: fallbackPhoto))
+        viewModel?.dispatch(intent: PhotoDetailsIntent.ToggleFavorite(fallbackPhoto: fallbackPhoto))
     }
 
     deinit {

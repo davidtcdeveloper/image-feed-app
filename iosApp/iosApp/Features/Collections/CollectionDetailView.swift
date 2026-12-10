@@ -1,4 +1,5 @@
-import shared
+import CoreModel
+import FeatureCollections
 import SwiftUI
 
 struct CollectionDetailView: View {
@@ -12,7 +13,7 @@ struct CollectionDetailView: View {
     #endif
     @State private var containerWidth: CGFloat = 0
 
-    private let makeViewModel: ((String) -> shared.CollectionDetailViewModel)?
+    private let makeViewModel: ((String) -> SharedCollectionDetailViewModel)?
     let onPhotoSelect: (String) -> Void
     let onCollectionSelect: (String) -> Void
     let onUserSelect: (String) -> Void
@@ -20,7 +21,7 @@ struct CollectionDetailView: View {
     init(
         collectionId: String,
         initialViewModel: CollectionDetailViewModel? = nil,
-        makeViewModel: ((String) -> shared.CollectionDetailViewModel)? = nil,
+        makeViewModel: ((String) -> SharedCollectionDetailViewModel)? = nil,
         onPhotoSelect: @escaping (String) -> Void,
         onCollectionSelect: @escaping (String) -> Void,
         onUserSelect: @escaping (String) -> Void)
@@ -109,7 +110,7 @@ struct CollectionDetailView: View {
                                             .font(.subheadline)
                                             .glassVibrancy(.secondary)
 
-                                        if let desc = collection.description_, !desc.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        if let desc = collection.descriptionText, !desc.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                             Text(desc)
                                                 .font(.footnote)
                                                 .glassVibrancy(.primary)

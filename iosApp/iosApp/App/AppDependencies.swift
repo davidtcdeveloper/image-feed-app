@@ -1,15 +1,22 @@
-import shared
+import CoreModel
+import FeatureCollections
+import FeatureDetails
+import FeatureFavorites
+import FeatureFeed
+import FeatureProfile
+import FeatureSearch
+import Shared
 import SwiftUI
 
 struct AppDependencies: @unchecked Sendable {
-    let makeFeedViewModel: @MainActor () -> shared.FeedViewModel
-    let makeRandomPhotoViewModel: @MainActor () -> shared.RandomPhotoViewModel
-    let makeCollectionsFeedViewModel: @MainActor () -> shared.CollectionsFeedViewModel
-    let makeCollectionDetailViewModel: @MainActor (String) -> shared.CollectionDetailViewModel
-    let makeFavoritesViewModel: @MainActor () -> shared.FavoritesViewModel
-    let makeSearchViewModel: @MainActor () -> shared.UnifiedSearchViewModel
-    let makePhotoDetailsViewModel: @MainActor (String) -> shared.PhotoDetailsViewModel
-    let makeUserProfileViewModel: @MainActor (String) -> shared.UserProfileViewModel
+    let makeFeedViewModel: @MainActor () -> FeatureFeed.FeedViewModel
+    let makeRandomPhotoViewModel: @MainActor () -> ExportedKotlinPackages.com.example.imagefeed.presentation.random.RandomPhotoViewModel
+    let makeCollectionsFeedViewModel: @MainActor () -> FeatureCollections.CollectionsFeedViewModel
+    let makeCollectionDetailViewModel: @MainActor (String) -> ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailViewModel
+    let makeFavoritesViewModel: @MainActor () -> FeatureFavorites.FavoritesViewModel
+    let makeSearchViewModel: @MainActor () -> FeatureSearch.UnifiedSearchViewModel
+    let makePhotoDetailsViewModel: @MainActor (String) -> FeatureDetails.PhotoDetailsViewModel
+    let makeUserProfileViewModel: @MainActor (String) -> FeatureProfile.UserProfileViewModel
     let getPhotoPreview: @MainActor (String) -> Photo?
     let previewSeeder: PreviewSeeder
 

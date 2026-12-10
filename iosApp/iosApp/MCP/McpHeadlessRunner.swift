@@ -1,6 +1,8 @@
 import Darwin
 import Foundation
-import shared
+import Shared
+
+private typealias McpServerBridge = ExportedKotlinPackages.com.example.imagefeed.agent.McpServerBridge
 
 enum McpHeadlessRunner {
     static func run() -> Int32 {
@@ -27,7 +29,7 @@ enum McpHeadlessRunner {
             defer { semaphore.signal() }
             do {
                 let result = try await McpServerBridge.shared.run(transport: transport)
-                exitCodeBox.set(result.int32Value)
+                exitCodeBox.set(result)
             } catch {
                 let message = "MCP server terminated with error: \(error)\n"
                 if let data = message.data(using: .utf8) {

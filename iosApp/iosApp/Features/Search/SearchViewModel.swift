@@ -1,11 +1,13 @@
-import shared
+import CoreModel
+import CoreMvi
+import FeatureSearch
 import SwiftUI
 
 @MainActor
 @Observable
 final class SearchViewModel {
     var query = ""
-    var activeTab = SearchTab.photos
+    var activeTab = SearchTab.PHOTOS
     var filters = SearchFilters()
     var photos: [Photo] = []
     var collections: [CollectionSummary] = []
@@ -18,14 +20,14 @@ final class SearchViewModel {
     var searchHistory: [String] = []
     var hasReachedEnd = false
 
-    private let viewModel: shared.UnifiedSearchViewModel?
+    private let viewModel: FeatureSearch.UnifiedSearchViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
 
     #if DEBUG
     init(
         previewQuery: String = "",
-        previewTab: SearchTab = .photos,
+        previewTab: SearchTab = .PHOTOS,
         previewPhotos: [Photo] = [],
         previewHistory: [String] = [],
         isLoading: Bool = false,
@@ -41,18 +43,18 @@ final class SearchViewModel {
     }
     #endif
 
-    init(initialQuery: String = "", makeViewModel: @escaping () -> shared.UnifiedSearchViewModel) {
+    init(initialQuery: String = "", makeViewModel: @escaping () -> FeatureSearch.UnifiedSearchViewModel) {
         self.query = initialQuery
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
         if !initialQuery.isEmpty {
-            viewModel.dispatch(intent: UnifiedSearchIntentUpdateQuery(query: initialQuery))
+            viewModel.dispatch(intent: UnifiedSearchIntent.UpdateQuery(query: initialQuery))
         }
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] state in
+        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
             MainActor.assumeIsolated {
-                guard let self, let state else { return }
+                guard let self, let state = rawState as? UnifiedSearchState else { return }
                 if self.query != state.query {
                     self.query = state.query
                 }
@@ -96,41 +98,41 @@ final class SearchViewModel {
             }
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] effect in
+        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
             MainActor.assumeIsolated {
-                guard let self, let effect else { return }
+                guard let self, let effect = rawEffect as? UnifiedSearchEffect else { return }
                 self.handleEffect(effect)
             }
         }
     }
 
     private func handleEffect(_ effect: UnifiedSearchEffect) {
-        switch effect {
-        case let showError as UnifiedSearchEffectShowError:
-            error = showError.error.localizedMessage
-        default:
+        switch effect.sealedType() {
+        case .showError(let showError):
+            error = showError.value.error.localizedMessage
+        case .dismissKeyboard, .scrollToTop:
             break
         }
     }
 
     func updateQuery(newQuery: String) {
-        viewModel?.dispatch(intent: UnifiedSearchIntentUpdateQuery(query: newQuery))
+        viewModel?.dispatch(intent: UnifiedSearchIntent.UpdateQuery(query: newQuery))
     }
 
     func setSearchActive(active: Bool) {
-        viewModel?.dispatch(intent: UnifiedSearchIntentSetSearchActive(active: active))
+        viewModel?.dispatch(intent: UnifiedSearchIntent.SetSearchActive(active: active))
     }
 
     func submitSearch(query: String) {
-        viewModel?.dispatch(intent: UnifiedSearchIntentSubmitSearch(query: query))
+        viewModel?.dispatch(intent: UnifiedSearchIntent.SubmitSearch(query: query))
     }
 
     func refresh() {
-        viewModel?.dispatch(intent: UnifiedSearchIntentRefresh.shared)
+        viewModel?.dispatch(intent: UnifiedSearchIntent.Refresh.shared)
     }
 
     func setTab(tab: SearchTab) {
-        viewModel?.dispatch(intent: UnifiedSearchIntentSelectSearchType(type: tab))
+        viewModel?.dispatch(intent: UnifiedSearchIntent.SelectSearchType(type: tab))
     }
 
     func applyFilters(orderBy: String, color: String?, orientation: String?) {
@@ -139,19 +141,19 @@ final class SearchViewModel {
             color: color,
             orientation: orientation,
             contentFilter: "low")
-        viewModel?.dispatch(intent: UnifiedSearchIntentApplyFilters(filters: newFilters))
+        viewModel?.dispatch(intent: UnifiedSearchIntent.ApplyFilters(filters: newFilters))
     }
 
     func loadNextPage() {
-        viewModel?.dispatch(intent: UnifiedSearchIntentLoadNextPage.shared)
+        viewModel?.dispatch(intent: UnifiedSearchIntent.LoadNextPage.shared)
     }
 
     func removeHistoryEntry(entry: String) {
-        viewModel?.dispatch(intent: UnifiedSearchIntentRemoveHistoryEntry(entry: entry))
+        viewModel?.dispatch(intent: UnifiedSearchIntent.RemoveHistoryEntry(entry: entry))
     }
 
     func clearHistory() {
-        viewModel?.dispatch(intent: UnifiedSearchIntentClearHistory.shared)
+        viewModel?.dispatch(intent: UnifiedSearchIntent.ClearHistory.shared)
     }
 
     deinit {

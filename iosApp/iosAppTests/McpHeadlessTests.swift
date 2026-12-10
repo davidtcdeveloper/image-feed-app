@@ -1,6 +1,6 @@
 import Darwin
 import Foundation
-import shared
+import Shared
 import XCTest
 #if os(iOS)
 @testable import iosApp
@@ -71,13 +71,13 @@ final class McpHeadlessTests: XCTestCase {
             inputFd: inputPipe.fileHandleForReading.fileDescriptor,
             outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
 
-        let first = transport.readNextFrame() as? McpInboundFrameLine
+        let first = transport.readNextFrame() as? McpInboundFrame.Line
         XCTAssertEqual(first?.text, #"{"id":1}"#)
 
-        let second = transport.readNextFrame() as? McpInboundFrameLine
+        let second = transport.readNextFrame() as? McpInboundFrame.Line
         XCTAssertEqual(second?.text, #"{"id":2}"#)
 
-        XCTAssertTrue(transport.readNextFrame() is McpInboundFrameEndOfStream)
+        XCTAssertTrue(transport.readNextFrame() is McpInboundFrame.EndOfStream)
         try outputPipe.fileHandleForWriting.close()
     }
 

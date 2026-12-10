@@ -1,4 +1,6 @@
-import shared
+import CoreModel
+import CoreMvi
+import FeatureFavorites
 import SwiftUI
 
 @MainActor
@@ -8,7 +10,7 @@ final class FavoritesViewModel {
     var isLoading = true
     var toastBanner: ToastBanner?
 
-    private let viewModel: shared.FavoritesViewModel?
+    private let viewModel: FeatureFavorites.FavoritesViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
@@ -26,13 +28,13 @@ final class FavoritesViewModel {
     }
     #endif
 
-    init(makeViewModel: @escaping () -> shared.FavoritesViewModel) {
+    init(makeViewModel: @escaping () -> FeatureFavorites.FavoritesViewModel) {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] state in
+        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
             MainActor.assumeIsolated {
-                guard let self, let state else { return }
+                guard let self, let state = rawState as? FavoritesState else { return }
                 if self.photos != state.photos {
                     self.photos = state.photos
                 }
@@ -42,26 +44,24 @@ final class FavoritesViewModel {
             }
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] effect in
+        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
             MainActor.assumeIsolated {
-                guard let self, let effect else { return }
+                guard let self, let effect = rawEffect as? FavoritesEffect else { return }
                 self.handleEffect(effect)
             }
         }
     }
 
     private func handleEffect(_ effect: FavoritesEffect) {
-        switch effect {
-        case is FavoritesEffectShowFavoriteRemovedSnackbar:
+        switch effect.sealedType() {
+        case .showFavoriteRemovedSnackbar:
             showToast(ToastBanner(
                 message: String(localized: "Removed from bookmarks"),
                 systemImage: "bookmark.slash"))
-        case let snackbar as FavoritesEffectShowErrorSnackbar:
+        case .showErrorSnackbar(let snackbar):
             showToast(ToastBanner(
-                message: snackbar.error.localizedMessage,
+                message: snackbar.value.error.localizedMessage,
                 systemImage: "exclamationmark.triangle.fill"))
-        default:
-            break
         }
     }
 
@@ -80,7 +80,7 @@ final class FavoritesViewModel {
     }
 
     func removeFavorite(photoId: String) {
-        viewModel?.dispatch(intent: FavoritesIntentRemoveFavorite(photoId: photoId))
+        viewModel?.dispatch(intent: FavoritesIntent.RemoveFavorite(photoId: photoId))
     }
 
     deinit {

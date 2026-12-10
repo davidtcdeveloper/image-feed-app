@@ -1,4 +1,4 @@
-import shared
+import CoreModel
 import SwiftUI
 
 #if os(macOS)

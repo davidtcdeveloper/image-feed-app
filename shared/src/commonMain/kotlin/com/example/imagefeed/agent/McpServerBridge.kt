@@ -20,10 +20,10 @@ sealed interface McpInboundFrame {
     data object EndOfStream : McpInboundFrame
 }
 
-interface McpTransportBridge {
-    fun readNextFrame(): McpInboundFrame
+abstract class McpTransportBridge {
+    abstract fun readNextFrame(): McpInboundFrame
 
-    fun writeFrame(line: String)
+    abstract fun writeFrame(line: String)
 }
 
 /**

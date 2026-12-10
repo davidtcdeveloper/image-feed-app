@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.export.SwiftExportVisibility
+import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
+
 plugins {
     alias(libs.plugins.imagefeed.kmp.library)
     alias(libs.plugins.imagefeed.metro)
@@ -8,19 +11,50 @@ kotlin {
         namespace = "com.example.imagefeed"
     }
 
-    // Configure frameworks for iOS targets
-    targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
-        binaries.framework {
-            baseName = "shared"
-            isStatic = true
-            export(dependencies.project(":core-model"))
-            export(dependencies.project(":core-mvi"))
-            export(dependencies.project(":feature-details"))
-            export(dependencies.project(":feature-favorites"))
-            export(dependencies.project(":feature-feed"))
-            export(dependencies.project(":feature-search"))
-            export(dependencies.project(":feature-collections"))
-            export(dependencies.project(":feature-profile"))
+    @OptIn(ExperimentalSwiftExportDsl::class)
+    export {
+        swift {
+            moduleName = "Shared"
+            rootPackage = "com.example.imagefeed.di"
+            xcodeIntegration {
+                configure(project(":core-model")) {
+                    moduleName = "CoreModel"
+                    rootPackage = "com.example.imagefeed.model"
+                }
+                configure(project(":core-mvi")) {
+                    moduleName = "CoreMvi"
+                    rootPackage = "com.example.imagefeed.presentation.mvi"
+                }
+                configure(project(":feature-feed")) {
+                    moduleName = "FeatureFeed"
+                    rootPackage = "com.example.imagefeed.presentation.feed"
+                }
+                configure(project(":feature-details")) {
+                    moduleName = "FeatureDetails"
+                    rootPackage = "com.example.imagefeed.presentation.details"
+                }
+                configure(project(":feature-favorites")) {
+                    moduleName = "FeatureFavorites"
+                    rootPackage = "com.example.imagefeed.presentation.favorites"
+                }
+                configure(project(":feature-search")) {
+                    moduleName = "FeatureSearch"
+                    rootPackage = "com.example.imagefeed.presentation.search"
+                }
+                configure(project(":feature-collections")) {
+                    moduleName = "FeatureCollections"
+                    rootPackage = "com.example.imagefeed.presentation.collections"
+                }
+                configure(project(":feature-profile")) {
+                    moduleName = "FeatureProfile"
+                    rootPackage = "com.example.imagefeed.presentation.profile"
+                }
+                configure(project(":core-agent"), SwiftExportVisibility.HIDDEN)
+                configure(project(":core-database"), SwiftExportVisibility.HIDDEN)
+                configure(project(":core-network"), SwiftExportVisibility.HIDDEN)
+                configure(libs.ktor.client.core, SwiftExportVisibility.HIDDEN)
+                configure(libs.androidx.lifecycle.viewmodel, SwiftExportVisibility.HIDDEN)
+            }
         }
     }
 

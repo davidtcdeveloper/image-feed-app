@@ -23,7 +23,7 @@ data class CollectionLinks(
 )
 
 @Serializable
-data class SearchResponse<T>(
+data class SearchResponse<out T>(
     val total: Int,
     @SerialName("total_pages") val totalPages: Int,
     val results: List<T>,

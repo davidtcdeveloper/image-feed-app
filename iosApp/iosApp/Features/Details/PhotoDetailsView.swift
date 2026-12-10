@@ -1,12 +1,13 @@
 import Charts
+import CoreModel
+import FeatureDetails
 import MapKit
-import shared
 import SwiftUI
 
 struct PhotoDetailsView: View {
     let photoId: String
     let initialPhoto: Photo?
-    let makeViewModel: ((String) -> shared.PhotoDetailsViewModel)?
+    let makeViewModel: ((String) -> FeatureDetails.PhotoDetailsViewModel)?
     let heroNamespace: Namespace.ID
     let isDetachedRoot: Bool
     let onDismiss: (() -> Void)?
@@ -56,7 +57,7 @@ struct PhotoDetailsView: View {
         photoId: String,
         initialPhoto: Photo? = nil,
         initialViewModel: PhotoDetailsViewModel? = nil,
-        makeViewModel: ((String) -> shared.PhotoDetailsViewModel)? = nil,
+        makeViewModel: ((String) -> FeatureDetails.PhotoDetailsViewModel)? = nil,
         heroNamespace: Namespace.ID,
         isDetachedRoot: Bool = false,
         onDismiss: (() -> Void)? = nil,
@@ -265,7 +266,7 @@ enum PhotoDetailsWindowTitle {
         guard let photo else {
             return String(localized: "Photo Details")
         }
-        let description = [photo.description_, photo.altDescription]
+        let description = [photo.descriptionText, photo.altDescription]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { !$0.isEmpty } ?? String(localized: "Photo")
         return String(format: String(localized: "%@ — %@"), locale: .current, description, photo.user.name)

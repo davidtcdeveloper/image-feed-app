@@ -1,4 +1,6 @@
-import shared
+import CoreModel
+import CoreMvi
+import FeatureCollections
 import SwiftUI
 
 @MainActor
@@ -10,7 +12,7 @@ final class CollectionsFeedViewModel {
     var error: String?
     var hasReachedEnd = false
 
-    private let viewModel: shared.CollectionsFeedViewModel?
+    private let viewModel: FeatureCollections.CollectionsFeedViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
     @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<PhotoCollection>]]] = [:]
@@ -28,13 +30,13 @@ final class CollectionsFeedViewModel {
     }
     #endif
 
-    init(makeViewModel: @escaping () -> shared.CollectionsFeedViewModel) {
+    init(makeViewModel: @escaping () -> FeatureCollections.CollectionsFeedViewModel) {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] state in
+        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
             MainActor.assumeIsolated {
-                guard let self, let state else { return }
+                guard let self, let state = rawState as? CollectionsFeedState else { return }
                 if self.collections != state.collections {
                     self.collections = state.collections
                     self.cachedBuckets.removeAll()
@@ -55,29 +57,29 @@ final class CollectionsFeedViewModel {
             }
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] effect in
+        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
             MainActor.assumeIsolated {
-                guard let self, let effect else { return }
+                guard let self, let effect = rawEffect as? CollectionsFeedEffect else { return }
                 self.handleEffect(effect)
             }
         }
     }
 
     private func handleEffect(_ effect: CollectionsFeedEffect) {
-        switch effect {
-        case let showError as CollectionsFeedEffectShowError:
-            error = showError.error.localizedMessage
-        default:
+        switch effect.sealedType() {
+        case .showError(let showError):
+            error = showError.value.error.localizedMessage
+        case .scrollToTop:
             break
         }
     }
 
     func loadNextPage() {
-        viewModel?.dispatch(intent: CollectionsFeedIntentLoadNextPage.shared)
+        viewModel?.dispatch(intent: CollectionsFeedIntent.LoadNextPage.shared)
     }
 
     func refresh() {
-        viewModel?.dispatch(intent: CollectionsFeedIntentRefresh.shared)
+        viewModel?.dispatch(intent: CollectionsFeedIntent.Refresh.shared)
     }
 
     func columnItems(for columnIndex: Int, totalColumns: Int) -> [AdaptiveLayoutHelper.IndexedItem<PhotoCollection>] {

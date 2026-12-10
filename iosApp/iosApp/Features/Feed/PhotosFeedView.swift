@@ -1,12 +1,13 @@
-import shared
+import CoreModel
+import FeatureFeed
 import SwiftUI
 
 struct PhotosFeedView: View {
     @State private var containerWidth: CGFloat = 0
     @State private var viewModel: FeedViewModel?
 
-    private let makeFeedViewModel: (() -> shared.FeedViewModel)?
-    private let makeRandomPhotoViewModel: (() -> shared.RandomPhotoViewModel)?
+    private let makeFeedViewModel: (() -> FeatureFeed.FeedViewModel)?
+    private let makeRandomPhotoViewModel: (() -> RandomPhotoViewModel)?
     private let onSeedPhotoPreview: ((Photo) -> Void)?
     private let heroNamespace: Namespace.ID?
     private let selectedHeroPhotoId: String?
@@ -24,8 +25,8 @@ struct PhotosFeedView: View {
 
     init(
         initialViewModel: FeedViewModel? = nil,
-        makeFeedViewModel: (() -> shared.FeedViewModel)? = nil,
-        makeRandomPhotoViewModel: (() -> shared.RandomPhotoViewModel)? = nil,
+        makeFeedViewModel: (() -> FeatureFeed.FeedViewModel)? = nil,
+        makeRandomPhotoViewModel: (() -> RandomPhotoViewModel)? = nil,
         onSeedPhotoPreview: ((Photo) -> Void)? = nil,
         heroNamespace: Namespace.ID? = nil,
         selectedHeroPhotoId: String? = nil,

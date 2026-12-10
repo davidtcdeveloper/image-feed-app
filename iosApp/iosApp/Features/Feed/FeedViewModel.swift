@@ -1,5 +1,10 @@
-import shared
+import CoreModel
+import CoreMvi
+import FeatureFeed
 import SwiftUI
+
+typealias RandomPhotoViewModel = ExportedKotlinPackages.com.example.imagefeed.presentation.random.RandomPhotoViewModel
+typealias RandomPhotoState = ExportedKotlinPackages.com.example.imagefeed.presentation.random.RandomPhotoState
 
 @MainActor
 @Observable
@@ -13,13 +18,13 @@ final class FeedViewModel {
     var error: String?
     var hasReachedEnd = false
 
-    private let viewModel: shared.FeedViewModel?
-    private let makeRandomPhotoViewModel: (() -> shared.RandomPhotoViewModel)?
+    private let viewModel: FeatureFeed.FeedViewModel?
+    private let makeRandomPhotoViewModel: (() -> RandomPhotoViewModel)?
     private let onSeedPhotoPreview: ((Photo) -> Void)?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var randomPhotoCloseable: Closeable?
-    @ObservationIgnored private nonisolated(unsafe) var randomPhotoViewModel: shared.RandomPhotoViewModel?
+    @ObservationIgnored private nonisolated(unsafe) var randomPhotoViewModel: RandomPhotoViewModel?
 
     #if DEBUG
     init(
@@ -43,8 +48,8 @@ final class FeedViewModel {
     #endif
 
     init(
-        makeFeedViewModel: @escaping () -> shared.FeedViewModel,
-        makeRandomPhotoViewModel: @escaping () -> shared.RandomPhotoViewModel,
+        makeFeedViewModel: @escaping () -> FeatureFeed.FeedViewModel,
+        makeRandomPhotoViewModel: @escaping () -> RandomPhotoViewModel,
         onSeedPhotoPreview: @escaping (Photo) -> Void)
     {
         let viewModel = makeFeedViewModel()
@@ -52,9 +57,9 @@ final class FeedViewModel {
         self.makeRandomPhotoViewModel = makeRandomPhotoViewModel
         self.onSeedPhotoPreview = onSeedPhotoPreview
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] state in
+        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
             MainActor.assumeIsolated {
-                guard let self, let state else { return }
+                guard let self, let state = rawState as? FeedState else { return }
                 if self.photos != state.photos {
                     self.photos = state.photos
                 }
@@ -83,26 +88,26 @@ final class FeedViewModel {
             }
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] effect in
+        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
             MainActor.assumeIsolated {
-                guard let self, let effect else { return }
+                guard let self, let effect = rawEffect as? FeedEffect else { return }
                 self.handleEffect(effect)
             }
         }
     }
 
     private func handleEffect(_ effect: FeedEffect) {
-        switch effect {
-        case let toast as FeedEffectShowToast:
-            error = toast.error.localizedMessage
-        default:
+        switch effect.sealedType() {
+        case .showToast(let toast):
+            error = toast.value.error.localizedMessage
+        case .scrollToTop:
             break
         }
     }
 
     func selectTopic(slug: String) {
         if let viewModel {
-            viewModel.dispatch(intent: FeedIntentSelectTopic(slug: slug))
+            viewModel.dispatch(intent: FeedIntent.SelectTopic(slug: slug))
         } else {
             #if DEBUG
             guard selectedTopicSlug != slug else { return }
@@ -115,15 +120,15 @@ final class FeedViewModel {
     }
 
     func loadNextPage() {
-        viewModel?.dispatch(intent: FeedIntentLoadNextPage.shared)
+        viewModel?.dispatch(intent: FeedIntent.LoadNextPage.shared)
     }
 
     func refresh() {
-        viewModel?.dispatch(intent: FeedIntentRefresh.shared)
+        viewModel?.dispatch(intent: FeedIntent.Refresh.shared)
     }
 
     func trackDownload(photo: Photo) {
-        viewModel?.dispatch(intent: FeedIntentTrackDownload(photo: photo))
+        viewModel?.dispatch(intent: FeedIntent.TrackDownload(photo: photo))
     }
 
     func fetchRandomPhotoId(completion: @escaping (String?) -> Void) {
@@ -139,17 +144,17 @@ final class FeedViewModel {
         let randomVm = makeRandomPhotoViewModel()
         randomPhotoViewModel = randomVm
 
-        randomPhotoCloseable = randomVm.iosState.watch { [weak self] state in
+        randomPhotoCloseable = randomVm.iosState.watch { [weak self] rawState in
             MainActor.assumeIsolated {
-                guard let self else { return }
-                if let photo = state?.photo {
+                guard let self, let state = rawState as? RandomPhotoState else { return }
+                if let photo = state.photo {
                     self.onSeedPhotoPreview?(photo)
                     completion(photo.id)
                     self.randomPhotoCloseable?.close()
                     self.randomPhotoCloseable = nil
                     self.randomPhotoViewModel?.clear()
                     self.randomPhotoViewModel = nil
-                } else if let error = state?.error {
+                } else if let error = state.error {
                     print("Failed to load random photo on shake: \(error)")
                     completion(nil)
                     self.randomPhotoCloseable?.close()
