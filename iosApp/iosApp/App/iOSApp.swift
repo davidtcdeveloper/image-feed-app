@@ -1,9 +1,15 @@
+import Foundation
 import shared
 import SwiftUI
 
 @main
 enum AppleAppEntryPoint {
     static func main() {
+        if CommandLine.arguments.contains("--mcp") {
+            let exitCode = McpHeadlessRunner.run()
+            Foundation.exit(exitCode)
+        }
+
         #if os(macOS)
         if #available(macOS 15.0, *) {
             IOSAppModern.main()

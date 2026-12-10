@@ -37,6 +37,7 @@ description: >-
   ```bash
   xcodegen generate --spec iosApp/project.yml && xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' build CODE_SIGNING_ALLOWED=NO
   ```
+- **Apple MCP headless server smoke test**: `./scripts/mcp-server.sh macos` | `./scripts/mcp-server.sh ios-sim`
 
 ## 3. Formatting & Static Analysis
 

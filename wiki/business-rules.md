@@ -61,3 +61,11 @@ This page documents both product-domain behaviors and non-business technical/ope
 * **Daily Cache & Rollover**: [`DailyPhotoCoordinator`](../shared-widget/src/commonMain/kotlin/com/example/imagefeed/widget/DailyPhotoCoordinator.kt) accepts a caller-computed `localDateKey` (`YYYY-MM-DD`) and `DailyPhotoCache` (`Empty` or `Entry(photoJson, dateKey)`), returning cached metadata with zero network calls when `!forceRefresh` and `dateKey == localDateKey`. Stale/empty/corrupted caches or `forceRefresh = true` fetch 1 random photo (`count = 1`) via `RandomPhotoApi`.
 * **Quota & Cooldown Guard**: Concurrent refreshes and `forceRefresh` taps are guarded by a KMP `Mutex` + `TimeSource.WithComparableMarks` (`10.seconds` default cooldown) without holding the `Mutex` across network I/O; API/network failures map via `Throwable.toAppError()` while preserving any valid cached fallback photo so widgets never blank out.
 * **Zero Disk Image Caching & No Download Tracking**: Widgets persist/exchange `Photo` JSON metadata only (`ixid` intact) and **never** invoke `PhotoDownloadTracker`.
+
+---
+
+## 8. Headless MCP Agent Server Rules
+
+* **Read-Only Capability Scope**: `:core-agent` and `AgentGraph` expose strictly read-only tools and resources (17 tools, 6 resource templates); mutating favorite operations and `PhotoDownloadTracker` are excluded (`download_location` is never triggered by MCP inspection).
+* **Rate-Limit & Backpressure Caps**: `BackpressureController` enforces request pacing and concurrency caps across Unsplash API and `ImageFetchPipeline` calls, returning typed MCP JSON-RPC errors when limits are exceeded.
+* **In-Memory Image Inspection**: `ImageFetchPipeline` fetches thumbnails in-memory only (bounded dimensions/bytes) without persisting image binaries to disk.

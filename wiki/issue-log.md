@@ -32,6 +32,12 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 - **Symptom & Evidence**: [`iosAppWidgetExtension` / `macosAppWidgetExtension`](../iosApp/WidgetExtension/DailyPhotoWidget.swift) linking `WidgetShared.framework` pass CLI builds, unit tests (`iosAppTests` / `macosAppTests`), and `swiftlint`, but empirical peak RSS profiling in Xcode/Instruments (< 30 MB Jetsam cap) and live WidgetKit rendering/intent/deep-link checks on Simulator/Desktop were not executed in headless CLI.
 - **Suggested Layer**: `wiki/` (`wiki/performance-and-memory.md`) after manual Xcode/Instruments profiling
 
+### [OPEN] ISS-014: `McpProtocolAdapter.launchRequest()` Races on Unpaced Pipelined `initialize` + Request Bursts
+- **Date / Context**: 2026-12-10 (Spec 110 verification)
+- **Category**: `code-inconsistency`
+- **Symptom & Evidence**: Piping `initialize`, `notifications/initialized`, `tools/list`, and `list_favorites` in a single unpaced `stdin` burst into `./scripts/mcp-server.sh macos` can cause `tools/list` / `list_favorites` to fail with `{"code":-32600,"message":"Server not initialized"}` because `McpProtocolAdapter.launchRequest()` in `core/agent` dispatches inbound frames concurrently rather than serializing `initialize` before subsequent requests. Sequential MCP clients that await the `initialize` response succeed reliably.
+- **Suggested Layer**: `specs/` (follow-up fix in `:core-agent` `McpProtocolAdapter`)
+
 ---
 
 ## Dismissed Issues
