@@ -518,4 +518,43 @@ class McpProtocolAdapterTest {
             transport.inbound.close()
             serverJob.join()
         }
+
+    @Test
+    fun `unpaced pipelined initialize burst initializes before subsequent requests`() =
+        runTest {
+            val registry = DefaultAgentCapabilityRegistry()
+            registry.registerTool(
+                AgentToolDefinition(
+                    name = "list_favorites",
+                    description = "List favorites",
+                    inputSchema = buildJsonObject { put("type", "object") },
+                    pool = BackpressurePool.METADATA,
+                ),
+            ) {
+                AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("[]")))
+            }
+
+            val transport = InMemoryFrameTransport()
+            val adapter = createAdapter(transport, registry)
+            val serverJob = launch { adapter.run() }
+
+            // Send initialize + notifications/initialized + tools/list + tools/call without awaiting initialize response
+            transport.sendInbound("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""")
+            transport.sendInbound("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
+            transport.sendInbound("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")
+            transport.sendInbound("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_favorites","arguments":{}}}""")
+            transport.inbound.close()
+
+            val responses =
+                listOf(
+                    transport.receiveOutboundJson(),
+                    transport.receiveOutboundJson(),
+                    transport.receiveOutboundJson(),
+                ).associateBy { it["id"]!!.jsonPrimitive.int }
+
+            assertTrue(responses[1]!!.containsKey("result"))
+            assertTrue(responses[2]!!.containsKey("result"))
+            assertFalse(responses[3]!!["result"]!!.jsonObject["isError"]!!.jsonPrimitive.boolean)
+            serverJob.join()
+        }
 }

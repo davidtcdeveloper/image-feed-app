@@ -121,6 +121,9 @@ class McpProtocolAdapter(
             activeJobs[key] = job
         }
         job.start()
+        if (frame.method == "initialize") {
+            job.join()
+        }
     }
 
     private suspend fun handleNotification(notification: ParsedFrame.Notification) {

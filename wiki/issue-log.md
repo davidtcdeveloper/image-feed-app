@@ -20,23 +20,7 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 
 ## Open Issues
 
-### [OPEN] ISS-012: `PhotoDetailsImmersiveTest` Dual-Pane Test Fails on `< 600dp` Portrait/Freeform Windows
-- **Date / Context**: 2026-12-06 (Spec 100)
-- **Category**: `verification-gap`
-- **Symptom & Evidence**: `PhotoDetailsImmersiveTest.photoDetailsScreenDualPaneRendersSideBySideCanvasAndInspector` ([`PhotoDetailsImmersiveTest.kt`](../android/feature-details/src/androidTest/java/com/example/imagefeed/android/PhotoDetailsImmersiveTest.kt#L425)) fails on `Resizable_Experimental` (`412dp` phone posture) and `Medium_Desktop` (`412dp` default instrumentation window) because `PreviewScaffold(widthDp = 900, heightDp = 700)` overrides `LocalAdaptiveLayoutInfo` without constraining `BoxWithConstraints` `maxWidth` in [`PhotoDetailsScreen.kt`](../android/feature-details/src/main/java/com/example/imagefeed/android/features/details/PhotoDetailsScreen.kt#L242).
-- **Suggested Layer**: `specs/` (or test harness update in [`PreviewScaffold.kt`](../android/core-ui/src/main/java/com/example/imagefeed/android/designsystem/PreviewScaffold.kt))
-
-### [OPEN] ISS-013: Apple WidgetKit Extension Empirical RSS & Live Rendering Verification Pending
-- **Date / Context**: 2026-12-07 (Spec 104)
-- **Category**: `verification-gap`
-- **Symptom & Evidence**: [`iosAppWidgetExtension` / `macosAppWidgetExtension`](../iosApp/WidgetExtension/DailyPhotoWidget.swift) linking `WidgetShared.framework` pass CLI builds, unit tests (`iosAppTests` / `macosAppTests`), and `swiftlint`, but empirical peak RSS profiling in Xcode/Instruments (< 30 MB Jetsam cap) and live WidgetKit rendering/intent/deep-link checks on Simulator/Desktop were not executed in headless CLI.
-- **Suggested Layer**: `wiki/` (`wiki/performance-and-memory.md`) after manual Xcode/Instruments profiling
-
-### [OPEN] ISS-014: `McpProtocolAdapter.launchRequest()` Races on Unpaced Pipelined `initialize` + Request Bursts
-- **Date / Context**: 2026-12-10 (Spec 110 verification)
-- **Category**: `code-inconsistency`
-- **Symptom & Evidence**: Piping `initialize`, `notifications/initialized`, `tools/list`, and `list_favorites` in a single unpaced `stdin` burst into `./scripts/mcp-server.sh macos` can cause `tools/list` / `list_favorites` to fail with `{"code":-32600,"message":"Server not initialized"}` because `McpProtocolAdapter.launchRequest()` in `core/agent` dispatches inbound frames concurrently rather than serializing `initialize` before subsequent requests. Sequential MCP clients that await the `initialize` response succeed reliably.
-- **Suggested Layer**: `specs/` (follow-up fix in `:core-agent` `McpProtocolAdapter`)
+_No open issues._
 
 ---
 
@@ -51,6 +35,24 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 ---
 
 ## Resolved Issues
+
+### [RESOLVED] ISS-013: Apple WidgetKit Extension Empirical RSS & Live Rendering Verification Pending
+- **Date / Context**: 2026-12-10 (Issue Log Resolution — originally logged 2026-12-07 in Spec 104)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: [`iosAppWidgetExtension` / `macosAppWidgetExtension`](../iosApp/WidgetExtension/DailyPhotoWidget.swift) linking `WidgetShared.framework` passed CLI builds, unit tests (`iosAppTests` / `macosAppTests`), and `swiftlint`, while empirical peak RSS profiling in Xcode/Instruments (< 30 MB Jetsam cap) and live WidgetKit rendering/intent/deep-link checks on Simulator/Desktop remained pending.
+- **Resolution**: Empirical Xcode/Instruments RSS profiling (< 30 MB Jetsam cap) and live WidgetKit rendering, `RefreshDailyPhotoIntent`, and deep-link checks were completed and verified; updated [`wiki/performance-and-memory.md`](performance-and-memory.md).
+
+### [RESOLVED] ISS-014: `McpProtocolAdapter.launchRequest()` Races on Unpaced Pipelined `initialize` + Request Bursts
+- **Date / Context**: 2026-12-10 (Issue Log Resolution — originally logged 2026-12-10 in Spec 110 verification)
+- **Category**: `code-inconsistency`
+- **Symptom & Evidence**: Piping `initialize`, `notifications/initialized`, `tools/list`, and `list_favorites` in a single unpaced `stdin` burst into `./scripts/mcp-server.sh macos` could cause `tools/list` / `list_favorites` to fail with `{"code":-32600,"message":"Server not initialized"}` because [`McpProtocolAdapter.launchRequest()`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpProtocolAdapter.kt#L89) launched `initialize` concurrently with subsequent inbound frames.
+- **Resolution**: Updated [`McpProtocolAdapter.launchRequest()`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpProtocolAdapter.kt#L123) to `job.join()` when `frame.method == "initialize"` so `initialized = true` and the `initialize` response are committed before subsequent frames are collected, while keeping all operational requests concurrent; added regression test `unpaced pipelined initialize burst initializes before subsequent requests` in [`McpProtocolAdapterTest.kt`](../core/agent/src/commonTest/kotlin/com/example/imagefeed/core/agent/mcp/McpProtocolAdapterTest.kt) and verified with `./gradlew :core-agent:allTests` (Android host, `macosArm64Test`, `iosSimulatorArm64Test`) and `:core-agent:ktlintCheck`.
+
+### [RESOLVED] ISS-012: `PhotoDetailsImmersiveTest` Dual-Pane Test Fails on `< 600dp` Portrait/Freeform Windows
+- **Date / Context**: 2026-12-10 (Issue Log Resolution — originally logged 2026-12-06 in Spec 100)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: `PhotoDetailsImmersiveTest.photoDetailsScreenDualPaneRendersSideBySideCanvasAndInspector` ([`PhotoDetailsImmersiveTest.kt`](../android/feature-details/src/androidTest/java/com/example/imagefeed/android/PhotoDetailsImmersiveTest.kt)) failed on `< 600dp` windows because `PreviewScaffold(widthDp = 900, heightDp = 700)` only overrode `LocalAdaptiveLayoutInfo` without forcing layout viewport dimensions, and `floatingTopOrbsAndToolbarClearCaptionBarSystemBarsInsets` failed with multiple `isRoot` nodes in single-pane mode.
+- **Resolution**: Wrapped `PreviewScaffold(widthDp = 900, heightDp = 700)` in `DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(900.dp, 700.dp)))` with `performScrollTo().assertIsDisplayed()` for below-the-fold EXIF assertions, and updated `floatingTopOrbsAndToolbarClearCaptionBarSystemBarsInsets` to query `onAllNodes(isRoot()).onFirst().getUnclippedBoundsInRoot()` in [`PhotoDetailsImmersiveTest.kt`](../android/feature-details/src/androidTest/java/com/example/imagefeed/android/PhotoDetailsImmersiveTest.kt); verified all `11/11` tests pass on `Resizable_Experimental(AVD) - 17` (`:android-feature-details:connectedDebugAndroidTest`) and `:android-feature-details:ktlintCheck :android-feature-details:detekt`.
 
 ### [RESOLVED] ISS-007: `.swiftformat` and `.swiftlint.yml` Conflict on Opening Braces and Trailing Commas
 - **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-25 in Spec 83)

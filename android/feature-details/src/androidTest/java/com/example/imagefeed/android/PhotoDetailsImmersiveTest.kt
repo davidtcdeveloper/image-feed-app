@@ -24,6 +24,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.assert
@@ -32,13 +33,13 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
@@ -420,18 +421,20 @@ class PhotoDetailsImmersiveTest {
         val openWebDesc = context.getString(R.string.details_action_open_web)
 
         composeTestRule.setContent {
-            PreviewScaffold(widthDp = 900, heightDp = 700, darkTheme = false) { sharedScope, visibilityScope ->
-                PhotoDetailsScreen(
-                    sharedTransitionScope = sharedScope,
-                    animatedVisibilityScope = visibilityScope,
-                    state = DetailsPreviewFixtures.photoDetailsState,
-                    onRetry = {},
-                    onTrackDownload = {},
-                    onToggleFavorite = {},
-                    onBack = {},
-                    onUserClick = {},
-                    onTagClick = {},
-                )
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(900.dp, 700.dp))) {
+                PreviewScaffold(widthDp = 900, heightDp = 700, darkTheme = false) { sharedScope, visibilityScope ->
+                    PhotoDetailsScreen(
+                        sharedTransitionScope = sharedScope,
+                        animatedVisibilityScope = visibilityScope,
+                        state = DetailsPreviewFixtures.photoDetailsState,
+                        onRetry = {},
+                        onTrackDownload = {},
+                        onToggleFavorite = {},
+                        onBack = {},
+                        onUserClick = {},
+                        onTagClick = {},
+                    )
+                }
             }
         }
 
@@ -441,8 +444,8 @@ class PhotoDetailsImmersiveTest {
         composeTestRule.onNodeWithTag(PHOTO_CANVAS_IMAGE_TAG).assertIsDisplayed()
         composeTestRule.onNodeWithTag(PHOTO_TOOLBAR_TAG).assertIsDisplayed()
         composeTestRule.onAllNodesWithText(CorePreviewFixtures.samplePhoto.user.name).onFirst().assertIsDisplayed()
-        composeTestRule.onNodeWithText("f/2.8").assertIsDisplayed()
-        composeTestRule.onNodeWithText("160").assertIsDisplayed()
+        composeTestRule.onNodeWithText("f/2.8").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("160").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -640,7 +643,7 @@ class PhotoDetailsImmersiveTest {
                 .onNodeWithTag(PHOTO_TOOLBAR_TAG)
                 .assertIsDisplayed()
                 .getUnclippedBoundsInRoot()
-        val rootBounds = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val rootBounds = composeTestRule.onAllNodes(isRoot()).onFirst().getUnclippedBoundsInRoot()
 
         assertTrue(
             "Expected Back orb top (${backBounds.top}) to clear $topInset captionBar inset",
