@@ -20,7 +20,11 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 
 ## Open Issues
 
-_No open issues._
+### [OPEN] ISS-015: Pre-Existing `:androidApp:lintDebug` Errors Block `./gradlew check`
+- **Date / Context**: 2026-12-10 (Spec 111 completion)
+- **Category**: `verification-gap`
+- **Symptom & Evidence**: `./gradlew :androidApp:lintDebug` fails on both `main` (`8b6ec26`) and Spec 111 with 4 pre-existing lint errors (`MainActivity.kt` `RestrictedApi` ×3 at lines 176/190, `FavoritesScreen.kt` `LocalContextGetResourceValueCall` ×1 at line 90) and 22 warnings, causing `./gradlew check` to fail despite all tests, `ktlintCheck`, and `detekt` passing.
+- **Suggested Layer**: `specs/` (code fix in `:androidApp`)
 
 ---
 

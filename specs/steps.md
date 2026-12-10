@@ -124,6 +124,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **108** | Protocol-Agnostic Agent Core, Backpressure Engine & MCP JSON-RPC Router (`:core-agent`) | Final | [`108_core_agent_protocol_and_backpressure.md`](archive/108_core_agent_protocol_and_backpressure.md) | — |
 | **109** | Shared Headless `AgentGraph`, Feature Capability Handlers & Image Pipeline (`:shared`, `:core-database`) | Final | [`109_shared_agent_graph_handlers_and_image_pipeline.md`](archive/109_shared_agent_graph_handlers_and_image_pipeline.md) | — |
 | **110** | Apple `--mcp` Headless Entry Point, POSIX `stdio` Transport & `scripts/mcp-server.sh` (`iosApp`, `macosApp`, `scripts/`) | Final | [`110_apple_mcp_headless_entry_and_stdio_transport.md`](archive/110_apple_mcp_headless_entry_and_stdio_transport.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md), [Verification Skill](../.agents/skills/verification-and-linting/SKILL.md), [Issue Log](../wiki/issue-log.md) |
+| **111** | Kotlin `2.5.0` Toolchain & Apple Deployment Target Baseline (`18.0`/`15.0`) | Final | [`111_kotlin_2_5_toolchain_and_apple_deployment_targets.md`](archive/111_kotlin_2_5_toolchain_and_apple_deployment_targets.md) | [Issue Log](../wiki/issue-log.md) |
 
 ---
 

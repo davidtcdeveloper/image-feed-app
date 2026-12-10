@@ -432,7 +432,7 @@ fun PhotoCanvasPane(
                     }.pointerInput(photo.id, isReducedMotion, onTap) {
                         detectTapGestures(
                             onPress = {
-                                runCatching { canvasFocusRequester.requestFocus() }
+                                runCatching { canvasFocusRequester.requestFocus() }.let { }
                             },
                             onTap = onTap?.let { handler -> { handler() } },
                             onDoubleTap = { tapOffset ->

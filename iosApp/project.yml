@@ -8,7 +8,7 @@ targets:
   iosApp:
     type: application
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     info:
       path: iosApp/iosApp-Info.plist
       properties:
@@ -80,7 +80,7 @@ targets:
   iosAppTests:
     type: bundle.unit-test
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - iosAppTests
       - WidgetExtension/DailyPhotoTimelineSupport.swift
@@ -102,7 +102,7 @@ targets:
   macosAppTests:
     type: bundle.unit-test
     platform: macOS
-    deploymentTarget: "14.0"
+    deploymentTarget: "15.0"
     sources:
       - iosAppTests
       - WidgetExtension/DailyPhotoTimelineSupport.swift
@@ -125,7 +125,7 @@ targets:
   iosAppUITests:
     type: bundle.ui-testing
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - iosAppUITests
     dependencies:
@@ -144,7 +144,7 @@ targets:
   macosApp:
     type: application
     platform: macOS
-    deploymentTarget: "14.0"
+    deploymentTarget: "15.0"
     info:
       path: iosApp/macosApp-Info.plist
       properties:
@@ -211,7 +211,7 @@ targets:
   iosAppWidgetExtension:
     type: app-extension
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     info:
       path: WidgetExtension/Info.plist
       properties:
@@ -272,7 +272,7 @@ targets:
   macosAppWidgetExtension:
     type: app-extension
     platform: macOS
-    deploymentTarget: "14.0"
+    deploymentTarget: "15.0"
     info:
       path: WidgetExtension/Info.plist
       properties:

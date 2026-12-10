@@ -391,7 +391,7 @@ fun SearchScreenContent(
                     }
                     if (pendingFocusRequest) {
                         LaunchedEffect(pendingFocusRequest) {
-                            runCatching { expandedFocusRequester.requestFocus() }
+                            runCatching { expandedFocusRequester.requestFocus() }.let { }
                             pendingFocusRequest = false
                         }
                     }
