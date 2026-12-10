@@ -9,8 +9,6 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 @BindingContainer
 object DatabaseModule {
     @Provides

@@ -24,18 +24,12 @@ import dev.zacsweers.metro.Scope
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 @Scope
 annotation class AgentScope
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 @Qualifier
 annotation class CdnHttpClient
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 @BindingContainer
 internal object AgentModule {
     @Provides
@@ -75,8 +69,6 @@ internal object AgentModule {
         )
 }
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 @SingleIn(AgentScope::class)
 @DependencyGraph(
     scope = AgentScope::class,

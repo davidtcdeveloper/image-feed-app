@@ -11,8 +11,8 @@ final class FavoritesViewModel {
     var toastBanner: ToastBanner?
 
     private let viewModel: FeatureFavorites.FavoritesViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
-    @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
+    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
 
     #if DEBUG
@@ -32,23 +32,29 @@ final class FavoritesViewModel {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
-            MainActor.assumeIsolated {
-                guard let self, let state = rawState as? FavoritesState else { return }
-                if self.photos != state.photos {
-                    self.photos = state.photos
+        self.stateTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawState in viewModel.state.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let state = rawState as? FavoritesState else { continue }
+                    if photos != state.photos {
+                        self.photos = state.photos
+                    }
+                    if isLoading != state.isLoading {
+                        self.isLoading = state.isLoading
+                    }
                 }
-                if self.isLoading != state.isLoading {
-                    self.isLoading = state.isLoading
-                }
-            }
+            } catch {}
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
-            MainActor.assumeIsolated {
-                guard let self, let effect = rawEffect as? FavoritesEffect else { return }
-                self.handleEffect(effect)
-            }
+        self.effectsTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawEffect in viewModel.effects.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let effect = rawEffect as? FavoritesEffect else { continue }
+                    handleEffect(effect)
+                }
+            } catch {}
         }
     }
 
@@ -85,8 +91,8 @@ final class FavoritesViewModel {
 
     deinit {
         toastDismissTask?.cancel()
-        stateCloseable?.close()
-        effectsCloseable?.close()
+        stateTask?.cancel()
+        effectsTask?.cancel()
         viewModel?.clear()
     }
 }

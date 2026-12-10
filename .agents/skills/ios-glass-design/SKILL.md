@@ -47,4 +47,4 @@ Never place sibling or nested `LazyVStack` columns inside `HStack` for multi-col
 
 ## 6. MVI ViewModel Lifecycle & Swift 6 Concurrency
 
-Declare wrappers `@MainActor @Observable final class` with `@ObservationIgnored private nonisolated(unsafe) var ...Closeable: Closeable?` and `MainActor.assumeIsolated` inside `watch` closures, cancelling closeables and calling `viewModel.clear()` in `deinit` (exemplar: [`FavoritesViewModel.swift`](../../../iosApp/iosApp/Features/Favorites/FavoritesViewModel.swift)).
+Declare wrappers `@MainActor @Observable final class` with `@ObservationIgnored private nonisolated(unsafe) var ...Task: Task<Void, Never>?` observing `state.asAsyncSequence()` and `effects.asAsyncSequence()` inside `@MainActor` `Task` loops, cancelling tasks and calling `viewModel?.clear()` in `deinit` (exemplar: [`FavoritesViewModel.swift`](../../../iosApp/iosApp/Features/Favorites/FavoritesViewModel.swift)).

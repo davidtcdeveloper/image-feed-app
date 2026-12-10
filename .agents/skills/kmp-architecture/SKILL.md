@@ -15,7 +15,7 @@ description: >-
 - `:shared` exports `:core-model`, `:core-mvi`, and `:feature-*` to Apple while keeping `:core-network` and `:core-database` `implementation`-scoped so internal types stay hidden from ObjC/Swift.
 - `androidApp`, `iosApp`, and `macosApp` remain thin declarative shells; never duplicate data parsing or pagination logic in platform UI.
 - **Non-Nullable Shared APIs**: Avoid nullable parameters and `T?` return types in new Kotlin/Swift APIs; model optionality with sealed input/result types (e.g., [`DailyPhotoResult.kt`](../../../shared-widget/src/commonMain/kotlin/com/example/imagefeed/widget/DailyPhotoResult.kt)) so Swift/ObjC interop avoids optional unwrapping and invalid half-populated states.
-- **Cross-Language Auditing**: Before removing or renaming shared declarations, search both Kotlin (`androidApp/`, `core/`, `feature/`, `shared/`) and Swift (`iosApp/`). Account for Swift interop names (e.g., Kotlin `description` → Swift `description_`), and annotate Swift-only declarations with:
+- **Cross-Language Auditing**: Before removing or renaming shared declarations, search both Kotlin (`androidApp/`, `core/`, `feature/`, `shared/`) and Swift (`iosApp/`), and annotate Swift-only declarations with:
   ```kotlin
   @Suppress("unused") // Invoked on Swift code
   ```
@@ -23,8 +23,8 @@ description: >-
 ## 2. Shared MVI / UDF & Coroutine Lifecycle
 
 All presentation extends [`MviViewModel`](../../../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt) (`androidx.lifecycle.ViewModel`):
-- **State / Intent / Effect**: Immutable `UiState` (`state: StateFlow<S>`, `iosState: CommonFlow<S>`), `UiIntent` dispatched via `viewModel.dispatch(intent)`, and buffered `UiEffect` (`effects`, `iosEffects`).
-- **Lifecycle**: Launch all async work in `viewModelScope` (rethrow `CancellationException` cleanly). Android clears via `onCleared()` under Compose `viewModel(key = ...)`; Swift wrappers cancel watchers and invoke `viewModel.clear()` in `deinit`.
+- **State / Intent / Effect**: Immutable `UiState` (`state: StateFlow<S>`), `UiIntent` dispatched via `viewModel.dispatch(intent)`, and buffered `UiEffect` (`effects: Flow<E>`).
+- **Lifecycle**: Launch all async work in `viewModelScope` (rethrow `CancellationException` cleanly). Android clears via `onCleared()` under Compose `viewModel(key = ...)`; Swift wrappers cancel `Task` observers and invoke `viewModel.clear()` in `deinit`.
 
 ## 3. Compile-Time Dependency Injection (Metro)
 
@@ -36,4 +36,4 @@ DI uses **Metro** (`dev.zacsweers.metro`) exclusively—never use Koin or reflec
 ## 4. Platform Integration Rules
 
 - **Android**: Scope ViewModels via `viewModel(key = ...) { MetroHelper.get...() }` in Navigation 3 entries, observe with `collectAsStateWithLifecycle()`, and collect effects in `LaunchedEffect`.
-- **Apple (`iosApp` & `macosApp`)**: Bridge `iosState` / `iosEffects` inside `@MainActor @Observable final class` wrappers, deferring KMP ViewModel allocation out of `View.init` and calling `viewModel.clear()` in `deinit`.
+- **Apple (`iosApp` & `macosApp`)**: Observe `state.asAsyncSequence()` / `effects.asAsyncSequence()` inside `@MainActor @Observable final class` wrappers, deferring KMP ViewModel allocation out of `View.init` and calling `viewModel.clear()` in `deinit`.

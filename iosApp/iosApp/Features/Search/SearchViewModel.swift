@@ -21,8 +21,8 @@ final class SearchViewModel {
     var hasReachedEnd = false
 
     private let viewModel: FeatureSearch.UnifiedSearchViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
-    @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
+    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
 
     #if DEBUG
     init(
@@ -52,58 +52,50 @@ final class SearchViewModel {
             viewModel.dispatch(intent: UnifiedSearchIntent.UpdateQuery(query: initialQuery))
         }
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
-            MainActor.assumeIsolated {
-                guard let self, let state = rawState as? UnifiedSearchState else { return }
-                if self.query != state.query {
-                    self.query = state.query
+        self.stateTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawState in viewModel.state.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let state = rawState as? UnifiedSearchState else { continue }
+                    applyState(state)
                 }
-                if self.isSearchActive != state.isSearchActive {
-                    self.isSearchActive = state.isSearchActive
-                }
-                if self.isRefreshing != state.isRefreshing {
-                    self.isRefreshing = state.isRefreshing
-                }
-                if self.activeTab != state.activeTab {
-                    self.activeTab = state.activeTab
-                }
-                if self.filters != state.filters {
-                    self.filters = state.filters
-                }
-                if self.photos != state.photos {
-                    self.photos = state.photos
-                }
-                if self.collections != state.collections {
-                    self.collections = state.collections
-                }
-                if self.users != state.users {
-                    self.users = state.users
-                }
-                if self.isLoading != state.isLoading {
-                    self.isLoading = state.isLoading
-                }
-                if self.isLoadingMore != state.isLoadingMore {
-                    self.isLoadingMore = state.isLoadingMore
-                }
-                let errorMessage = state.error?.localizedMessage
-                if self.error != errorMessage {
-                    self.error = errorMessage
-                }
-                if self.searchHistory != state.searchHistory {
-                    self.searchHistory = state.searchHistory
-                }
-                if self.hasReachedEnd != state.hasReachedEnd {
-                    self.hasReachedEnd = state.hasReachedEnd
-                }
-            }
+            } catch {}
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
-            MainActor.assumeIsolated {
-                guard let self, let effect = rawEffect as? UnifiedSearchEffect else { return }
-                self.handleEffect(effect)
-            }
+        self.effectsTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawEffect in viewModel.effects.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let effect = rawEffect as? UnifiedSearchEffect else { continue }
+                    handleEffect(effect)
+                }
+            } catch {}
         }
+    }
+
+    private func setIfChanged<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<SearchViewModel, Value>,
+        to value: Value)
+    {
+        if self[keyPath: keyPath] != value {
+            self[keyPath: keyPath] = value
+        }
+    }
+
+    private func applyState(_ state: UnifiedSearchState) {
+        setIfChanged(\.query, to: state.query)
+        setIfChanged(\.isSearchActive, to: state.isSearchActive)
+        setIfChanged(\.isRefreshing, to: state.isRefreshing)
+        setIfChanged(\.activeTab, to: state.activeTab)
+        setIfChanged(\.filters, to: state.filters)
+        setIfChanged(\.photos, to: state.photos)
+        setIfChanged(\.collections, to: state.collections)
+        setIfChanged(\.users, to: state.users)
+        setIfChanged(\.isLoading, to: state.isLoading)
+        setIfChanged(\.isLoadingMore, to: state.isLoadingMore)
+        setIfChanged(\.error, to: state.error?.localizedMessage)
+        setIfChanged(\.searchHistory, to: state.searchHistory)
+        setIfChanged(\.hasReachedEnd, to: state.hasReachedEnd)
     }
 
     private func handleEffect(_ effect: UnifiedSearchEffect) {
@@ -157,8 +149,8 @@ final class SearchViewModel {
     }
 
     deinit {
-        stateCloseable?.close()
-        effectsCloseable?.close()
+        stateTask?.cancel()
+        effectsTask?.cancel()
         viewModel?.clear()
     }
 }

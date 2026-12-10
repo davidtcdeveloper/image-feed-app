@@ -53,8 +53,6 @@ import kotlinx.serialization.json.put
 private const val UTM_QUERY = "utm_source=ImageFeedApp&utm_medium=referral"
 
 @Suppress("LongMethod", "LongParameterList", "LargeClass", "TooManyFunctions")
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 internal object AgentHandlers {
     private val json =
         Json {

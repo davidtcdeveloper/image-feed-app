@@ -20,8 +20,8 @@ final class CollectionDetailViewModel {
     var hasReachedEnd = false
 
     private let viewModel: SharedCollectionDetailViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
-    @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
+    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
 
     #if DEBUG
     init(
@@ -46,40 +46,44 @@ final class CollectionDetailViewModel {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
-            MainActor.assumeIsolated {
-                guard let self, let state = rawState as? CollectionDetailState else { return }
-                if self.collection != state.collection {
-                    self.collection = state.collection
+        self.stateTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawState in viewModel.state.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let state = rawState as? CollectionDetailState else { continue }
+                    applyState(state)
                 }
-                if self.photos != state.photos {
-                    self.photos = state.photos
-                }
-                if self.related != state.related {
-                    self.related = state.related
-                }
-                if self.isLoadingPhotos != state.isLoadingPhotos {
-                    self.isLoadingPhotos = state.isLoadingPhotos
-                }
-                if self.isHeaderLoading != state.isHeaderLoading {
-                    self.isHeaderLoading = state.isHeaderLoading
-                }
-                let errorMessage = state.error?.localizedMessage
-                if self.error != errorMessage {
-                    self.error = errorMessage
-                }
-                if self.hasReachedEnd != state.hasReachedEnd {
-                    self.hasReachedEnd = state.hasReachedEnd
-                }
-            }
+            } catch {}
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
-            MainActor.assumeIsolated {
-                guard let self, let effect = rawEffect as? CollectionDetailEffect else { return }
-                self.handleEffect(effect)
-            }
+        self.effectsTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawEffect in viewModel.effects.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let effect = rawEffect as? CollectionDetailEffect else { continue }
+                    handleEffect(effect)
+                }
+            } catch {}
         }
+    }
+
+    private func setIfChanged<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<CollectionDetailViewModel, Value>,
+        to value: Value)
+    {
+        if self[keyPath: keyPath] != value {
+            self[keyPath: keyPath] = value
+        }
+    }
+
+    private func applyState(_ state: CollectionDetailState) {
+        setIfChanged(\.collection, to: state.collection)
+        setIfChanged(\.photos, to: state.photos)
+        setIfChanged(\.related, to: state.related)
+        setIfChanged(\.isLoadingPhotos, to: state.isLoadingPhotos)
+        setIfChanged(\.isHeaderLoading, to: state.isHeaderLoading)
+        setIfChanged(\.error, to: state.error?.localizedMessage)
+        setIfChanged(\.hasReachedEnd, to: state.hasReachedEnd)
     }
 
     private func handleEffect(_ effect: CollectionDetailEffect) {
@@ -104,8 +108,8 @@ final class CollectionDetailViewModel {
     }
 
     deinit {
-        stateCloseable?.close()
-        effectsCloseable?.close()
+        stateTask?.cancel()
+        effectsTask?.cancel()
         viewModel?.clear()
     }
 }

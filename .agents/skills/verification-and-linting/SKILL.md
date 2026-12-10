@@ -11,7 +11,7 @@ description: >-
 ## 1. Host Environment & Worktree SDK Setup
 
 - Build, test, and lint commands require unsandboxed host execution (`JDK`, Android SDK, `~/.gradle`, `xcrun`/`xcodebuild`/`simctl`).
-- Git worktrees omit git-ignored `local.properties` (`sdk.dir`, `unsplash.api.key`, `google.maps.api.key`). Without `sdk.dir`, both `./gradlew` and `xcodebuild` (via `:shared:embedAndSignAppleFrameworkForXcode` in [`iosApp/project.yml`](../../../iosApp/project.yml)) fail unless `ANDROID_HOME` is exported (e.g., `ANDROID_HOME="$HOME/Library/Android/sdk"`) or `local.properties` is present.
+- Git worktrees omit git-ignored `local.properties` (`sdk.dir`, `unsplash.api.key`, `google.maps.api.key`). Without `sdk.dir`, both `./gradlew` and `xcodebuild` (via `:shared:embedSwiftExportForXcode` in [`iosApp/project.yml`](../../../iosApp/project.yml)) fail unless `ANDROID_HOME` is exported (e.g., `ANDROID_HOME="$HOME/Library/Android/sdk"`) or `local.properties` is present.
 
 ## 2. Core Verification Commands
 

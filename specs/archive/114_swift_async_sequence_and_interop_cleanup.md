@@ -1,7 +1,7 @@
 # 114 — Native `AsyncSequence` ViewModel Migration & ObjC Interop Cleanup
 
-* **Status:** Approved
-* **Parent Research:** [`swift_export_migration_plan.md`](researches/swift_export_migration_plan.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`swift_export_migration_plan.md`](../researches/archive/swift_export_migration_plan.md)
 * **Wave:** 4
 * **Depends On:** `113`
 * **Disjoint Ownership:** `iosApp/iosApp/Features/*/*ViewModel.swift`, `core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/CommonFlow.kt`, `core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt`, `@HiddenFromObjC` cleanup in `shared/src/commonMain/kotlin/com/example/imagefeed/di/**` & `feature/*/di/**` & `core/database/**/DatabaseModule.kt` & `shared-widget/**/WidgetMetro.kt`, `wiki/architecture-and-modules.md`, `.agents/skills/verification-and-linting/SKILL.md`
@@ -43,18 +43,28 @@ Once `:shared` compiles cleanly with Swift Export (Spec `113`), the legacy ObjC-
 * `.agents/skills/verification-and-linting/SKILL.md`
 
 ## Wiki Impact
-[Architecture & Modules](../wiki/architecture-and-modules.md) (Sections 1, 3, 4: document Swift Export, per-module Swift imports, `.sealedType()`, and `AsyncSequence` MVI observation).
+[Architecture & Modules](../../wiki/architecture-and-modules.md) (Sections 1, 3, 4: document Swift Export, per-module Swift imports, `.sealedType()`, and `AsyncSequence` MVI observation).
 
 ## Skill Impact
-[Verification & Linting](../.agents/skills/verification-and-linting/SKILL.md) (replace stale `embedAndSignAppleFrameworkForXcode` / `CommonFlow` / `description_` references).
+[Verification & Linting](../../.agents/skills/verification-and-linting/SKILL.md) (replace stale `embedAndSignAppleFrameworkForXcode` / `CommonFlow` / `description_` references), plus [iOS Glass Design](../../.agents/skills/ios-glass-design/SKILL.md) and [KMP Architecture](../../.agents/skills/kmp-architecture/SKILL.md).
 
 ## Acceptance Criteria
-- [ ] All 7 Swift ViewModels observe `state` and `effects` via `@MainActor` `Task` + `asAsyncSequence()` and cancel tasks + call `viewModel.clear()` in `deinit`.
-- [ ] `CommonFlow.kt`, `Closeable`, `iosState`, `iosEffects`, and obsolete `@HiddenFromObjC` annotations are removed with zero dead code or compiler/Swift 6 warnings.
-- [ ] `wiki/architecture-and-modules.md` and `.agents/skills/verification-and-linting/SKILL.md` reflect Swift Export accurately.
-- [ ] Full cross-platform verification passes (`./gradlew check`, `./gradlew -p build-logic :convention:test`, `iosApp` + `macosApp` builds & tests, and ephemeral UI visual snapshots).
+- [x] All 7 Swift ViewModels observe `state` and `effects` via `@MainActor` `Task` + `asAsyncSequence()` and cancel tasks + call `viewModel.clear()` in `deinit`.
+- [x] `CommonFlow.kt`, `Closeable`, `iosState`, `iosEffects`, and obsolete `@HiddenFromObjC` annotations are removed with zero dead code or compiler/Swift 6 warnings.
+- [x] `wiki/architecture-and-modules.md` and `.agents/skills/verification-and-linting/SKILL.md` reflect Swift Export accurately.
+- [x] Full cross-platform verification passes (`./gradlew check`, `./gradlew -p build-logic :convention:test`, `iosApp` + `macosApp` builds & tests, and ephemeral UI visual snapshots).
 
-## Verification Plan
-* **Gradle & Lint**: `./gradlew check` and `./gradlew -p build-logic :convention:test`.
-* **Apple Builds & Tests**: `./scripts/ui-snapshot.sh xcodegen`, `xcodebuild` build & test for `iosApp` and `macosApp`.
-* **Visual Review**: `./scripts/ui-snapshot.sh` captures on `iosApp` and `macosApp` per `.agents/skills/ui-visual-review/SKILL.md`.
+## Verification Record
+* **Verified:**
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew check` → `BUILD SUCCESSFUL`
+  * `./gradlew -p build-logic :convention:test --rerun-tasks` → `BUILD SUCCESSFUL` (`7 actionable tasks: 7 executed`)
+  * `swiftformat --lint iosApp/iosApp iosApp/iosAppTests` → `0/51 files require formatting.`
+  * `swiftlint lint iosApp/iosApp/Features/*/*ViewModel.swift iosApp/iosAppTests/PlatformNavigationShellTests.swift` → `0 violations, 0 serious in 8 files.`
+  * `xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' test CODE_SIGNING_ALLOWED=NO -quiet` → exit code `0` (includes `testFavoritesViewModelEffectsAsyncSequenceAndDeinitCancellation`)
+  * `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=1B214EFF-707E-4B1C-82C1-998FE6226C59' test -only-testing:iosAppTests CODE_SIGNING_ALLOWED=NO -quiet` → exit code `0` (includes `testFavoritesViewModelEffectsAsyncSequenceAndDeinitCancellation`)
+  * `./scripts/ui-snapshot.sh macos-mode-a` → `** TEST SUCCEEDED **` (`macosAppTests/UIVisualSnapshotTests`: 2 tests, 0 failures)
+  * `./scripts/ui-snapshot.sh ios-mode-a ... 1B214EFF-707E-4B1C-82C1-998FE6226C59` → `** TEST SUCCEEDED **` (`iosAppTests/UIVisualSnapshotTests`: 2 tests, 0 failures)
+* **Unverified / Gaps:**
+  * `FeedViewModel.fetchRandomPhotoId(completion:)` was not exercised at runtime against a live/mocked `RandomPhotoViewModel`.
+  * `iosAppUITests` (`ios-mode-b`) was not re-run in the final pass.
+  * The 5 `public object` Metro `@BindingContainer`s in `:feature-*` retain `@HiddenFromObjC` as required by Kotlin 2.5.0 Swift Export to prevent Metro `Companion` `init()` collisions.

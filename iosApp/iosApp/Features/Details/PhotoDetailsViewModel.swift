@@ -20,8 +20,8 @@ final class PhotoDetailsViewModel {
     var favoriteToastBanner: ToastBanner?
 
     private let viewModel: FeatureDetails.PhotoDetailsViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
-    @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
+    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
 
     #if DEBUG
@@ -45,34 +45,42 @@ final class PhotoDetailsViewModel {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
-            MainActor.assumeIsolated {
-                guard let self, let state = rawState as? PhotoDetailsState else { return }
-                if self.photo != state.photo {
-                    self.photo = state.photo
+        self.stateTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawState in viewModel.state.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let state = rawState as? PhotoDetailsState else { continue }
+                    applyState(state)
                 }
-                if self.stats != state.stats {
-                    self.stats = state.stats
-                }
-                if self.isFavorite != state.isFavorite {
-                    self.isFavorite = state.isFavorite
-                }
-                if self.isLoading != state.isLoading {
-                    self.isLoading = state.isLoading
-                }
-                let errorMessage = state.error?.localizedMessage
-                if self.error != errorMessage {
-                    self.error = errorMessage
-                }
-            }
+            } catch {}
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
-            MainActor.assumeIsolated {
-                guard let self, let effect = rawEffect as? PhotoDetailsEffect else { return }
-                self.handleEffect(effect)
-            }
+        self.effectsTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawEffect in viewModel.effects.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let effect = rawEffect as? PhotoDetailsEffect else { continue }
+                    handleEffect(effect)
+                }
+            } catch {}
         }
+    }
+
+    private func setIfChanged<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<PhotoDetailsViewModel, Value>,
+        to value: Value)
+    {
+        if self[keyPath: keyPath] != value {
+            self[keyPath: keyPath] = value
+        }
+    }
+
+    private func applyState(_ state: PhotoDetailsState) {
+        setIfChanged(\.photo, to: state.photo)
+        setIfChanged(\.stats, to: state.stats)
+        setIfChanged(\.isFavorite, to: state.isFavorite)
+        setIfChanged(\.isLoading, to: state.isLoading)
+        setIfChanged(\.error, to: state.error?.localizedMessage)
     }
 
     private func handleEffect(_ effect: PhotoDetailsEffect) {
@@ -141,8 +149,8 @@ final class PhotoDetailsViewModel {
 
     deinit {
         toastDismissTask?.cancel()
-        stateCloseable?.close()
-        effectsCloseable?.close()
+        stateTask?.cancel()
+        effectsTask?.cancel()
         viewModel?.clear()
     }
 }

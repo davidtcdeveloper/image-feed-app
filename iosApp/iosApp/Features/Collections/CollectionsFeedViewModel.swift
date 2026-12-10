@@ -13,8 +13,8 @@ final class CollectionsFeedViewModel {
     var hasReachedEnd = false
 
     private let viewModel: FeatureCollections.CollectionsFeedViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
-    @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
+    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
     @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<PhotoCollection>]]] = [:]
 
     #if DEBUG
@@ -34,35 +34,45 @@ final class CollectionsFeedViewModel {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
-            MainActor.assumeIsolated {
-                guard let self, let state = rawState as? CollectionsFeedState else { return }
-                if self.collections != state.collections {
-                    self.collections = state.collections
-                    self.cachedBuckets.removeAll()
+        self.stateTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawState in viewModel.state.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let state = rawState as? CollectionsFeedState else { continue }
+                    applyState(state)
                 }
-                if self.isLoading != state.isLoading {
-                    self.isLoading = state.isLoading
-                }
-                if self.isRefreshing != state.isRefreshing {
-                    self.isRefreshing = state.isRefreshing
-                }
-                let errorMessage = state.error?.localizedMessage
-                if self.error != errorMessage {
-                    self.error = errorMessage
-                }
-                if self.hasReachedEnd != state.hasReachedEnd {
-                    self.hasReachedEnd = state.hasReachedEnd
-                }
-            }
+            } catch {}
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
-            MainActor.assumeIsolated {
-                guard let self, let effect = rawEffect as? CollectionsFeedEffect else { return }
-                self.handleEffect(effect)
-            }
+        self.effectsTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawEffect in viewModel.effects.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let effect = rawEffect as? CollectionsFeedEffect else { continue }
+                    handleEffect(effect)
+                }
+            } catch {}
         }
+    }
+
+    private func setIfChanged<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<CollectionsFeedViewModel, Value>,
+        to value: Value)
+    {
+        if self[keyPath: keyPath] != value {
+            self[keyPath: keyPath] = value
+        }
+    }
+
+    private func applyState(_ state: CollectionsFeedState) {
+        if collections != state.collections {
+            collections = state.collections
+            cachedBuckets.removeAll()
+        }
+        setIfChanged(\.isLoading, to: state.isLoading)
+        setIfChanged(\.isRefreshing, to: state.isRefreshing)
+        setIfChanged(\.error, to: state.error?.localizedMessage)
+        setIfChanged(\.hasReachedEnd, to: state.hasReachedEnd)
     }
 
     private func handleEffect(_ effect: CollectionsFeedEffect) {
@@ -93,8 +103,8 @@ final class CollectionsFeedViewModel {
     }
 
     deinit {
-        stateCloseable?.close()
-        effectsCloseable?.close()
+        stateTask?.cancel()
+        effectsTask?.cancel()
         viewModel?.clear()
     }
 }

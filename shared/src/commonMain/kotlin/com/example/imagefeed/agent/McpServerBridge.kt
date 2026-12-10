@@ -44,8 +44,6 @@ object McpServerBridge {
     }
 }
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 private class BridgeFrameTransport(
     private val bridge: McpTransportBridge,
 ) : FrameTransport {

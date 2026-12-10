@@ -24,8 +24,6 @@ import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 sealed interface ImageFetchResult {
     data class Success(
         val base64Data: String,
@@ -43,9 +41,7 @@ sealed interface ImageFetchResult {
 @OptIn(
     ExperimentalCoroutinesApi::class,
     ExperimentalEncodingApi::class,
-    kotlin.experimental.ExperimentalObjCRefinement::class,
 )
-@kotlin.native.HiddenFromObjC
 internal class ImageFetchPipeline(
     private val cdnClientProvider: () -> HttpClient,
     private val coordinatorDispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),

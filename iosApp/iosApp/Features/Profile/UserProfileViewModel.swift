@@ -20,8 +20,8 @@ final class UserProfileViewModel {
     var error: String?
 
     private let viewModel: FeatureProfile.UserProfileViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
-    @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
+    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
 
     #if DEBUG
     init(
@@ -54,49 +54,47 @@ final class UserProfileViewModel {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
-            MainActor.assumeIsolated {
-                guard let self, let state = rawState as? UserProfileState else { return }
-                if self.user != state.user {
-                    self.user = state.user
+        self.stateTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawState in viewModel.state.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let state = rawState as? UserProfileState else { continue }
+                    applyState(state)
                 }
-                if self.activeTab != state.activeTab {
-                    self.activeTab = state.activeTab
-                }
-                if self.portfolioPhotos != state.portfolioPhotos {
-                    self.portfolioPhotos = state.portfolioPhotos
-                }
-                if self.likedPhotos != state.likedPhotos {
-                    self.likedPhotos = state.likedPhotos
-                }
-                if self.collections != state.collections {
-                    self.collections = state.collections
-                }
-                if self.stats != state.stats {
-                    self.stats = state.stats
-                }
-                if self.isLoadingContent != state.isLoadingContent {
-                    self.isLoadingContent = state.isLoadingContent
-                }
-                if self.isHeaderLoading != state.isHeaderLoading {
-                    self.isHeaderLoading = state.isHeaderLoading
-                }
-                if self.isLoadingStats != state.isLoadingStats {
-                    self.isLoadingStats = state.isLoadingStats
-                }
-                let errorMessage = state.error?.localizedMessage
-                if self.error != errorMessage {
-                    self.error = errorMessage
-                }
-            }
+            } catch {}
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
-            MainActor.assumeIsolated {
-                guard let self, let effect = rawEffect as? UserProfileEffect else { return }
-                self.handleEffect(effect)
-            }
+        self.effectsTask = Task { @MainActor [weak self] in
+            do {
+                for try await rawEffect in viewModel.effects.asAsyncSequence() {
+                    guard !Task.isCancelled else { break }
+                    guard let self, let effect = rawEffect as? UserProfileEffect else { continue }
+                    handleEffect(effect)
+                }
+            } catch {}
         }
+    }
+
+    private func setIfChanged<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<UserProfileViewModel, Value>,
+        to value: Value)
+    {
+        if self[keyPath: keyPath] != value {
+            self[keyPath: keyPath] = value
+        }
+    }
+
+    private func applyState(_ state: UserProfileState) {
+        setIfChanged(\.user, to: state.user)
+        setIfChanged(\.activeTab, to: state.activeTab)
+        setIfChanged(\.portfolioPhotos, to: state.portfolioPhotos)
+        setIfChanged(\.likedPhotos, to: state.likedPhotos)
+        setIfChanged(\.collections, to: state.collections)
+        setIfChanged(\.stats, to: state.stats)
+        setIfChanged(\.isLoadingContent, to: state.isLoadingContent)
+        setIfChanged(\.isHeaderLoading, to: state.isHeaderLoading)
+        setIfChanged(\.isLoadingStats, to: state.isLoadingStats)
+        setIfChanged(\.error, to: state.error?.localizedMessage)
     }
 
     private func handleEffect(_ effect: UserProfileEffect) {
@@ -125,8 +123,8 @@ final class UserProfileViewModel {
     }
 
     deinit {
-        stateCloseable?.close()
-        effectsCloseable?.close()
+        stateTask?.cancel()
+        effectsTask?.cancel()
         viewModel?.clear()
     }
 }

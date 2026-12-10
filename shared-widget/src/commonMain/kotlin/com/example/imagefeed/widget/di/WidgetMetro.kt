@@ -18,12 +18,8 @@ import io.ktor.client.HttpClient
 import kotlin.time.TimeSource
 
 @Scope
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 annotation class WidgetScope
 
-@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
-@kotlin.native.HiddenFromObjC
 @BindingContainer
 internal object WidgetModule {
     @Provides

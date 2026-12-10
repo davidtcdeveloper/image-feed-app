@@ -18,8 +18,8 @@ graph TD
     end
 
     subgraph Umbrella["Assembly & Umbrella"]
-        Shared[":shared (Apple Static Framework & Metro Graph)"]
-        SharedWidget[":shared-widget (WidgetShared.framework & WidgetGraph)"]
+        Shared[":shared (Swift Export Umbrella & Metro Graph)"]
+        SharedWidget[":shared-widget (WidgetShared Swift Export & WidgetGraph)"]
     end
 
     subgraph Features["Vertical Feature Modules (VM + Repo + ApiClient + Fakes)"]
@@ -34,7 +34,7 @@ graph TD
     subgraph Core["Foundational Core Modules"]
         Database[":core-database (Room KMP, BundledSQLiteDriver, FavoritesRepository)"]
         Network[":core-network (Ktor Engine, AppErrorMapper, PhotoDownloadTracker, CollectionsExt)"]
-        Mvi[":core-mvi (MviViewModel, UiState, UiIntent, UiEffect, CommonFlow)"]
+        Mvi[":core-mvi (MviViewModel, UiState, UiIntent, UiEffect)"]
         Model[":core-model (Photo, PhotoCollection, Topic, AppError, Statistics)"]
     end
 
@@ -52,16 +52,16 @@ graph TD
 
 * **Foundational Core (`:core-*`)**:
   * `:core-model`: Pure `@Serializable` domain entities ([`Photo.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt), [`AppError.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/AppError.kt), `PhotoCollection`, `Topic`, `Statistics`), shared HSL/hex tonal swatch & accent engine ([`PhotoColorEngine.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/color/PhotoColorEngine.kt)), and ephemeral Frame-0 metadata LRU cache ([`NavigationPreviewCache.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/cache/NavigationPreviewCache.kt), `maxEntries = 16`).
-  * `:core-mvi`: Shared MVI contracts and lifecycle base class ([`MviViewModel.kt`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt), [`CommonFlow.kt`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/CommonFlow.kt)).
+  * `:core-mvi`: Shared MVI contracts and lifecycle base class ([`MviViewModel.kt`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt)).
   * `:core-network`: Ktor client factory ([`HttpClientFactory.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/HttpClientFactory.kt)), [`RandomPhotoApi.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/RandomPhotoApi.kt) (shared by `:feature-feed` and `:shared-widget`), [`AppErrorMapper.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/AppErrorMapper.kt), [`PhotoDownloadTracker.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/PhotoDownloadTracker.kt), [`CollectionsExt.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/CollectionsExt.kt), and [`AppScope.kt`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/di/AppScope.kt).
   * `:core-database`: Local Room KMP + `sqlite-bundled` storage ([`FavoritesDatabase.kt`](../core/database/src/commonMain/kotlin/com/example/imagefeed/core/database/FavoritesDatabase.kt), [`FavoritesRepository.kt`](../core/database/src/commonMain/kotlin/com/example/imagefeed/core/database/FavoritesRepository.kt)). KSP (`room-compiler`) runs exclusively inside `:core-database`; Android initializes context via [`SharedAndroidInitializer`](../shared/src/androidMain/kotlin/com/example/imagefeed/di/SharedAndroidInitializer.kt), and Apple scopes storage by bundle ID (honoring `IMAGEFEED_DATA_DIR` override) with an `InMemoryFavoritesRepository` fallback in bare Kotlin/Native test executables ([`FavoritesDatabase.apple.kt`](../core/database/src/appleMain/kotlin/com/example/imagefeed/core/database/FavoritesDatabase.apple.kt)).
   * `:core-agent`: Protocol-agnostic agent capability contract, rate-limit/backpressure controller (`BackpressureController`), and NDJSON-RPC 2.0 `McpProtocolAdapter` (`core/agent`).
 * **Vertical Feature Modules (`:feature-*`)**:
   * `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` each own their API clients, repositories/storage integrations, Metro `@BindingContainer` modules, ViewModels, feature-local models (`PhotoStats`, `UserStats`), and `commonTest` suites (`:feature-details` also encapsulates [`CacheControlTtlResolver`](../feature/details/src/commonMain/kotlin/com/example/imagefeed/details/data/CacheControlTtlResolver.kt) and [`TtlLruCache`](../feature/details/src/commonMain/kotlin/com/example/imagefeed/details/data/TtlLruCache.kt) inside `PhotoDetailsModule`).
 * **Umbrella Module (`:shared`)**:
-  * [`shared/build.gradle.kts`](../shared/build.gradle.kts) builds the static Apple framework (`baseName = "shared"`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, selectively exporting `:core-model`, `:core-mvi`, and all six `:feature-*` modules while keeping `:core-network` and `:core-database` `implementation`-scoped to minimize ObjC/Swift bridging overhead and hide internal Room types.
+  * [`shared/build.gradle.kts`](../shared/build.gradle.kts) exports per-module Swift packages (`Shared`, `CoreModel`, `CoreMvi`, `FeatureFeed`, `FeatureDetails`, `FeatureFavorites`, `FeatureSearch`, `FeatureCollections`, `FeatureProfile`) via Kotlin Swift Export (`embedSwiftExportForXcode`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, while marking `:core-network`, `:core-database`, `:core-agent`, `ktor-client-core`, and `androidx.lifecycle.viewmodel` as `SwiftExportVisibility.HIDDEN` to hide internal Room/Ktor/Lifecycle types.
 * **Lite Widget Module (`:shared-widget`)**:
-  * [`shared-widget/build.gradle.kts`](../shared-widget/build.gradle.kts) depends solely on `:core-model` (`api`), `:core-network` (`implementation`), `kotlinx-coroutines-core`, and `kotlinx-serialization-json` (never `:core-database`, `:core-mvi`, `:shared`, or `:feature-*`), exporting `WidgetShared.framework` (`isStatic = true`, exporting `:core-model`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`.
+  * [`shared-widget/build.gradle.kts`](../shared-widget/build.gradle.kts) depends solely on `:core-model` (`api`), `:core-network` (`implementation`), `kotlinx-coroutines-core`, and `kotlinx-serialization-json` (never `:core-database`, `:core-mvi`, `:shared`, or `:feature-*`), exporting `WidgetShared` and `CoreModel` via Swift Export (`embedSwiftExportForXcode`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`.
 * **UI Shell Layering (Specs 96–97)**:
   * Android physically isolates `:android-core-ui` (`android/core-ui`, depending solely on `:core-model`) and `:android-feature-details` (`android/feature-details`, isolating `play-services-maps`, `maps-compose`, and `R.raw.map_style_dark`) via flat project mappings in `settings.gradle.kts`, while `:androidApp` guards its remaining 5 feature packages via [`UiPackageBoundaryTest.kt`](../androidApp/src/test/java/com/example/imagefeed/android/UiPackageBoundaryTest.kt). `iosApp/iosApp` (`App`/`Navigation` → `Features/*` → `DesignSystem`) enforces acyclic one-way folder boundaries.
 
@@ -72,7 +72,7 @@ graph TD
 * **Root Graph**: [`ApplicationGraph`](../shared/src/commonMain/kotlin/com/example/imagefeed/di/Metro.kt) uses `@DependencyGraph(scope = AppScope::class, bindingContainers = [...])` combining `AppModule` with `DatabaseModule`, `FeedModule`, `PhotoDetailsModule`, `SearchModule`, `CollectionsModule`, and `ProfileModule`.
 * **Isolated Widget Graph**: [`WidgetGraph`](../shared-widget/src/commonMain/kotlin/com/example/imagefeed/widget/di/WidgetMetro.kt) (`@SingleIn(WidgetScope::class)`) wires `WidgetModule` (`HttpClient`, `KtorRandomPhotoApi`, `TimeSource.Monotonic`, `DailyPhotoCoordinator`) behind `WidgetMetroHelper` without pulling Room or feature modules into widget targets.
 * **Isolated Agent Graph (`AgentGraph`)**: [`AgentGraph`](../shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentMetro.kt) (`@SingleIn(AgentScope::class)`) is lazily instantiated by [`McpServerBridge`](../shared/src/commonMain/kotlin/com/example/imagefeed/agent/McpServerBridge.kt) with `() -> Repository` providers for all 17 MCP tools and 6 resources, avoiding `ApplicationGraph`, `MviViewModel`, or `NavigationPreviewCache` startup.
-* **Singleton Scoping**: Core `HttpClient`, `PhotoDownloadTracker`, `FavoritesRepository`, `NavigationPreviewCache` (`maxEntries = 16`, accessed via `MetroHelper` preview seed/read helpers), and feature repositories are annotated `@SingleIn(AppScope::class)` using [`AppScope`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/di/AppScope.kt) (`@HiddenFromObjC`).
+* **Singleton Scoping**: Core `HttpClient`, `PhotoDownloadTracker`, `FavoritesRepository`, `NavigationPreviewCache` (`maxEntries = 16`, accessed via `MetroHelper` preview seed/read helpers), and feature repositories are annotated `@SingleIn(AppScope::class)` using [`AppScope`](../core/network/src/commonMain/kotlin/com/example/imagefeed/core/network/di/AppScope.kt) (hidden from Swift via `SwiftExportVisibility.HIDDEN` on `:core-network`).
 * **Factory & Direct ViewModel Provision**: Unparameterized ViewModels (`FeedViewModel`, `FavoritesViewModel`, `UnifiedSearchViewModel`, `CollectionsFeedViewModel`) use `@Inject`. Parameterized ViewModels (`PhotoDetailsViewModel`, `CollectionDetailViewModel`, `UserProfileViewModel`, and `RandomPhotoViewModel` with `@Assisted autoFetchOnInit: Boolean = true`) use `@AssistedInject` with `@AssistedFactory` exposed through `MetroHelper` (`MetroHelper.getRandomPhotoViewModel()` defaults `autoFetchOnInit = true`, while `getRandomPhotoViewModel(autoFetchOnInit: Boolean)` exposes explicit control). Direct repository accessors (`MetroHelper.getFeedRepository()`) are retired; Android [`MainActivity`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) routes shake and randomize triggers strictly through `RandomPhotoViewModel` (`autoFetchOnInit = false`), seeding `NavigationPreviewCache` on `RandomPhotoEffect.PhotoFetched` and mapping `RandomPhotoEffect.FetchFailed` into an M3 `SnackbarHost`.
 
 ---
@@ -81,22 +81,21 @@ graph TD
 
 * **Base Class**: [`MviViewModel<S : UiState, I : UiIntent, E : UiEffect>`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt) extends `androidx.lifecycle.ViewModel`.
 * **Streams**:
-  * `state: StateFlow<S>` (Android) and `iosState: CommonFlow<S>` (lazy `by lazy(PUBLICATION)` for Apple).
-  * `effects: Flow<E>` and `iosEffects: CommonFlow<E>` backed by a `Channel<E>(Channel.BUFFERED)` for one-off navigation/haptic/toast events.
+  * `state: StateFlow<S>` and `effects: Flow<E>` (backed by `Channel<E>(Channel.BUFFERED)` for one-off navigation/haptic/toast events).
   * `dispatch(intent: I)` processes all UI events and mutates state atomically via `updateState { ... }`.
 * **Lifecycle & Deterministic Teardown**:
   * All async coroutines launch in `viewModelScope` and rethrow `CancellationException` cleanly.
   * **Android**: Navigation 3 entries in [`NavigationSections.kt`](../androidApp/src/main/java/com/example/imagefeed/android/navigation/NavigationSections.kt) and [`MainActivity.kt`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) own all `MetroHelper` ViewModel factory and preview-seeding calls, scoping ViewModels via `viewModel(key = ...) { MetroHelper.get...() }` inside `rememberViewModelStoreNavEntryDecorator()`. Feature screens under `features/**` have zero `MetroHelper` references.
-  * **Apple (`iosApp` / `macosApp`)**: [`AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift) and [`AppNavigationDestinations.swift`](../iosApp/iosApp/Navigation/AppNavigationDestinations.swift) own all `MetroHelper.shared` factory and preview-seeding calls, injecting factory closures and `@Environment(\.previewSeeder)` into `Features/*` and `DesignSystem/`. Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class` with `MainActor.assumeIsolated` inside KMP `watch` closures and `@ObservationIgnored private nonisolated(unsafe) var ...Closeable: Closeable?`, cancelling watchers and invoking `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
+  * **Apple (`iosApp` / `macosApp`)**: [`AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift) and [`AppNavigationDestinations.swift`](../iosApp/iosApp/Navigation/AppNavigationDestinations.swift) own all `MetroHelper.shared` factory and preview-seeding calls, injecting factory closures and `@Environment(\.previewSeeder)` into `Features/*` and `DesignSystem/`. Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class`, observing `viewModel.state.asAsyncSequence()` and `viewModel.effects.asAsyncSequence()` inside `@MainActor` `Task` loops with `@ObservationIgnored private nonisolated(unsafe) var ...Task: Task<Void, Never>?`, cancelling tasks and invoking `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
 
 ---
 
 ## 4. Apple Swift Interop Invariants
 
-* `iosApp` and `macosApp` targets in [`iosApp/project.yml`](../iosApp/project.yml) share the same `iosApp/iosApp` Swift source tree.
+* `iosApp` and `macosApp` targets in [`iosApp/project.yml`](../iosApp/project.yml) share the same `iosApp/iosApp` Swift source tree and import explicit Swift Export modules (`Shared`, `CoreModel`, `CoreMvi`, `Feature*`, `WidgetShared`) instead of a single umbrella module.
+* Sealed hierarchies use nested Swift types and exhaustive `.sealedType()` switches (e.g., `effect.sealedType()`, `error.sealedType()`).
 * **Headless `--mcp` Entry**: [`AppleAppEntryPoint.main()`](../iosApp/iosApp/App/iOSApp.swift) intercepts `--mcp` before SwiftUI/UIKit/AppKit initialization, isolates `STDOUT_FILENO` via [`PosixStdioTransport`](../iosApp/iosApp/MCP/PosixStdioTransport.swift) (`dup`/`dup2` to `STDERR_FILENO`), and runs [`McpHeadlessRunner`](../iosApp/iosApp/MCP/McpHeadlessRunner.swift) against `McpServerBridge.shared.run(transport:)` (invoked via `./scripts/mcp-server.sh macos` or `ios-sim`).
 * Kotlin declarations invoked only from Swift require `@Suppress("unused") // Invoked on Swift code`.
-* Kotlin properties colliding with Objective-C/Swift protocols (e.g., `Photo.description`) map to `description_` in Swift.
 
 ---
 

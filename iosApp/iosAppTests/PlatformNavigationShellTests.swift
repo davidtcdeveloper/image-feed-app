@@ -11,8 +11,12 @@ import SwiftUI
 import XCTest
 #if os(iOS)
 @testable import iosApp
+
+private typealias SwiftFavoritesViewModel = iosApp.FavoritesViewModel
 #elseif os(macOS)
 @testable import macosApp
+
+private typealias SwiftFavoritesViewModel = macosApp.FavoritesViewModel
 #endif
 
 @MainActor
@@ -71,34 +75,50 @@ final class PlatformNavigationShellTests: XCTestCase {
         XCTAssertFalse(coordinator.isMinimized)
     }
 
-    func testSwiftExportViewModelStateWatchCastsToConcreteState() {
+    @MainActor
+    func testSwiftExportViewModelStateAsyncSequenceCastsToConcreteState() async throws {
         let feedVm = MetroHelper.shared.getFeedViewModel()
-        let feedExp = expectation(description: "FeedState received via iosState.watch")
         var receivedFeedState: FeedState?
-        let feedCloseable = feedVm.iosState.watch { rawState in
-            if let state = rawState as? FeedState, receivedFeedState == nil {
+        for try await rawState in feedVm.state.asAsyncSequence() {
+            if let state = rawState as? FeedState {
                 receivedFeedState = state
-                feedExp.fulfill()
+                break
             }
         }
-        wait(for: [feedExp], timeout: 5.0)
         XCTAssertNotNil(receivedFeedState)
-        feedCloseable.close()
         feedVm.clear()
 
         let searchVm = MetroHelper.shared.getUnifiedSearchViewModel()
-        let searchExp = expectation(description: "UnifiedSearchState received via iosState.watch")
         var receivedSearchState: UnifiedSearchState?
-        let searchCloseable = searchVm.iosState.watch { rawState in
-            if let state = rawState as? UnifiedSearchState, receivedSearchState == nil {
+        for try await rawState in searchVm.state.asAsyncSequence() {
+            if let state = rawState as? UnifiedSearchState {
                 receivedSearchState = state
-                searchExp.fulfill()
+                break
             }
         }
-        wait(for: [searchExp], timeout: 5.0)
         XCTAssertNotNil(receivedSearchState)
-        searchCloseable.close()
         searchVm.clear()
+    }
+
+    @MainActor
+    func testFavoritesViewModelEffectsAsyncSequenceAndDeinitCancellation() async throws {
+        var wrapper: SwiftFavoritesViewModel? = SwiftFavoritesViewModel(
+            makeViewModel: { MetroHelper.shared.getFavoritesViewModel() })
+        weak let weakWrapper = wrapper
+
+        wrapper?.removeFavorite(photoId: "nonexistent-spec-114-id")
+
+        for _ in 0..<50 {
+            if wrapper?.toastBanner != nil {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertNotNil(wrapper?.toastBanner)
+
+        wrapper = nil
+        await Task.yield()
+        XCTAssertNil(weakWrapper)
     }
 
     #if os(macOS)
