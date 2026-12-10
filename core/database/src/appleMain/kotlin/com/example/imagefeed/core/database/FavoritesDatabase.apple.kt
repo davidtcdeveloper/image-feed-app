@@ -10,22 +10,32 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.timeIntervalSince1970
 
 @OptIn(ExperimentalForeignApi::class)
-private fun appleDatabasePath(bundleId: String): String {
+internal fun appleDatabasePath(
+    bundleId: String,
+    dataDirOverride: String = (NSProcessInfo.processInfo.environment["IMAGEFEED_DATA_DIR"] as? String).orEmpty(),
+): String {
     val fileManager = NSFileManager.defaultManager
-    val appSupportUrl =
-        fileManager.URLForDirectory(
-            directory = NSApplicationSupportDirectory,
-            inDomain = NSUserDomainMask,
-            appropriateForURL = null,
-            create = true,
-            error = null,
-        )
-    val baseDir = appSupportUrl?.path ?: NSHomeDirectory()
-    val appDir = "$baseDir/$bundleId"
+    val appDir =
+        if (dataDirOverride.isNotBlank()) {
+            val cleanDataDir = dataDirOverride.trim().trimEnd('/')
+            "$cleanDataDir/Library/Application Support/$bundleId"
+        } else {
+            val appSupportUrl =
+                fileManager.URLForDirectory(
+                    directory = NSApplicationSupportDirectory,
+                    inDomain = NSUserDomainMask,
+                    appropriateForURL = null,
+                    create = true,
+                    error = null,
+                )
+            val baseDir = appSupportUrl?.path ?: NSHomeDirectory()
+            "$baseDir/$bundleId"
+        }
     fileManager.createDirectoryAtPath(
         path = appDir,
         withIntermediateDirectories = true,

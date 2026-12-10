@@ -28,6 +28,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core-model"))
             api(project(":core-mvi"))
+            implementation(project(":core-agent"))
             implementation(project(":core-database"))
             implementation(project(":core-network"))
             api(project(":feature-details"))
@@ -40,8 +41,10 @@ kotlin {
             // Lifecycle ViewModel (KMP)
             implementation(libs.androidx.lifecycle.viewmodel)
 
-            // Coroutines & Concurrency
+            // Coroutines, Serialization & HTTP
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlin.serialization.json)
+            implementation(libs.ktor.client.core)
         }
 
         commonTest.dependencies {

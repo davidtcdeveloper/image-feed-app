@@ -1,7 +1,7 @@
 # 109 — Shared Headless `AgentGraph`, Feature Capability Handlers & Image Pipeline (`:shared`, `:core-database`)
 
-* **Status:** Approved
-* **Parent Research:** [`apple_mcp_server_support.md`](researches/apple_mcp_server_support.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`apple_mcp_server_support.md`](../researches/apple_mcp_server_support.md)
 * **Wave:** 2
 * **Depends On:** `108`
 * **Disjoint Ownership:** `shared/build.gradle.kts`, `shared/src/commonMain/kotlin/com/example/imagefeed/agent/**` *(new)*, `shared/src/commonTest/kotlin/com/example/imagefeed/agent/**` *(new)*, `core/database/src/appleMain/kotlin/com/example/imagefeed/core/database/FavoritesDatabase.apple.kt`, `core/database/src/appleTest/**` *(if added)*
@@ -58,12 +58,20 @@ None (consolidated into Spec `110` wiki sync).
 None.
 
 ## Acceptance Criteria
-- [ ] `AgentGraph` initializes Tier 0 (`initialize`, `tools/list`, `resources/list`) without instantiating `HttpClient` or `FavoritesDatabase`.
-- [ ] All 17 MCP tools and 6 resource templates are registered, validated, and tested in `commonTest` using fake repositories / `MockEngine`.
-- [ ] `ImageFetchPipeline` preserves `ixid`, enforces `<= 2 MB` and `image/*` validation, coalesces concurrent identical image fetches, never caches to disk, and never invokes `PhotoDownloadTracker`.
-- [ ] `FavoritesDatabase.apple.kt` honors `IMAGEFEED_DATA_DIR` when non-blank and falls back to `NSApplicationSupportDirectory` otherwise.
-- [ ] `McpServerBridge` exposes a clean, non-nullable Swift-facing surface with internal types marked `@HiddenFromObjC`.
-- [ ] Zero compiler, `ktlint`, or `detekt` warnings across Android, `iosSimulatorArm64`, and `macosArm64`.
+- [x] `AgentGraph` initializes Tier 0 (`initialize`, `tools/list`, `resources/list`) without instantiating `HttpClient` or `FavoritesDatabase`.
+- [x] All 17 MCP tools and 6 resource templates are registered, validated, and tested in `commonTest` using fake repositories / `MockEngine`.
+- [x] `ImageFetchPipeline` preserves `ixid`, enforces `<= 2 MB` and `image/*` validation, coalesces concurrent identical image fetches, never caches to disk, and never invokes `PhotoDownloadTracker`.
+- [x] `FavoritesDatabase.apple.kt` honors `IMAGEFEED_DATA_DIR` when non-blank and falls back to `NSApplicationSupportDirectory` otherwise.
+- [x] `McpServerBridge` exposes a clean, non-nullable Swift-facing surface with internal types marked `@HiddenFromObjC`.
+- [x] Zero compiler, `ktlint`, or `detekt` warnings across Android, `iosSimulatorArm64`, and `macosArm64`.
+
+## Verification Record
+* **Verified**:
+  * `./gradlew :shared:ktlintFormat :core-database:allTests :shared:allTests :androidApp:assembleDebug ktlintCheck :shared:detektMetadataCommonMain --console=plain` (`BUILD SUCCESSFUL`; Android host, `iosSimulatorArm64`, and `macosArm64` tests all passed; 0 `ktlintCheck` or `:shared:detektMetadataCommonMain` warnings).
+  * `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO` (`** BUILD SUCCEEDED **`).
+  * `xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' build CODE_SIGNING_ALLOWED=NO` (`** BUILD SUCCEEDED **`).
+* **Unverified / Gaps**:
+  * End-to-end Apple `--mcp` CLI entry point, POSIX `stdio` transport, and `scripts/mcp-server.sh` integration (deferred to Spec `110`).
 
 ## Verification Plan
 * **Shared & Apple K/N Tests**: `./gradlew :core-database:allTests :shared:allTests` (including `macosArm64Test` and `iosSimulatorArm64Test`).
