@@ -1,7 +1,7 @@
 # 113 — `:shared` Swift Export & Swift Call-Site Migration (`iosApp`, `macosApp`)
 
-* **Status:** Approved
-* **Parent Research:** [`swift_export_migration_plan.md`](researches/swift_export_migration_plan.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`swift_export_migration_plan.md`](../researches/swift_export_migration_plan.md)
 * **Wave:** 3
 * **Depends On:** `112`
 * **Disjoint Ownership:** `shared/build.gradle.kts`, `core/mvi/**` *(only if `MviViewModel<S, I, E>` generic/superclass adapter is needed)*, `iosApp/project.yml` *(app `preBuildScripts` only)*, `iosApp/iosApp/**`, `iosApp/iosAppTests/**`
@@ -52,10 +52,22 @@ None (consolidated into Spec `114`).
 None.
 
 ## Acceptance Criteria
-- [ ] `:shared:embedSwiftExportForXcode` succeeds with clean Swift module names (`Shared`, `CoreModel`, `CoreMvi`, `Feature*`) and transitive Ktor/Room/Lifecycle dependencies hidden.
-- [ ] `MviViewModel<S, I, E>` and all 7 feature ViewModels preserve concrete state/intent/effect ergonomics in Swift.
-- [ ] All `iosApp/iosApp/**` and `iosApp/iosAppTests/**` files compile and pass with explicit module imports, `.sealedType()` exhaustive switches, native Swift primitives, and zero Swift 6 warnings.
-- [ ] `iosApp`, `macosApp`, `iosAppTests`, `macosAppTests`, and `./gradlew check` pass; ephemeral UI snapshots verify key screens (`Feed`, `Details`, `Search`, `Profile`) render without regressions.
+- [x] `:shared:embedSwiftExportForXcode` succeeds with clean Swift module names (`Shared`, `CoreModel`, `CoreMvi`, `Feature*`) and transitive Ktor/Room/Lifecycle dependencies hidden.
+- [x] `MviViewModel<S, I, E>` and all 7 feature ViewModels preserve concrete state/intent/effect ergonomics in Swift.
+- [x] All `iosApp/iosApp/**` and `iosApp/iosAppTests/**` files compile and pass with explicit module imports, `.sealedType()` exhaustive switches, native Swift primitives, and zero Swift 6 warnings.
+- [x] `iosApp`, `macosApp`, `iosAppTests`, `macosAppTests`, and `./gradlew check` pass; ephemeral UI snapshots verify key screens (`Feed`, `Details`, `Search`, `Profile`) render without regressions.
+
+## Verification Record
+### Verified
+- `./gradlew allTests ktlintCheck detekt :androidApp:assembleDebug` — `BUILD SUCCESSFUL` (all KMP common/Apple/Android unit tests, ktlint, detekt, and Android debug APK build passed).
+- `xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' test CODE_SIGNING_ALLOWED=NO` — passed (`43` tests executed, `0` failures, including `testSwiftExportViewModelStateWatchCastsToConcreteState` and `McpHeadlessTests`).
+- `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=1B214EFF-707E-4B1C-82C1-998FE6226C59' test -only-testing:iosAppTests CODE_SIGNING_ALLOWED=NO` — passed (`43` tests executed, `0` failures, including `testSwiftExportViewModelStateWatchCastsToConcreteState` and `UIVisualSnapshotTests`).
+- `swiftformat --lint iosApp/iosApp iosApp/iosAppTests` — passed (`0/51` files require formatting).
+- `swiftlint lint --quiet iosApp/iosApp iosApp/iosAppTests` — passed (`0` errors, `39` pre-existing warnings).
+- `./gradlew :androidApp:lintDebug` and `./gradlew check` verified on `main` (`5c33a01`, resolving pre-existing `ISS-015`).
+
+### Unverified / Gaps
+- `iosAppUITests` (Mode B window-server UI tests) and interactive live app launch (`iosEffects.watch` runtime emission) were not executed; `iosEffects.watch` concrete casting remains verified by compilation and inspection until Spec `114` (`asAsyncSequence()`).
 
 ## Verification Plan
 * **Gradle & Android**: `./gradlew check` and `./gradlew :androidApp:assembleDebug`.

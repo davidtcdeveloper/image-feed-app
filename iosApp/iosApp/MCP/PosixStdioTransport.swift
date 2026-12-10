@@ -1,8 +1,11 @@
 import Darwin
 import Foundation
-import shared
+import Shared
 
-final class PosixStdioTransport: NSObject, McpTransportBridge, @unchecked Sendable {
+typealias McpTransportBridge = ExportedKotlinPackages.com.example.imagefeed.agent.McpTransportBridge
+typealias McpInboundFrame = ExportedKotlinPackages.com.example.imagefeed.agent.McpInboundFrame
+
+final class PosixStdioTransport: McpTransportBridge, @unchecked Sendable {
     private let inputFd: Int32
     private let outputFd: Int32
     private let closeOutputOnDeinit: Bool
@@ -39,7 +42,7 @@ final class PosixStdioTransport: NSObject, McpTransportBridge, @unchecked Sendab
         return protocolFd
     }
 
-    func readNextFrame() -> McpInboundFrame {
+    override func readNextFrame() -> McpInboundFrame {
         readLock.lock()
         defer { readLock.unlock() }
 
@@ -47,16 +50,16 @@ final class PosixStdioTransport: NSObject, McpTransportBridge, @unchecked Sendab
             if let newlineIndex = readBuffer.firstIndex(of: 0x0A) {
                 let lineData = readBuffer.subdata(in: readBuffer.startIndex..<newlineIndex)
                 readBuffer.removeSubrange(readBuffer.startIndex...newlineIndex)
-                return McpInboundFrameLine(text: decodeTrimmedLine(lineData))
+                return McpInboundFrame.Line(text: decodeTrimmedLine(lineData))
             }
 
             if reachedEof {
                 if !readBuffer.isEmpty {
                     let lineData = readBuffer
                     readBuffer.removeAll(keepingCapacity: false)
-                    return McpInboundFrameLine(text: decodeTrimmedLine(lineData))
+                    return McpInboundFrame.Line(text: decodeTrimmedLine(lineData))
                 }
-                return McpInboundFrameEndOfStream.shared
+                return McpInboundFrame.EndOfStream.shared
             }
 
             var chunk = [UInt8](repeating: 0, count: 4096)
@@ -79,7 +82,7 @@ final class PosixStdioTransport: NSObject, McpTransportBridge, @unchecked Sendab
         }
     }
 
-    func writeFrame(line: String) {
+    override func writeFrame(line: String) {
         let framed = line.hasSuffix("\n") ? line : "\(line)\n"
         let bytes = Array(framed.utf8)
         guard !bytes.isEmpty else { return }

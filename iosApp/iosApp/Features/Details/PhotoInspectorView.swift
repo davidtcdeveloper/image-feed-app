@@ -1,6 +1,7 @@
 import Charts
+import CoreModel
+import FeatureDetails
 import MapKit
-import shared
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -26,7 +27,7 @@ struct PhotoInspectorView: View {
             photographerCard
 
             VStack(alignment: .leading, spacing: 16) {
-                if let description = photo.description_ ?? photo.altDescription {
+                if let description = photo.descriptionText ?? photo.altDescription {
                     Text(description)
                         .font(.body)
                         .lineSpacing(4)
@@ -320,9 +321,7 @@ private extension PhotoInspectorView {
                     }
                 }
 
-                if let latValue = location.position?.latitude, let lonValue = location.position?.longitude {
-                    let lat = Double(truncating: latValue)
-                    let lon = Double(truncating: lonValue)
+                if let lat = location.position?.latitude, let lon = location.position?.longitude {
                     MapCardView(latitude: lat, longitude: lon, name: location.name, pinColorHex: accentHex)
                         .onTapGesture {
                             let encodedName = location.name?.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
@@ -421,8 +420,8 @@ private extension PhotoInspectorView {
     }
 
     func hasLocation(_ location: Location) -> Bool {
-        if let latValue = location.position?.latitude, let lonValue = location.position?.longitude {
-            if Double(truncating: latValue) == 0.0, Double(truncating: lonValue) == 0.0 {
+        if let lat = location.position?.latitude, let lon = location.position?.longitude {
+            if lat == 0.0, lon == 0.0 {
                 return false
             }
         }

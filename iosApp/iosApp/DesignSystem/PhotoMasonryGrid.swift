@@ -1,4 +1,4 @@
-import shared
+import CoreModel
 import SwiftUI
 
 /// Deterministic shortest-column SwiftUI `Layout` that places every subview in a single pass

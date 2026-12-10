@@ -1,4 +1,4 @@
-import shared
+import CoreModel
 import SwiftUI
 
 /// Unified masonry photo grid cell used across Feed, Favorites, Search, Collection Details, and User Profile.

@@ -1,4 +1,5 @@
-import shared
+import CoreModel
+import FeatureSearch
 import SwiftUI
 
 struct SearchView: View {
@@ -15,7 +16,7 @@ struct SearchView: View {
     @State private var isSearchPresented = false
     @Namespace private var searchTabNamespace
 
-    private let makeViewModel: (() -> shared.UnifiedSearchViewModel)?
+    private let makeViewModel: (() -> FeatureSearch.UnifiedSearchViewModel)?
     let onPhotoSelect: (String) -> Void
     let onUserSelect: (String) -> Void
     let onCollectionSelect: (String) -> Void
@@ -23,7 +24,7 @@ struct SearchView: View {
     init(
         initialQuery: String = "",
         initialViewModel: SearchViewModel? = nil,
-        makeViewModel: (() -> shared.UnifiedSearchViewModel)? = nil,
+        makeViewModel: (() -> FeatureSearch.UnifiedSearchViewModel)? = nil,
         onPhotoSelect: @escaping (String) -> Void,
         onUserSelect: @escaping (String) -> Void,
         onCollectionSelect: @escaping (String) -> Void)
@@ -72,7 +73,7 @@ struct SearchView: View {
                         ScrollView {
                             VStack(spacing: 16) {
                                 switch viewModel.activeTab {
-                                case .photos:
+                                case .PHOTOS:
                                     HStack(alignment: .top, spacing: 8) {
                                         ForEach(0..<columnCount, id: \.self) { _ in
                                             VStack(spacing: 8) {
@@ -84,14 +85,14 @@ struct SearchView: View {
                                         }
                                     }
                                     .padding(.horizontal, 8)
-                                case .collections:
+                                case .COLLECTIONS:
                                     VStack(spacing: 16) {
                                         ForEach(0..<3, id: \.self) { _ in
                                             CollectionMosaicCardSkeleton()
                                         }
                                     }
                                     .padding(.horizontal, 16)
-                                case .users:
+                                case .USERS:
                                     VStack(spacing: 12) {
                                         ForEach(0..<4, id: \.self) { _ in
                                             HStack(spacing: 16) {
@@ -114,8 +115,6 @@ struct SearchView: View {
                                         }
                                     }
                                     .padding(.horizontal, 16)
-                                default:
-                                    EmptyView()
                                 }
                             }
                             .padding(.top, 10)
@@ -143,7 +142,7 @@ struct SearchView: View {
                         ScrollView {
                             VStack(spacing: 12) {
                                 switch viewModel.activeTab {
-                                case .photos:
+                                case .PHOTOS:
                                     if viewModel.photos.isEmpty {
                                         NoSearchResultsView()
                                     } else {
@@ -170,7 +169,7 @@ struct SearchView: View {
                                             .padding(.top, 4)
                                     }
 
-                                case .collections:
+                                case .COLLECTIONS:
                                     if viewModel.collections.isEmpty {
                                         NoSearchResultsView()
                                     } else {
@@ -202,7 +201,7 @@ struct SearchView: View {
                                         .padding(.top, 4)
                                     }
 
-                                case .users:
+                                case .USERS:
                                     if viewModel.users.isEmpty {
                                         NoSearchResultsView()
                                     } else {
@@ -234,9 +233,6 @@ struct SearchView: View {
                                         .padding(.horizontal, 16)
                                         .padding(.top, 4)
                                     }
-
-                                default:
-                                    EmptyView()
                                 }
 
                                 if viewModel.isLoadingMore {
@@ -336,9 +332,9 @@ struct SearchTabBar: View {
     let onSelect: (SearchTab) -> Void
 
     private let tabs: [(tab: SearchTab, title: String)] = [
-        (.photos, "Photos"),
-        (.collections, "Collections"),
-        (.users, "Users"),
+        (.PHOTOS, "Photos"),
+        (.COLLECTIONS, "Collections"),
+        (.USERS, "Users"),
     ]
 
     var body: some View {

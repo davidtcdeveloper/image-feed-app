@@ -1,4 +1,6 @@
-import shared
+import CoreModel
+import FeatureFeed
+import Shared
 import SwiftUI
 
 struct PhotosFeedTabView: View {

@@ -1,4 +1,5 @@
-import shared
+import CoreModel
+import FeatureCollections
 import SwiftUI
 
 struct CollectionsFeedView: View {
@@ -9,13 +10,13 @@ struct CollectionsFeedView: View {
     @State private var containerWidth: CGFloat = 0
 
     @State private var viewModel: CollectionsFeedViewModel?
-    private let makeViewModel: (() -> shared.CollectionsFeedViewModel)?
+    private let makeViewModel: (() -> FeatureCollections.CollectionsFeedViewModel)?
     let onCollectionSelect: (String) -> Void
     let onSearchClick: () -> Void
 
     init(
         initialViewModel: CollectionsFeedViewModel? = nil,
-        makeViewModel: (() -> shared.CollectionsFeedViewModel)? = nil,
+        makeViewModel: (() -> FeatureCollections.CollectionsFeedViewModel)? = nil,
         onCollectionSelect: @escaping (String) -> Void,
         onSearchClick: @escaping () -> Void)
     {
@@ -286,7 +287,7 @@ struct CollectionMosaicCard: View {
                     .glassVibrancy(.primary)
                     .lineLimit(1)
 
-                if let desc = collection.description_, !desc.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if let desc = collection.descriptionText, !desc.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(desc)
                         .font(.subheadline)
                         .glassVibrancy(.secondary)

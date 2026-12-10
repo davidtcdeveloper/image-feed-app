@@ -1,5 +1,6 @@
 import Charts
-import shared
+import CoreModel
+import FeatureProfile
 import SwiftUI
 
 struct UserProfileView: View {
@@ -8,14 +9,14 @@ struct UserProfileView: View {
     @State private var viewModel: UserProfileViewModel?
     @Environment(\.dismiss) private var dismiss
 
-    private let makeViewModel: ((String) -> shared.UserProfileViewModel)?
+    private let makeViewModel: ((String) -> FeatureProfile.UserProfileViewModel)?
     let onPhotoSelect: (String) -> Void
     let onCollectionSelect: (String) -> Void
 
     init(
         username: String,
         initialViewModel: UserProfileViewModel? = nil,
-        makeViewModel: ((String) -> shared.UserProfileViewModel)? = nil,
+        makeViewModel: ((String) -> FeatureProfile.UserProfileViewModel)? = nil,
         onPhotoSelect: @escaping (String) -> Void,
         onCollectionSelect: @escaping (String) -> Void)
     {
@@ -68,31 +69,29 @@ struct UserProfileView: View {
                             // 3. Tab Specific Content View
                             VStack {
                                 switch viewModel.activeTab {
-                                case .portfolio:
+                                case .PORTFOLIO:
                                     GridPhotosList(
                                         photos: viewModel.portfolioPhotos,
                                         isLoading: viewModel.isLoadingContent,
                                         onLoadMore: { viewModel.loadNextPage() },
                                         onSelect: onPhotoSelect)
-                                case .likes:
+                                case .LIKES:
                                     GridPhotosList(
                                         photos: viewModel.likedPhotos,
                                         isLoading: viewModel.isLoadingContent,
                                         onLoadMore: { viewModel.loadNextPage() },
                                         onSelect: onPhotoSelect)
-                                case .collections:
+                                case .COLLECTIONS:
                                     GridCollectionsList(
                                         collections: viewModel.collections,
                                         isLoading: viewModel.isLoadingContent,
                                         onLoadMore: { viewModel.loadNextPage() },
                                         onSelect: onCollectionSelect)
-                                case .insights:
+                                case .INSIGHTS:
                                     InsightsView(
                                         stats: viewModel.stats,
                                         isLoading: viewModel.isLoadingStats,
                                         error: viewModel.error)
-                                default:
-                                    EmptyView()
                                 }
                             }
                         }
@@ -299,7 +298,7 @@ struct ProfileTabPicker: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach([ProfileTab.portfolio, ProfileTab.likes, ProfileTab.collections, ProfileTab.insights], id: \.self) { tab in
+                    ForEach(ProfileTab.allCases, id: \.self) { tab in
                         let isSelected = activeTab == tab
                         Button {
                             onSelect(tab)
@@ -365,25 +364,22 @@ struct ProfileTabPicker: View {
 
     private func tabTitle(for tab: ProfileTab) -> String {
         switch tab {
-        case .portfolio: String(localized: "Photos")
-        case .likes: String(localized: "Likes")
-        case .collections: String(localized: "Collections")
-        case .insights: String(localized: "Insights")
-        default: ""
+        case .PORTFOLIO: String(localized: "Photos")
+        case .LIKES: String(localized: "Likes")
+        case .COLLECTIONS: String(localized: "Collections")
+        case .INSIGHTS: String(localized: "Insights")
         }
     }
 
     private func tabCount(for tab: ProfileTab) -> Int? {
         switch tab {
-        case .portfolio:
-            user.totalPhotos.map { Int(truncating: $0) }
-        case .likes:
-            user.totalLikes.map { Int(truncating: $0) }
-        case .collections:
-            user.totalCollections.map { Int(truncating: $0) }
-        case .insights:
-            nil
-        default:
+        case .PORTFOLIO:
+            user.totalPhotos.map { Int($0) }
+        case .LIKES:
+            user.totalLikes.map { Int($0) }
+        case .COLLECTIONS:
+            user.totalCollections.map { Int($0) }
+        case .INSIGHTS:
             nil
         }
     }

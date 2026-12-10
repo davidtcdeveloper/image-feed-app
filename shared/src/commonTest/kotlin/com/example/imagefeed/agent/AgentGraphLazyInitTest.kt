@@ -151,7 +151,7 @@ class AgentGraphLazyInitTest {
                 val outbound = mutableListOf<String>()
                 var step = 0
                 val transport =
-                    object : McpTransportBridge {
+                    object : McpTransportBridge() {
                         override fun readNextFrame(): McpInboundFrame {
                             step++
                             return when (step) {

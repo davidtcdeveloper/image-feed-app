@@ -1,4 +1,12 @@
-import shared
+import CoreModel
+import CoreMvi
+import FeatureCollections
+import FeatureDetails
+import FeatureFavorites
+import FeatureFeed
+import FeatureProfile
+import FeatureSearch
+import Shared
 import SwiftUI
 import XCTest
 #if os(iOS)
@@ -61,6 +69,36 @@ final class PlatformNavigationShellTests: XCTestCase {
         XCTAssertTrue(coordinator.isMinimized)
         coordinator.expand()
         XCTAssertFalse(coordinator.isMinimized)
+    }
+
+    func testSwiftExportViewModelStateWatchCastsToConcreteState() {
+        let feedVm = MetroHelper.shared.getFeedViewModel()
+        let feedExp = expectation(description: "FeedState received via iosState.watch")
+        var receivedFeedState: FeedState?
+        let feedCloseable = feedVm.iosState.watch { rawState in
+            if let state = rawState as? FeedState, receivedFeedState == nil {
+                receivedFeedState = state
+                feedExp.fulfill()
+            }
+        }
+        wait(for: [feedExp], timeout: 5.0)
+        XCTAssertNotNil(receivedFeedState)
+        feedCloseable.close()
+        feedVm.clear()
+
+        let searchVm = MetroHelper.shared.getUnifiedSearchViewModel()
+        let searchExp = expectation(description: "UnifiedSearchState received via iosState.watch")
+        var receivedSearchState: UnifiedSearchState?
+        let searchCloseable = searchVm.iosState.watch { rawState in
+            if let state = rawState as? UnifiedSearchState, receivedSearchState == nil {
+                receivedSearchState = state
+                searchExp.fulfill()
+            }
+        }
+        wait(for: [searchExp], timeout: 5.0)
+        XCTAssertNotNil(receivedSearchState)
+        searchCloseable.close()
+        searchVm.clear()
     }
 
     #if os(macOS)

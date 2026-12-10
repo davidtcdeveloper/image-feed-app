@@ -1,5 +1,12 @@
-import shared
+import CoreModel
+import CoreMvi
+import FeatureCollections
 import SwiftUI
+
+typealias SharedCollectionDetailViewModel = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailViewModel
+private typealias CollectionDetailState = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailState
+private typealias CollectionDetailEffect = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailEffect
+private typealias CollectionDetailIntent = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailIntent
 
 @MainActor
 @Observable
@@ -12,7 +19,7 @@ final class CollectionDetailViewModel {
     var error: String?
     var hasReachedEnd = false
 
-    private let viewModel: shared.CollectionDetailViewModel?
+    private let viewModel: SharedCollectionDetailViewModel?
     @ObservationIgnored private nonisolated(unsafe) var stateCloseable: Closeable?
     @ObservationIgnored private nonisolated(unsafe) var effectsCloseable: Closeable?
 
@@ -35,13 +42,13 @@ final class CollectionDetailViewModel {
     }
     #endif
 
-    init(makeViewModel: @escaping () -> shared.CollectionDetailViewModel) {
+    init(makeViewModel: @escaping () -> SharedCollectionDetailViewModel) {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateCloseable = viewModel.iosState.watch { [weak self] state in
+        self.stateCloseable = viewModel.iosState.watch { [weak self] rawState in
             MainActor.assumeIsolated {
-                guard let self, let state else { return }
+                guard let self, let state = rawState as? CollectionDetailState else { return }
                 if self.collection != state.collection {
                     self.collection = state.collection
                 }
@@ -67,33 +74,33 @@ final class CollectionDetailViewModel {
             }
         }
 
-        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] effect in
+        self.effectsCloseable = viewModel.iosEffects.watch { [weak self] rawEffect in
             MainActor.assumeIsolated {
-                guard let self, let effect else { return }
+                guard let self, let effect = rawEffect as? CollectionDetailEffect else { return }
                 self.handleEffect(effect)
             }
         }
     }
 
     private func handleEffect(_ effect: CollectionDetailEffect) {
-        switch effect {
-        case let showError as CollectionDetailEffectShowError:
-            error = showError.error.localizedMessage
-        default:
+        switch effect.sealedType() {
+        case .showError(let showError):
+            error = showError.value.error.localizedMessage
+        case .navigateBack:
             break
         }
     }
 
     func loadNextPhotosPage() {
-        viewModel?.dispatch(intent: CollectionDetailIntentLoadNextPage.shared)
+        viewModel?.dispatch(intent: CollectionDetailIntent.LoadNextPage.shared)
     }
 
     func refresh() {
-        viewModel?.dispatch(intent: CollectionDetailIntentRefresh.shared)
+        viewModel?.dispatch(intent: CollectionDetailIntent.Refresh.shared)
     }
 
     func trackDownload(photo: Photo) {
-        viewModel?.dispatch(intent: CollectionDetailIntentTrackDownload(photo: photo))
+        viewModel?.dispatch(intent: CollectionDetailIntent.TrackDownload(photo: photo))
     }
 
     deinit {

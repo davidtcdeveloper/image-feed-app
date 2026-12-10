@@ -1,4 +1,4 @@
-import shared
+import CoreModel
 import XCTest
 #if os(iOS)
 @testable import iosApp
@@ -77,9 +77,9 @@ final class DetachedPhotoDetailTests: XCTestCase {
                     photos: "https://api.unsplash.com/users/author/photos"),
                 bio: nil,
                 location: nil,
-                totalLikes: KotlinInt(int: 20),
-                totalPhotos: KotlinInt(int: 10),
-                totalCollections: KotlinInt(int: 2),
+                totalLikes: 20,
+                totalPhotos: 10,
+                totalCollections: 2,
                 social: nil),
             links: PhotoLinks(
                 selfLink: "https://api.unsplash.com/photos/test-1",

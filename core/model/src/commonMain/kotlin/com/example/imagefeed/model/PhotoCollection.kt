@@ -16,7 +16,11 @@ data class PhotoCollection(
     val user: User,
     val links: CollectionLinks? = null,
     @SerialName("preview_photos") val previewPhotos: List<PreviewPhoto>? = null,
-)
+) {
+    @Suppress("unused") // Exposed for Swift Export where NSObject.description shadows val description
+    val descriptionText: String?
+        get() = description
+}
 
 @Serializable
 data class PreviewPhoto(

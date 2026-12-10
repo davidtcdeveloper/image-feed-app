@@ -1,5 +1,6 @@
+import CoreModel
 import Foundation
-import shared
+import Shared
 import SwiftUI
 
 @main

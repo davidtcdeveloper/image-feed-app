@@ -1,11 +1,12 @@
-import shared
+import CoreModel
+import FeatureFavorites
 import SwiftUI
 
 struct FavoritesView: View {
     @State private var containerWidth: CGFloat = 0
     @State private var viewModel: FavoritesViewModel?
 
-    private let makeViewModel: (() -> shared.FavoritesViewModel)?
+    private let makeViewModel: (() -> FeatureFavorites.FavoritesViewModel)?
     private let heroNamespace: Namespace.ID?
     private let selectedHeroPhotoId: String?
     private let isHeroOverlayActive: Bool
@@ -18,7 +19,7 @@ struct FavoritesView: View {
 
     init(
         initialViewModel: FavoritesViewModel? = nil,
-        makeViewModel: (() -> shared.FavoritesViewModel)? = nil,
+        makeViewModel: (() -> FeatureFavorites.FavoritesViewModel)? = nil,
         heroNamespace: Namespace.ID? = nil,
         selectedHeroPhotoId: String? = nil,
         isHeroOverlayActive: Bool = false,

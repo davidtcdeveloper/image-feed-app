@@ -1,6 +1,11 @@
-import shared
+import CoreModel
+import FeatureDetails
+import FeatureProfile
+import FeatureSearch
 import SwiftUI
 import XCTest
+
+private typealias PhotoColorEngine = ExportedKotlinPackages.com.example.imagefeed.model.color.PhotoColorEngine
 #if os(iOS)
 @testable import iosApp
 import UIKit

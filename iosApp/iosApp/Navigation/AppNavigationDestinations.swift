@@ -1,4 +1,5 @@
-import shared
+import CoreModel
+import Shared
 import SwiftUI
 
 // MARK: - Frame-0 Preview Cache Seeding (Legacy Static Facade for Tests)
