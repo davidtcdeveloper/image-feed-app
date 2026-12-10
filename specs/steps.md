@@ -121,6 +121,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **105** | Android Desktop Windowing & Chromebook Compatibility | Final | [`105_android_desktop_and_chromebook_compatibility.md`](archive/105_android_desktop_and_chromebook_compatibility.md) | [Design & Nav](../wiki/design-systems-and-navigation.md) |
 | **106** | Android Flexible Text Container Heights | Final | [`106_android_flexible_text_container_heights.md`](archive/106_android_flexible_text_container_heights.md) | [Design & Nav](../wiki/design-systems-and-navigation.md) |
 | **107** | Android Search Material 3 Tabs & Popular Topic Cards | Final | [`107_android_search_material_tabs_and_topics.md`](archive/107_android_search_material_tabs_and_topics.md) | [Design & Nav](../wiki/design-systems-and-navigation.md) |
+| **108** | Protocol-Agnostic Agent Core, Backpressure Engine & MCP JSON-RPC Router (`:core-agent`) | Final | [`108_core_agent_protocol_and_backpressure.md`](archive/108_core_agent_protocol_and_backpressure.md) | — |
 
 ---
 

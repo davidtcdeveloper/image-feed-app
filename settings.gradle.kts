@@ -39,6 +39,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "image-feed-app"
 
+include(":core-agent")
+project(":core-agent").projectDir = file("core/agent")
 include(":core-database")
 project(":core-database").projectDir = file("core/database")
 include(":core-model")

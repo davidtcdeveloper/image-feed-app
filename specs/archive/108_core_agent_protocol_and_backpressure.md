@@ -1,7 +1,7 @@
 # 108 — Protocol-Agnostic Agent Core, Backpressure Engine & MCP JSON-RPC Router (`:core-agent`)
 
-* **Status:** Approved
-* **Parent Research:** [`apple_mcp_server_support.md`](researches/apple_mcp_server_support.md)
+* **Status:** Implemented (Final)
+* **Parent Research:** [`apple_mcp_server_support.md`](../researches/apple_mcp_server_support.md)
 * **Wave:** 1 (parallel with 111)
 * **Depends On:** None
 * **Disjoint Ownership:** `settings.gradle.kts`, `core/agent/**` *(new module)*
@@ -60,12 +60,20 @@ None (deferred to Spec `110` once the end-to-end MCP feature lands, or documente
 None.
 
 ## Acceptance Criteria
-- [ ] `:core-agent` builds as a pure KMP library depending only on `:core-model`, `kotlinx-coroutines-core`, and `kotlinx-serialization-json`.
-- [ ] All public APIs in `:core-agent` are non-nullable (`AGENTS.md` Invariant 3).
-- [ ] `AgentInputValidator` enforces `^[A-Za-z0-9_-]{1,64}$` on IDs and clamps all numeric parameters (`per_page`, `count`, `max_images`, `image_width_px`, `quality`, `limit`, `offset`).
-- [ ] `BackpressureController` enforces `capacity = 32` queueing, `10s` queue timeout (`TestTimeSource`), segmented `Semaphore` pools (`3`/`2`/`2`), and `15s` `429`/`403` cooldown gating.
-- [ ] `McpProtocolAdapter` passes `commonTest` suites covering JSON-RPC 2.0 error codes, pre-init gating, `initialize` version negotiation (`2025-06-18` / `2025-03-26`), `tools/list`, `tools/call`, `resources/read`, and `notifications/cancelled` job preemption.
-- [ ] Zero compiler, `ktlint`, or `detekt` warnings.
+- [x] `:core-agent` builds as a pure KMP library depending only on `:core-model`, `kotlinx-coroutines-core`, and `kotlinx-serialization-json`.
+- [x] All public APIs in `:core-agent` are non-nullable (`AGENTS.md` Invariant 3).
+- [x] `AgentInputValidator` enforces `^[A-Za-z0-9_-]{1,64}$` on IDs and clamps all numeric parameters (`per_page`, `count`, `max_images`, `image_width_px`, `quality`, `limit`, `offset`).
+- [x] `BackpressureController` enforces `capacity = 32` queueing, `10s` queue timeout (`TestTimeSource`), segmented `Semaphore` pools (`3`/`2`/`2`), and `15s` `429`/`403` cooldown gating.
+- [x] `McpProtocolAdapter` passes `commonTest` suites covering JSON-RPC 2.0 error codes, pre-init gating, `initialize` version negotiation (`2025-06-18` / `2025-03-26`), `tools/list`, `tools/call`, `resources/read`, and `notifications/cancelled` job preemption.
+- [x] Zero compiler, `ktlint`, or `detekt` warnings.
+
+## Verification Record
+* **Verified**:
+  * `./gradlew :core-agent:allTests :core-agent:ktlintCheck :core-agent:detektMetadataCommonMain --console=plain` (18/18 `commonTest` cases passed across `testAndroidHostTest`, `macosArm64Test`, and `iosSimulatorArm64Test`; 0 `:core-agent` compiler, `ktlint`, or `detekt` warnings).
+  * `./gradlew :core-agent:compileKotlinIosSimulatorArm64 :core-agent:compileKotlinMacosArm64 :androidApp:assembleDebug ktlintCheck detekt --rerun-tasks --console=plain` (BUILD SUCCESSFUL; pre-existing `LongParameterList` detekt warnings only in unrelated `PhotoDetailsScreen.kt`).
+* **Unverified / Gaps**:
+  * Real `:shared` `AgentGraph` Metro wiring (deferred to Spec `109`).
+  * Real POSIX `stdio` `FrameTransport` & `macosApp`/`iosApp` Xcode integration (deferred to Spec `110`).
 
 ## Verification Plan
 * **Module Tests**: `./gradlew :core-agent:allTests` (Android host, `iosSimulatorArm64`, `macosArm64`).
