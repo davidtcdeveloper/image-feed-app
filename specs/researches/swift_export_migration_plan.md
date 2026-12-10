@@ -1,11 +1,15 @@
 # Objective-C Export to Kotlin Swift Export Migration Plan
 
-* **Status:** Accepted
+* **Status:** Decomposed
 * **Date:** 2026-12-10
 * **Source:** Kotlin Swift Export Migration Guide (`https://kotlinlang.org/docs/native-swift-export-migration-guide.html`)
 * **Target Platforms:** iOS (`17.0` → `18.0+`, `iosApp` & `iosAppWidgetExtension`), macOS (`14.0` → `15.0+`, `macosApp` & `macosAppWidgetExtension`); Android (`minSdk 29`, `targetSdk 37`, `androidApp`) unaffected at runtime but verified for Kotlin `2.5.0+` toolchain parity
 * **Scope:** [`gradle/libs.versions.toml`](../../gradle/libs.versions.toml), [`gradle.properties`](../../gradle.properties), [`shared/build.gradle.kts`](../../shared/build.gradle.kts), [`shared-widget/build.gradle.kts`](../../shared-widget/build.gradle.kts), [`core/mvi/**`](../../core/mvi/build.gradle.kts), DI modules with `@HiddenFromObjC`, [`iosApp/project.yml`](../../iosApp/project.yml), `iosApp/WidgetExtension/**`, `iosApp/iosApp/**`, `iosApp/iosAppTests/**`, [`wiki/architecture-and-modules.md`](../../wiki/architecture-and-modules.md), [`.agents/skills/verification-and-linting/SKILL.md`](../../.agents/skills/verification-and-linting/SKILL.md)
-* **Child Specs:** Pending
+* **Child Specs:**
+  * [`111_kotlin_2_5_toolchain_and_apple_deployment_targets.md`](../111_kotlin_2_5_toolchain_and_apple_deployment_targets.md) (Wave 1, `Approved`)
+  * [`112_shared_widget_swift_export_pilot.md`](../112_shared_widget_swift_export_pilot.md) (Wave 2, `Approved`)
+  * [`113_shared_swift_export_and_callsite_migration.md`](../113_shared_swift_export_and_callsite_migration.md) (Wave 3, `Approved`)
+  * [`114_swift_async_sequence_and_interop_cleanup.md`](../114_swift_async_sequence_and_interop_cleanup.md) (Wave 4, `Approved`)
 
 ---
 

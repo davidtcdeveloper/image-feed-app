@@ -1,11 +1,14 @@
 # Apple Headless MCP Server Support — Feasibility & Architecture Evaluation
 
-* **Status:** Accepted
+* **Status:** Decomposed
 * **Date:** 2026-12-10
 * **Source:** Internal product & architecture feasibility exploration
 * **Target Platforms:** iOS Simulator (`17.0+`, `iosApp --mcp` via `xcrun simctl spawn`) & macOS (`14.0+`, `macosApp --mcp` direct CLI), backed by shared Kotlin Multiplatform (`:core-agent`, `:shared`)
 * **Scope:** Headless CLI startup bypass in [`iosApp/iosApp/App/iOSApp.swift`](../../iosApp/iosApp/App/iOSApp.swift), protocol-agnostic capability & backpressure core (`:core-agent`), MCP JSON-RPC 2.0 adapter, lazy Metro `AgentGraph` bindings in `:shared` reusing existing `:feature-*` and `:core-*` repositories, hybrid Base64/`resource_link` image pipeline, iOS Simulator container path resolution in `:core-database`, and `scripts/mcp-server.sh` CLI wrapper.
-* **Child Specs:** Pending
+* **Child Specs:**
+  * [`108_core_agent_protocol_and_backpressure.md`](../108_core_agent_protocol_and_backpressure.md) (Wave 1, `Approved`)
+  * [`109_shared_agent_graph_handlers_and_image_pipeline.md`](../109_shared_agent_graph_handlers_and_image_pipeline.md) (Wave 2, `Approved`)
+  * [`110_apple_mcp_headless_entry_and_stdio_transport.md`](../110_apple_mcp_headless_entry_and_stdio_transport.md) (Wave 3, `Approved`)
 
 ---
 
@@ -235,7 +238,7 @@ Upon user approval (`Accepted`), this research will decompose cleanly into **thr
 | Wave | Planned Spec | Scope & Ownership | Verification Target |
 | :---: | :--- | :--- | :--- |
 | **Wave 1** | **Spec A: Protocol-Agnostic Agent Core, Backpressure Engine & MCP JSON-RPC Router (`:core-agent`)** | `settings.gradle.kts`, `core/agent/**` (non-nullable `AgentToolDefinition`, `AgentResponse`, `BackpressureController`, `FrameTransport`, `McpProtocolAdapter`, ID validator, `commonTest` suite) | `./gradlew :core-agent:allTests :core-agent:ktlintCheck :core-agent:detekt` |
-| **Wave 2** *(Depends on Wave 1)* | **Spec B: Shared Headless `AgentGraph`, Feature Capability Handlers & Image Pipeline (`:shared`, `:core-database`)** | `shared/build.gradle.kts`, `shared/src/commonMain/kotlin/com/example/imagefeed/agent/**` (Metro `AgentGraph` with lazy `Provider<T>`, all 16 tools + 6 resources, `ImageFetchPipeline`, `McpServerBridge`), `core/database/src/appleMain/.../FavoritesDatabase.apple.kt` (`IMAGEFEED_DATA_DIR`), `commonTest` + `macosArm64Test` with `ktor-client-mock` & fakes | `./gradlew :shared:allTests :androidApp:assembleDebug ktlintCheck detekt` |
+| **Wave 2** *(Depends on Wave 1)* | **Spec B: Shared Headless `AgentGraph`, Feature Capability Handlers & Image Pipeline (`:shared`, `:core-database`)** | `shared/build.gradle.kts`, `shared/src/commonMain/kotlin/com/example/imagefeed/agent/**` (Metro `AgentGraph` with lazy `Provider<T>`, all 17 tools + 6 resources, `ImageFetchPipeline`, `McpServerBridge`), `core/database/src/appleMain/.../FavoritesDatabase.apple.kt` (`IMAGEFEED_DATA_DIR`), `commonTest` + `macosArm64Test` with `ktor-client-mock` & fakes | `./gradlew :shared:allTests :androidApp:assembleDebug ktlintCheck detekt` |
 | **Wave 3** *(Depends on Wave 2)* | **Spec C: Apple `--mcp` Headless Entry Point, POSIX `stdio` Transport & `scripts/mcp-server.sh` (`iosApp`, `macosApp`, `scripts/`)** | `iosApp/iosApp/App/iOSApp.swift`, `iosApp/iosApp/MCP/**` (`McpHeadlessRunner`, `PosixStdioTransport` with `dup`/`dup2`), `iosApp/iosAppTests/McpHeadlessTests.swift`, `scripts/mcp-server.sh`, `wiki/` updates | `xcodegen`, `iosApp` + `macosApp` builds & tests, end-to-end CLI smoke tests on `macosApp --mcp` & `xcrun simctl spawn` `iosApp --mcp` |
 
 ---
