@@ -72,7 +72,7 @@ final class DetachedPhotoDetailTests: XCTestCase {
                     medium: "https://example.com/m.jpg",
                     large: "https://example.com/l.jpg"),
                 links: UserLinks(
-                    self: "https://api.unsplash.com/users/author",
+                    selfLink: "https://api.unsplash.com/users/author",
                     html: "https://unsplash.com/@author",
                     photos: "https://api.unsplash.com/users/author/photos"),
                 bio: nil,
@@ -82,7 +82,7 @@ final class DetachedPhotoDetailTests: XCTestCase {
                 totalCollections: KotlinInt(int: 2),
                 social: nil),
             links: PhotoLinks(
-                self: "https://api.unsplash.com/photos/test-1",
+                selfLink: "https://api.unsplash.com/photos/test-1",
                 html: "https://unsplash.com/photos/test-1",
                 download: "https://unsplash.com/photos/test-1/download",
                 downloadLocation: "https://api.unsplash.com/photos/test-1/download"),

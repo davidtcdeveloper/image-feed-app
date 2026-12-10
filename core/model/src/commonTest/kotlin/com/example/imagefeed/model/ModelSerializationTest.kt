@@ -46,14 +46,14 @@ class ModelSerializationTest {
                             ),
                         links =
                             UserLinks(
-                                self = "https://api.unsplash.com/users/johndoe",
+                                selfLink = "https://api.unsplash.com/users/johndoe",
                                 html = "https://unsplash.com/@johndoe",
                                 photos = "https://api.unsplash.com/users/johndoe/photos",
                             ),
                     ),
                 links =
                     PhotoLinks(
-                        self = "https://api.unsplash.com/photos/photo_123",
+                        selfLink = "https://api.unsplash.com/photos/photo_123",
                         html = "https://unsplash.com/photos/photo_123",
                         download = "https://unsplash.com/photos/photo_123/download",
                         downloadLocation = "https://api.unsplash.com/photos/photo_123/download?ixid=123",
@@ -129,7 +129,7 @@ class ModelSerializationTest {
                             ),
                         links =
                             UserLinks(
-                                self = "https://api.unsplash.com/users/curator",
+                                selfLink = "https://api.unsplash.com/users/curator",
                                 html = "https://unsplash.com/@curator",
                                 photos = "https://api.unsplash.com/users/curator/photos",
                             ),

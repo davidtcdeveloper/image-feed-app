@@ -41,7 +41,7 @@ object CorePreviewFixtures {
                 ),
             links =
                 UserLinks(
-                    self = "https://api.unsplash.com/users/clara_mendes",
+                    selfLink = "https://api.unsplash.com/users/clara_mendes",
                     html = "https://unsplash.com/@clara_mendes",
                     photos = "https://api.unsplash.com/users/clara_mendes/photos",
                 ),
@@ -72,7 +72,7 @@ object CorePreviewFixtures {
             user = sampleUser1,
             links =
                 PhotoLinks(
-                    self = "https://api.unsplash.com/photos/photo_1",
+                    selfLink = "https://api.unsplash.com/photos/photo_1",
                     html = "https://unsplash.com/photos/photo_1",
                     download = "https://unsplash.com/photos/photo_1/download",
                     downloadLocation = "https://api.unsplash.com/photos/photo_1/download?ixid=fixture",

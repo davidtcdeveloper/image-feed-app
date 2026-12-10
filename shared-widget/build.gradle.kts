@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.export.SwiftExportVisibility
+import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
+
 plugins {
     alias(libs.plugins.imagefeed.kmp.library)
     alias(libs.plugins.kotlin.serialization)
@@ -9,11 +12,18 @@ kotlin {
         namespace = "com.example.imagefeed.widget"
     }
 
-    targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
-        binaries.framework {
-            baseName = "WidgetShared"
-            isStatic = true
-            export(dependencies.project(":core-model"))
+    @OptIn(ExperimentalSwiftExportDsl::class)
+    export {
+        swift {
+            moduleName = "WidgetShared"
+            rootPackage = "com.example.imagefeed.widget"
+            xcodeIntegration {
+                configure(project(":core-model")) {
+                    moduleName = "CoreModel"
+                    rootPackage = "com.example.imagefeed.model"
+                }
+                configure(project(":core-network"), SwiftExportVisibility.HIDDEN)
+            }
         }
     }
 

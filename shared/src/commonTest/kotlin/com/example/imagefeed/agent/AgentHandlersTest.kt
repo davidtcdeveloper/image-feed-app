@@ -67,7 +67,7 @@ class AgentHandlersTest {
             user = sampleUser,
             links =
                 PhotoLinks(
-                    self = "https://api.unsplash.com/photos/p1",
+                    selfLink = "https://api.unsplash.com/photos/p1",
                     html = "https://unsplash.com/photos/p1",
                     download = "https://unsplash.com/photos/p1/download",
                     downloadLocation = "https://api.unsplash.com/photos/p1/download",

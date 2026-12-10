@@ -1,4 +1,5 @@
 import AppIntents
+import CoreModel
 import Foundation
 import WidgetKit
 import WidgetShared
@@ -16,13 +17,17 @@ struct RefreshDailyPhotoIntent: AppIntent {
             DailyPhotoCache.Empty.shared
         }
 
-        let result = try await WidgetMetroHelper.shared.resolveDailyPhoto(
+        let result = try await di.WidgetMetroHelper.shared.resolveDailyPhoto(
             localDateKey: dateKey,
             cache: cache,
             forceRefresh: true)
 
-        if let success = result as? DailyPhotoResult.Success {
-            store.save(photoJson: success.photoJson, dateKey: success.localDateKey)
+        switch result.sealedType() {
+        case .success(let success):
+            let value = success.value
+            store.save(photoJson: value.photoJson, dateKey: value.localDateKey)
+        case .error:
+            break
         }
 
         WidgetCenter.shared.reloadTimelines(ofKind: DailyPhotoWidgetConstants.widgetKind)

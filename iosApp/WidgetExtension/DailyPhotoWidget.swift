@@ -1,4 +1,5 @@
 import AppIntents
+import CoreModel
 import SwiftUI
 import WidgetKit
 import WidgetShared

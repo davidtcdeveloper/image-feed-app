@@ -52,7 +52,7 @@ class ImageFetchPipelineTest {
                 ),
             links =
                 PhotoLinks(
-                    self = "https://api.unsplash.com/photos/$id",
+                    selfLink = "https://api.unsplash.com/photos/$id",
                     html = "https://unsplash.com/photos/$id",
                     download = "https://unsplash.com/photos/$id/download",
                     downloadLocation = "https://api.unsplash.com/photos/$id/download",

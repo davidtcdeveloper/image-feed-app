@@ -35,7 +35,7 @@ enum UIPreviewFixtures {
             medium: "https://fixture.imagefeed.local/avatar_1",
             large: "https://fixture.imagefeed.local/avatar_1"),
         links: UserLinks(
-            self: "https://api.unsplash.com/users/clara_mendes",
+            selfLink: "https://api.unsplash.com/users/clara_mendes",
             html: "https://unsplash.com/@clara_mendes",
             photos: "https://api.unsplash.com/users/clara_mendes/photos"),
         bio: "Architectural & alpine landscape photographer documenting Nordic light.",
@@ -58,7 +58,7 @@ enum UIPreviewFixtures {
             medium: "https://fixture.imagefeed.local/avatar_2",
             large: "https://fixture.imagefeed.local/avatar_2"),
         links: UserLinks(
-            self: "https://api.unsplash.com/users/lucas_almeida",
+            selfLink: "https://api.unsplash.com/users/lucas_almeida",
             html: "https://unsplash.com/@lucas_almeida",
             photos: "https://api.unsplash.com/users/lucas_almeida/photos"),
         bio: "Minimalist street and coastal essays.",
@@ -80,7 +80,7 @@ enum UIPreviewFixtures {
         urls: sampleUrls,
         user: userOne,
         links: PhotoLinks(
-            self: "https://api.unsplash.com/photos/photo_1",
+            selfLink: "https://api.unsplash.com/photos/photo_1",
             html: "https://unsplash.com/photos/photo_1",
             download: "https://unsplash.com/photos/photo_1/download",
             downloadLocation: "https://api.unsplash.com/photos/photo_1/download?ixid=fixture"),

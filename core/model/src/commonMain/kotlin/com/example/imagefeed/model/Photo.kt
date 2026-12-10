@@ -97,14 +97,14 @@ data class ProfileImage(
 
 @Serializable
 data class UserLinks(
-    val self: String,
+    @SerialName("self") val selfLink: String,
     val html: String,
     val photos: String,
 )
 
 @Serializable
 data class PhotoLinks(
-    val self: String,
+    @SerialName("self") val selfLink: String,
     val html: String,
     val download: String,
     @SerialName("download_location") val downloadLocation: String,

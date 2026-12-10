@@ -483,11 +483,11 @@ class PhotoDetailsImmersiveTest {
                         username = "tester",
                         name = "Test Photographer",
                         profileImage = ProfileImage(small = "", medium = "", large = ""),
-                        links = UserLinks(self = "", html = "", photos = ""),
+                        links = UserLinks(selfLink = "", html = "", photos = ""),
                     ),
                 links =
                     PhotoLinks(
-                        self = "",
+                        selfLink = "",
                         html = "",
                         download = "",
                         downloadLocation = "",

@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreModel
 import Foundation
 import WidgetKit
 import WidgetShared
@@ -31,11 +32,14 @@ struct DailyPhotoTimelineProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (DailyPhotoEntry) -> Void) {
         if context.isPreview {
-            if let cached = DailyPhotoUserDefaultsStore.standard.loadCache(),
-               let decoded = WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson) as? DecodePhotoResult.Success
-            {
-                completion(DailyPhotoEntry(date: Date(), content: .photoOnly(photo: decoded.photo)))
-                return
+            if let cached = DailyPhotoUserDefaultsStore.standard.loadCache() {
+                switch di.WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson).sealedType() {
+                case .success(let decoded):
+                    completion(DailyPhotoEntry(date: Date(), content: .photoOnly(photo: decoded.value.photo)))
+                    return
+                case .empty, .invalid:
+                    break
+                }
             }
             completion(DailyPhotoEntry.placeholder())
             return
@@ -75,33 +79,36 @@ struct DailyPhotoTimelineProvider: TimelineProvider {
             displayScale: currentDisplayScale())
 
         do {
-            let result = try await WidgetMetroHelper.shared.resolveDailyPhoto(
+            let result = try await di.WidgetMetroHelper.shared.resolveDailyPhoto(
                 localDateKey: dateKey,
                 cache: cache,
                 forceRefresh: false)
 
-            if let success = result as? DailyPhotoResult.Success {
-                store.save(photoJson: success.photoJson, dateKey: success.localDateKey)
-                let entry = await makeEntry(for: success.photo, maxPixelSize: maxPixelSize, date: date)
+            switch result.sealedType() {
+            case .success(let success):
+                let value = success.value
+                store.save(photoJson: value.photoJson, dateKey: value.localDateKey)
+                let entry = await makeEntry(for: value.photo, maxPixelSize: maxPixelSize, date: date)
                 return (entry, DailyPhotoDateHelper.nextLocalMidnight(after: date))
-            }
 
-            if let errorResult = result as? DailyPhotoResult.Error,
-               let fallbackPhoto = errorResult.fallbackPhoto
-            {
-                let entry = await makeEntry(for: fallbackPhoto, maxPixelSize: maxPixelSize, date: date)
-                return (entry, DailyPhotoDateHelper.errorRetryDate(after: date))
+            case .error(let errorResult):
+                if let fallbackPhoto = errorResult.value.fallbackPhoto {
+                    let entry = await makeEntry(for: fallbackPhoto, maxPixelSize: maxPixelSize, date: date)
+                    return (entry, DailyPhotoDateHelper.errorRetryDate(after: date))
+                }
+                return (
+                    DailyPhotoEntry(date: date, content: .unavailable),
+                    DailyPhotoDateHelper.errorRetryDate(after: date))
             }
-
-            return (
-                DailyPhotoEntry(date: date, content: .unavailable),
-                DailyPhotoDateHelper.errorRetryDate(after: date))
         } catch {
-            if let cached = store.loadCache(),
-               let decoded = WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson) as? DecodePhotoResult.Success
-            {
-                let entry = DailyPhotoEntry(date: date, content: .photoOnly(photo: decoded.photo))
-                return (entry, DailyPhotoDateHelper.errorRetryDate(after: date))
+            if let cached = store.loadCache() {
+                switch di.WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson).sealedType() {
+                case .success(let decoded):
+                    let entry = DailyPhotoEntry(date: date, content: .photoOnly(photo: decoded.value.photo))
+                    return (entry, DailyPhotoDateHelper.errorRetryDate(after: date))
+                case .empty, .invalid:
+                    break
+                }
             }
 
             return (

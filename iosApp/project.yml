@@ -265,7 +265,7 @@ targets:
           fi
           if [ -z "$KOTLIN_WIDGET_BUILD_INVOKED" ]; then
             export KOTLIN_WIDGET_BUILD_INVOKED=1
-            "$SRCROOT/../gradlew" -p "$SRCROOT/.." :shared-widget:embedAndSignAppleFrameworkForXcode
+            "$SRCROOT/../gradlew" -p "$SRCROOT/.." :shared-widget:embedSwiftExportForXcode
           fi
         shell: /bin/sh
 
@@ -327,6 +327,6 @@ targets:
           fi
           if [ -z "$KOTLIN_WIDGET_BUILD_INVOKED" ]; then
             export KOTLIN_WIDGET_BUILD_INVOKED=1
-            "$SRCROOT/../gradlew" -p "$SRCROOT/.." :shared-widget:embedAndSignAppleFrameworkForXcode
+            "$SRCROOT/../gradlew" -p "$SRCROOT/.." :shared-widget:embedSwiftExportForXcode
           fi
         shell: /bin/sh

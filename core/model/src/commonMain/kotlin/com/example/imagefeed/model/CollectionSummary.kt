@@ -16,7 +16,7 @@ data class CollectionSummary(
 
 @Serializable
 data class CollectionLinks(
-    val self: String,
+    @SerialName("self") val selfLink: String,
     val html: String,
     val photos: String,
     val related: String? = null,
