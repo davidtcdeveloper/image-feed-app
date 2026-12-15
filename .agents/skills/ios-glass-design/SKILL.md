@@ -29,14 +29,14 @@ Never place sibling or nested `LazyVStack` columns inside `HStack` for multi-col
 
 - Never configure opaque `UITabBarAppearance` / `UINavigationBarAppearance`.
 - **iOS 26+ (`#available(iOS 26.0, *)`)**: In [`PlatformNavigationShell.swift`](../../../iosApp/iosApp/Navigation/PlatformNavigationShell.swift), use native 4-tab `TabView` (`Tab(..., role: .search)` + `.tabBarMinimizeBehavior(.onScrollDown)`), driving `Tab`-root `.toolbarVisibility(..., for: .tabBar)` from `isCapsuleVisible`; never force `.toolbar(.visible, for: .tabBar)` or suppress `UITabBar` on root tabs (`adaptiveTabBarVisibility(hideOnModernOS:)`).
-- **iOS 17–25**: Isolate `UITabBar` suppression, `CapsuleScrollCoordinator`, and `FloatingTabCapsule` behind `#unavailable(iOS 26)`.
+- **iOS 18–25**: Isolate `UITabBar` suppression, `CapsuleScrollCoordinator`, and `FloatingTabCapsule` behind `#unavailable(iOS 26)`.
 - **macOS**: Expose `.search` in `NavigationSplitView` sidebar, route `⌘F` via `openRootSearch` / `searchFocusTrigger` (no nested search stacks), and keep category/search bars persistent.
 - **Satin Edges & Toolbar Controls**: Never stack `.toolbarBackground(.visible, for: .navigationBar)` above `.safeAreaInset(edge: .top)`. Apply `.satinNavigationBar()` + `.satinScrollEdge()`, `.floatGlass(shape: Capsule())` (inside `.background` so child pills keep Light/Dark contrast), and `PlatformToolbarButton` in child `.toolbar` slots.
 
 ## 4. Motion, Zoom Transitions & Sensory Feedback
 
 - Route pushes through `AppRoute` ([`NavigationContracts.swift`](../../../iosApp/iosApp/DesignSystem/NavigationContracts.swift)) + `.appNavigationDestinations(path:heroNamespace:)` ([`AppNavigationDestinations.swift`](../../../iosApp/iosApp/Navigation/AppNavigationDestinations.swift)), seeding `NavigationPreviewCache` via `@Environment(\.previewSeeder)` (`AppDependencies`).
-- **iOS 18+**: Retire `ZStack` hero overlays; pair `.matchedTransitionSource(id:in:)` (`RoundedRectangle` clipShape, `photo-\(id)` + `user-\(username)` avoiding duplicate dual-pane IDs) with `.navigationTransition(.zoom(sourceID:in:))`. Keep `#unavailable(iOS 18.0)` `ZStack` fallback on iOS 17 and `NavigationStack` (`~250–300ms`) on macOS.
+- **iOS 18+ / macOS 15+**: Pair `.matchedTransitionSource(id:in:)` (`RoundedRectangle` clipShape, `photo-\(id)` + `user-\(username)` avoiding duplicate dual-pane IDs) with `.navigationTransition(.zoom(sourceID:in:))` on iOS, and use `NavigationStack` (`~250–300ms`) on macOS.
 - **Effects & Haptics**: Use `.feedScrollTransition()`, `.symbolEffect(.bounce, value:)` on shuffle/downloads, `.contentTransition(.symbolEffect(.replace))` on stateful toggles, and `GlassEffectContainer` + `.glassEffectID` on co-located OS 26+ controls when `!accessibilityReduceTransparency`. Use `.sensoryFeedback(.impact(weight: .light) / .success, trigger:)` (never UIKit generators).
 
 ## 5. Photo Details, Detents & macOS Compile-Safety

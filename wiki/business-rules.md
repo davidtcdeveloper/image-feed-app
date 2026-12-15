@@ -66,6 +66,6 @@ This page documents both product-domain behaviors and non-business technical/ope
 
 ## 8. Headless MCP Agent Server Rules
 
-* **Read-Only Capability Scope**: `:core-agent` and `AgentGraph` expose strictly read-only tools and resources (17 tools, 6 resource templates); mutating favorite operations and `PhotoDownloadTracker` are excluded (`download_location` is never triggered by MCP inspection).
-* **Rate-Limit & Backpressure Caps**: `BackpressureController` enforces request pacing and concurrency caps across Unsplash API and `ImageFetchPipeline` calls, returning typed MCP JSON-RPC errors when limits are exceeded.
+* **Read-Only Capability Scope**: `:core-agent` and `AgentGraph` expose strictly read-only tools and resources (17 tools, 2 static resources + 4 resource templates); mutating favorite operations and `PhotoDownloadTracker` are excluded (`download_location` is never triggered by MCP inspection).
+* **Rate-Limit, Backpressure & Error Contracts**: `BackpressureController` enforces request pacing and concurrency caps across Unsplash API and `ImageFetchPipeline` calls. Malformed transport/JSON-RPC frames return JSON-RPC protocol errors (`-32700` Parse Error, `-32600` Invalid Request, `-32601` Method Not Found, `-32602` Invalid Params), whereas `tools/call` domain, validation, and rate-limit failures return `CallToolResult(isError = true)`.
 * **In-Memory Image Inspection**: `ImageFetchPipeline` fetches thumbnails in-memory only (bounded dimensions/bytes) without persisting image binaries to disk.

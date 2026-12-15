@@ -23,8 +23,8 @@ A Kotlin Multiplatform (KMP) photo discovery app powered by the public Unsplash 
 | Platform | UI Toolkit & Design System | Minimum Target |
 | :--- | :--- | :--- |
 | **Android** | Jetpack Compose, Material 3 Expressive (`Matte → Satin → Float`), Jetpack Navigation 3, adaptive `ListDetailSceneStrategy` | Android 10 (API 29) |
-| **iOS** | SwiftUI, Liquid Glass (`Matte → Satin → Float`), native iOS 26+ Liquid Glass `TabView` with iOS 17–25 fallback | iOS 17+ |
-| **macOS** | SwiftUI (shared `iosApp/iosApp` sources via XcodeGen), `NavigationSplitView` sidebar, desktop shortcuts (`⌘F`, `⌘S`) | macOS 14+ |
+| **iOS** | SwiftUI, Liquid Glass (`Matte → Satin → Float`), native iOS 26+ Liquid Glass `TabView` with iOS 18–25 fallback | iOS 18+ |
+| **macOS** | SwiftUI (shared `iosApp/iosApp` sources via XcodeGen), `NavigationSplitView` sidebar, desktop shortcuts (`⌘F`, `⌘S`) | macOS 15+ |
 
 All platforms share a single MVI/UDF presentation and data layer compiled via **Metro** DI, enforce Unsplash API guidelines (hotlinking, `ixid` preservation, attribution, download tracking), and adapt column counts and Retina CDN widths to the active pane size.
 
@@ -82,7 +82,7 @@ flowchart TD
 ```
 
 - **Android**: Sealed `AppRoute` keys (`Feed`, `Collections`, `CollectionDetails`, `Favorites`, `Search`, `PhotoDetails`, `UserProfile`) with per-tab backstacks, `SharedTransitionLayout` hero transitions, predictive back, and adaptive `ListDetailSceneStrategy` panes.
-- **iOS & macOS**: Unified `AppRoute` + `.appNavigationDestinations(...)` with iOS 18+ `.navigationTransition(.zoom)` hero transitions, iOS 26+ Liquid Glass `TabView` (falling back to `FloatingTabCapsule` on iOS 17–25), and macOS `NavigationSplitView`.
+- **iOS & macOS**: Unified `AppRoute` + `.appNavigationDestinations(...)` with iOS 18+ `.navigationTransition(.zoom)` hero transitions, iOS 26+ Liquid Glass `TabView` (falling back to `FloatingTabCapsule` on iOS 18–25), and macOS `NavigationSplitView`.
 
 Full routing, backstack, and adaptive scene details live in **[Design Systems & Navigation](wiki/design-systems-and-navigation.md)**.
 
@@ -95,9 +95,9 @@ The codebase uses **Vertical Feature Ownership** with a `:shared` umbrella frame
 | Layer | Modules | Responsibility |
 | :--- | :--- | :--- |
 | **Platform Shells** | `:androidApp`, `:android-core-ui`, `:android-feature-details`, `iosApp` / `macosApp` | Thin Compose and SwiftUI shells (`:android-core-ui` for DesignSystem/theme, `:android-feature-details` for isolated Details + Maps) |
-| **Umbrella** | `:shared` | Aggregates Metro `@DependencyGraph` and exports the static Apple framework (`shared`) |
+| **Umbrella & Widget** | `:shared`, `:shared-widget` | Aggregates Metro `@DependencyGraph` / `WidgetGraph` and exports Apple Swift Export modules (`Shared`, `CoreModel`, `CoreMvi`, `Feature*`, `WidgetShared`) |
 | **Vertical Features** | `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` | Self-contained slices owning ViewModels, repositories, API clients, and `commonTest` suites |
-| **Foundational Core** | `:core-model`, `:core-mvi`, `:core-network`, `:core-database` | `@Serializable` models & `PhotoColorEngine`, MVI base contracts, Ktor client & `BuildKonfig`, Room KMP + `sqlite-bundled` |
+| **Foundational Core** | `:core-model`, `:core-mvi`, `:core-network`, `:core-database`, `:core-agent` | `@Serializable` models & `PhotoColorEngine`, MVI base contracts, Ktor client & `BuildKonfig`, Room KMP + `sqlite-bundled`, MCP protocol adapter & capability registry |
 | **Tooling & Perf** | `build-logic`, `:benchmark` | Gradle convention plugins (`imagefeed.*`) and Android Macrobenchmark / Baseline Profiles |
 
 For the full module dependency graph, Metro DI wiring, coroutine teardown contracts, and historical decisions, see **[Architecture & Modules](wiki/architecture-and-modules.md)** and the **[ADR Index](wiki/adr-index.md)**.
@@ -163,8 +163,8 @@ You can also open the root folder in **Android Studio** (`androidApp` run config
 ./gradlew ktlintFormat
 
 # Swift formatting & linting
-swiftformat --lint .
-swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests
+swiftformat --lint iosApp/iosApp iosApp/iosAppTests iosApp/WidgetExtension
+swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension
 swiftformat .
 
 # Agent lifecycle hooks (TypeScript)

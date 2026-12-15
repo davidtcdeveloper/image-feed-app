@@ -12,7 +12,7 @@ description: >-
 ## 1. Module Boundaries & Swift Interop
 
 - Business logic, domain models, networking, persistence, and MVI presentation live in shared Kotlin (`:core-*`, `:feature-*`, `:shared` umbrella; see [`wiki/architecture-and-modules.md`](../../../wiki/architecture-and-modules.md) for module topology).
-- `:shared` exports `:core-model`, `:core-mvi`, and `:feature-*` to Apple while keeping `:core-network` and `:core-database` `implementation`-scoped so internal types stay hidden from ObjC/Swift.
+- `:shared` exports `Shared`, `CoreModel`, `CoreMvi`, and `Feature*` Swift Export modules to Apple while marking `:core-network`, `:core-database`, `:core-agent`, `ktor-client-core`, `androidx.lifecycle.viewmodel`, and `kotlinx-serialization-core` as `SwiftExportVisibility.HIDDEN` (and keeping `implementation`-scoped internals hidden).
 - `androidApp`, `iosApp`, and `macosApp` remain thin declarative shells; never duplicate data parsing or pagination logic in platform UI.
 - **Non-Nullable Shared APIs**: Avoid nullable parameters and `T?` return types in new Kotlin/Swift APIs; model optionality with sealed input/result types (e.g., [`DailyPhotoResult.kt`](../../../shared-widget/src/commonMain/kotlin/com/example/imagefeed/widget/DailyPhotoResult.kt)) so Swift/ObjC interop avoids optional unwrapping and invalid half-populated states.
 - **Cross-Language Auditing**: Before removing or renaming shared declarations, search both Kotlin (`androidApp/`, `core/`, `feature/`, `shared/`) and Swift (`iosApp/`), and annotate Swift-only declarations with:

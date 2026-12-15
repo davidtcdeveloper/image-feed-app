@@ -26,15 +26,17 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 
 ## Dismissed Issues
 
-### [DISMISSED] ISS-006: Upstream KSP `2.3.6` `nonSelfDeps` Blocks Global Gradle Isolated Projects
-- **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-23 in Spec 78)
-- **Category**: `tooling-friction`
-- **Symptom & Evidence**: Running `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` fails during `:core:database:kspAndroidMain` task creation (`Project ':core:database' cannot access task dependencies directly` in `KSP 2.3.6` `KspSubpluginKt.nonSelfDeps`).
-- **Rationale**: Intentional upstream deferral per [`specs/archive/78_gradle_build_logic_convention_plugins.md`](../specs/archive/78_gradle_build_logic_convention_plugins.md). All `12/13` non-KSP modules pass strict Isolated Projects with zero violations and standard configuration caching (`org.gradle.configuration-cache=true`) works across all targets; documented the Isolated Projects status and intentional omission of `org.gradle.unsafe.isolated-projects=true` in [`wiki/architecture-and-modules.md`](architecture-and-modules.md). Re-evaluate only when upgrading KSP past `2.3.6` and verifying `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true`.
+*(None)*
 
 ---
 
 ## Resolved Issues
+
+### [RESOLVED] ISS-006: Upstream KSP `2.3.6` `nonSelfDeps` Blocks Global Gradle Isolated Projects
+- **Date / Context**: 2026-12-15 (verified in Spec 120 — originally logged 2026-11-23 in Spec 78)
+- **Category**: `tooling-friction`
+- **Symptom & Evidence**: Running `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` previously failed during `:core:database:kspAndroidMain` task creation (`KSP 2.3.6` `KspSubpluginKt.nonSelfDeps`).
+- **Resolution**: Re-tested on KSP `2.3.15` in Spec 120 (`./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true`); succeeded cleanly (`BUILD SUCCESSFUL`, 208 actionable tasks). Documented in [`wiki/architecture-and-modules.md`](architecture-and-modules.md).
 
 ### [RESOLVED] ISS-015: Pre-Existing `:androidApp:lintDebug` Errors Block `./gradlew check`
 - **Date / Context**: 2026-12-10 (originally logged 2026-12-10 in Spec 111 completion)
@@ -64,7 +66,7 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 - **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-25 in Spec 83)
 - **Category**: `tooling-friction`
 - **Symptom & Evidence**: [`.swiftformat`](../.swiftformat) (`--commas always`, `--wrapparameters before-first`) formats multiline initializers with `{` on a new line and retains trailing commas in collection literals, triggering SwiftLint `opening_brace` and `trailing_comma` warnings under [`.swiftlint.yml`](../.swiftlint.yml).
-- **Resolution**: Added `opening_brace` and `trailing_comma` to `disabled_rules` in [`.swiftlint.yml`](../.swiftlint.yml) so `.swiftformat` owns brace wrapping and trailing commas while SwiftLint enforces static rules, split `UIPreviewFixtures.makeView(for:)` in [`UIPreviewFixtures.swift`](../iosApp/iosApp/UIPreviewFixtures.swift) to clear its `function_body_length` error, and documented the tool split in [`.agents/skills/verification-and-linting/SKILL.md`](../.agents/skills/verification-and-linting/SKILL.md) (`swiftformat --lint .` `0/36` and `swiftlint` `0` serious violations).
+- **Resolution**: Added `opening_brace` and `trailing_comma` to `disabled_rules` in [`.swiftlint.yml`](../.swiftlint.yml) so `.swiftformat` owns brace wrapping and trailing commas while SwiftLint enforces static rules, split `UIPreviewFixtures.makeView(for:)` in [`UIPreviewFixtures.swift`](../iosApp/iosApp/Preview/UIPreviewFixtures.swift) to clear its `function_body_length` error, and documented the tool split in [`.agents/skills/verification-and-linting/SKILL.md`](../.agents/skills/verification-and-linting/SKILL.md) (`swiftformat --lint .` `0/36` and `swiftlint` `0` serious violations).
 
 ### [RESOLVED] ISS-008: Wave-2 Spec Ownership Lists Drifted After Spec 83 Extraction (`for: .tabBar` & `⌘F`)
 - **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-26 in Spec 87)
@@ -81,8 +83,8 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 ### [RESOLVED] ISS-010: `SearchScreen` `InputField` Acquires Window Focus on Configuration Rotation
 - **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-26 in Spec 91)
 - **Category**: `code-inconsistency`
-- **Symptom & Evidence**: Rotating [`MainActivity`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) from portrait to landscape while on [`SearchScreen`](../androidApp/src/main/java/com/example/imagefeed/android/SearchScreen.kt) could cause `SearchBarDefaults.InputField`'s `BasicTextField` to receive initial window focus on recreation and auto-expand `ExpandedDockedSearchBar` via M3's touch-mode `onFocusChanged` handler.
-- **Resolution**: Parameterized `searchInputField(canFocus)` in [`SearchScreen.kt`](../androidApp/src/main/java/com/example/imagefeed/android/SearchScreen.kt) using `Modifier.focusProperties { this.canFocus = canFocus }` so collapsed `SearchBar` disables touch-mode initial focus (`!isInTouchMode || state.isSearchActive || searchBarState.targetValue == SearchBarValue.Expanded`) while explicit user taps (`DetectClickFromInteractionSource`), hardware-keyboard navigation, and expanded search bars (`canFocus = true`) remain unaffected; added regression test `collapsedSearchBarIgnoresWindowFocusOnConfigurationRecreationAndExpandsOnTap` in [`SearchScreenInsetsTest.kt`](../androidApp/src/androidTest/java/com/example/imagefeed/android/SearchScreenInsetsTest.kt) and verified on `Resizable_Experimental` AVD (`:androidApp:connectedDebugAndroidTest`).
+- **Symptom & Evidence**: Rotating [`MainActivity`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) from portrait to landscape while on [`SearchScreen`](../androidApp/src/main/java/com/example/imagefeed/android/features/search/SearchScreen.kt) could cause `SearchBarDefaults.InputField`'s `BasicTextField` to receive initial window focus on recreation and auto-expand `ExpandedDockedSearchBar` via M3's touch-mode `onFocusChanged` handler.
+- **Resolution**: Parameterized `searchInputField(canFocus)` in [`SearchScreen.kt`](../androidApp/src/main/java/com/example/imagefeed/android/features/search/SearchScreen.kt) using `Modifier.focusProperties { this.canFocus = canFocus }` so collapsed `SearchBar` disables touch-mode initial focus (`!isInTouchMode || state.isSearchActive || searchBarState.targetValue == SearchBarValue.Expanded`) while explicit user taps (`DetectClickFromInteractionSource`), hardware-keyboard navigation, and expanded search bars (`canFocus = true`) remain unaffected; added regression test `collapsedSearchBarIgnoresWindowFocusOnConfigurationRecreationAndExpandsOnTap` in [`SearchScreenInsetsTest.kt`](../androidApp/src/androidTest/java/com/example/imagefeed/android/SearchScreenInsetsTest.kt) and verified on `Resizable_Experimental` AVD (`:androidApp:connectedDebugAndroidTest`).
 
 ### [RESOLVED] ISS-011: iOS 17 / macOS 14 Fallback Paths Lack Simulator Runtime Coverage
 - **Date / Context**: 2026-11-29 (Issue Log Resolution — originally logged 2026-11-28 in Spec 93)
@@ -93,7 +95,7 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 ### [RESOLVED] ISS-001: Pre-Modularization Paths and Absolute Links in Skills
 - **Date / Context**: 2026-11-22 (Issue Log Resolution — originally logged 2026-11-21 in Spec 75)
 - **Category**: `skill-gap`
-- **Symptom & Evidence**: Pre-modularization paths (`shared/src/commonTest`, `shared/commonMain`, `FakeUnsplashRepository`) in `.agents/skills/kmp-testing/SKILL.md` (and remaining `shared/` references in `kmp-architecture` and `verification-and-linting`), plus machine-specific `file:///Users/davidtiagoconceicao/...` links in `.agents/skills/localization/SKILL.md` and `.agents/skills/ios-glass-design/SKILL.md`.
+- **Symptom & Evidence**: Pre-modularization paths (`shared/src/commonTest`, `shared/commonMain`, `FakeUnsplashRepository`) in `.agents/skills/kmp-testing/SKILL.md` (and remaining `shared/` references in `kmp-architecture` and `verification-and-linting`), plus machine-specific `file:///<user>/...` links in `.agents/skills/localization/SKILL.md` and `.agents/skills/ios-glass-design/SKILL.md`.
 - **Resolution**: Updated [`.agents/skills/kmp-testing/SKILL.md`](../.agents/skills/kmp-testing/SKILL.md), [`.agents/skills/kmp-architecture/SKILL.md`](../.agents/skills/kmp-architecture/SKILL.md), and [`.agents/skills/verification-and-linting/SKILL.md`](../.agents/skills/verification-and-linting/SKILL.md) to reference modular `:core:*`, `:feature:*`, and `:shared` test/source layout and `./gradlew allTests`; converted all absolute `file:///` links in [`.agents/skills/localization/SKILL.md`](../.agents/skills/localization/SKILL.md) and [`.agents/skills/ios-glass-design/SKILL.md`](../.agents/skills/ios-glass-design/SKILL.md) to repository-relative paths.
 
 ### [RESOLVED] ISS-002: Stale Monolithic Diagram & Tense in `README.md`
@@ -105,7 +107,7 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 ### [RESOLVED] ISS-003: Legacy Model `typealias` Shims in `:shared`
 - **Date / Context**: 2026-11-22 (Issue Log Resolution — originally logged 2026-11-21 in Spec 75)
 - **Category**: `code-inconsistency`
-- **Symptom & Evidence**: `shared/src/commonMain/kotlin/com/example/imagefeed/model/PhotoStats.kt` and `shared/src/commonMain/kotlin/com/example/imagefeed/model/UserStats.kt` remained as compatibility `typealias` shims with [`UserProfileScreen.kt`](../androidApp/src/main/java/com/example/imagefeed/android/UserProfileScreen.kt#L123) still importing `com.example.imagefeed.model.UserStats`.
+- **Symptom & Evidence**: `shared/src/commonMain/kotlin/com/example/imagefeed/model/PhotoStats.kt` and `shared/src/commonMain/kotlin/com/example/imagefeed/model/UserStats.kt` remained as compatibility `typealias` shims with [`UserProfileScreen.kt`](../androidApp/src/main/java/com/example/imagefeed/android/features/profile/UserProfileScreen.kt) still importing `com.example.imagefeed.model.UserStats`.
 - **Resolution**: Implemented and archived in [`specs/archive/77_shim_retirement_and_swift6_warning_cleanup.md`](../specs/archive/77_shim_retirement_and_swift6_warning_cleanup.md); migrated `UserProfileScreen.kt` to `com.example.imagefeed.profile.model.UserStats` and deleted both shim files.
 
 ### [RESOLVED] ISS-004: Worktree Builds Fail Without Exported `ANDROID_HOME` or Local SDK Config
@@ -117,5 +119,5 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 ### [RESOLVED] ISS-005: Pre-Existing Swift 6 Actor-Isolation & Localization Deprecation Warnings
 - **Date / Context**: 2026-11-22 (Issue Log Resolution — originally logged 2026-11-21 in Spec 76)
 - **Category**: `code-inconsistency`
-- **Symptom & Evidence**: Building `iosApp` and `macosApp` emitted pre-existing warnings in [`KFImage.swift`](../iosApp/iosApp/KFImage.swift#L193) (`Placeholder` `#IsolatedConformances` and main-actor static `downsample(data:maxPixelSize:)` call) and [`UserProfileView.swift`](../iosApp/iosApp/UserProfileView.swift#L385) (`appendInterpolation` deprecation warning).
+- **Symptom & Evidence**: Building `iosApp` and `macosApp` emitted pre-existing warnings in [`KFImage.swift`](../iosApp/iosApp/DesignSystem/KFImage.swift) (`Placeholder` `#IsolatedConformances` and main-actor static `downsample(data:maxPixelSize:)` call) and [`UserProfileView.swift`](../iosApp/iosApp/Features/Profile/UserProfileView.swift) (`appendInterpolation` deprecation warning).
 - **Resolution**: Implemented and archived in [`specs/archive/77_shim_retirement_and_swift6_warning_cleanup.md`](../specs/archive/77_shim_retirement_and_swift6_warning_cleanup.md); extracted `ImageDownsampler.downsample` in `KFImage.swift` and updated `tabTitle`/`tabAccessibilityLabel` in `UserProfileView.swift`, restoring zero Swift compiler warnings on `iosApp` and `macosApp`.

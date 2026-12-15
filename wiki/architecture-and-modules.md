@@ -32,6 +32,7 @@ graph TD
     end
 
     subgraph Core["Foundational Core Modules"]
+        Agent[":core-agent (Capability Registry, Backpressure, MCP Adapter)"]
         Database[":core-database (Room KMP, BundledSQLiteDriver, FavoritesRepository)"]
         Network[":core-network (Ktor Engine, AppErrorMapper, PhotoDownloadTracker, CollectionsExt)"]
         Mvi[":core-mvi (MviViewModel, UiState, UiIntent, UiEffect)"]
@@ -42,10 +43,11 @@ graph TD
     AndroidDetailsUI --> AndroidCoreUI & Details & Mvi & Model
     AndroidCoreUI --> Model
     Apple --> Shared
-    Shared --> Feed & Details & Favorites & Search & Collections & Profile
+    Shared --> Agent & Feed & Details & Favorites & Search & Collections & Profile
     SharedWidget --> Network & Model
     Feed & Search & Collections & Profile --> Network & Mvi & Model
     Details & Favorites --> Database & Network & Mvi & Model
+    Agent --> Model
     Database --> Model
     Network --> Model
 ```
@@ -59,9 +61,9 @@ graph TD
 * **Vertical Feature Modules (`:feature-*`)**:
   * `:feature-feed`, `:feature-details`, `:feature-favorites`, `:feature-search`, `:feature-collections`, `:feature-profile` each own their API clients, repositories/storage integrations, Metro `@BindingContainer` modules, ViewModels, feature-local models (`PhotoStats`, `UserStats`), and `commonTest` suites (`:feature-details` also encapsulates [`CacheControlTtlResolver`](../feature/details/src/commonMain/kotlin/com/example/imagefeed/details/data/CacheControlTtlResolver.kt) and [`TtlLruCache`](../feature/details/src/commonMain/kotlin/com/example/imagefeed/details/data/TtlLruCache.kt) inside `PhotoDetailsModule`).
 * **Umbrella Module (`:shared`)**:
-  * [`shared/build.gradle.kts`](../shared/build.gradle.kts) exports per-module Swift packages (`Shared`, `CoreModel`, `CoreMvi`, `FeatureFeed`, `FeatureDetails`, `FeatureFavorites`, `FeatureSearch`, `FeatureCollections`, `FeatureProfile`) via Kotlin Swift Export (`embedSwiftExportForXcode`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, while marking `:core-network`, `:core-database`, `:core-agent`, `ktor-client-core`, and `androidx.lifecycle.viewmodel` as `SwiftExportVisibility.HIDDEN` to hide internal Room/Ktor/Lifecycle types.
+  * [`shared/build.gradle.kts`](../shared/build.gradle.kts) exports per-module Swift packages (`Shared`, `CoreModel`, `CoreMvi`, `FeatureFeed`, `FeatureDetails`, `FeatureFavorites`, `FeatureSearch`, `FeatureCollections`, `FeatureProfile`) via Kotlin Swift Export (`embedSwiftExportForXcode`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`, while marking `:core-network`, `:core-database`, `:core-agent`, `ktor-client-core`, `androidx.lifecycle.viewmodel`, and `kotlinx-serialization-core` as `SwiftExportVisibility.HIDDEN` to hide internal Room/Ktor/Lifecycle/Serialization types.
 * **Lite Widget Module (`:shared-widget`)**:
-  * [`shared-widget/build.gradle.kts`](../shared-widget/build.gradle.kts) depends solely on `:core-model` (`api`), `:core-network` (`implementation`), `kotlinx-coroutines-core`, and `kotlinx-serialization-json` (never `:core-database`, `:core-mvi`, `:shared`, or `:feature-*`), exporting `WidgetShared` and `CoreModel` via Swift Export (`embedSwiftExportForXcode`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64`.
+  * [`shared-widget/build.gradle.kts`](../shared-widget/build.gradle.kts) depends solely on `:core-model` (`api`), `:core-network` (`implementation`), `kotlinx-coroutines-core`, and `kotlinx-serialization-json` (never `:core-database`, `:core-mvi`, `:shared`, or `:feature-*`), exporting `WidgetShared` and `CoreModel` via Swift Export (`embedSwiftExportForXcode`) for `iosArm64`, `iosSimulatorArm64`, and `macosArm64` (with `DailyPhotoCoordinator` and `WidgetScope` `internal`, `WidgetMetroHelper` flattened at the `WidgetShared` root, and `:core-network` + `kotlinx-serialization-core` `SwiftExportVisibility.HIDDEN`).
 * **UI Shell Layering (Specs 96–97)**:
   * Android physically isolates `:android-core-ui` (`android/core-ui`, depending solely on `:core-model`) and `:android-feature-details` (`android/feature-details`, isolating `play-services-maps`, `maps-compose`, and `R.raw.map_style_dark`) via flat project mappings in `settings.gradle.kts`, while `:androidApp` guards its remaining 5 feature packages via [`UiPackageBoundaryTest.kt`](../androidApp/src/test/java/com/example/imagefeed/android/UiPackageBoundaryTest.kt). `iosApp/iosApp` (`App`/`Navigation` → `Features/*` → `DesignSystem`) enforces acyclic one-way folder boundaries.
 
@@ -92,17 +94,18 @@ graph TD
 
 ## 4. Apple Swift Interop Invariants
 
-* `iosApp` and `macosApp` targets in [`iosApp/project.yml`](../iosApp/project.yml) share the same `iosApp/iosApp` Swift source tree and import explicit Swift Export modules (`Shared`, `CoreModel`, `CoreMvi`, `Feature*`, `WidgetShared`) instead of a single umbrella module.
+* `iosApp` and `macosApp` targets in [`iosApp/project.yml`](../iosApp/project.yml) share the same `iosApp/iosApp` Swift source tree, invoke [`scripts/xcode-embed-swift-export.sh`](../scripts/xcode-embed-swift-export.sh), and import explicit Swift Export modules (`Shared`, `CoreModel`, `CoreMvi`, `Feature*`, `WidgetShared`) instead of a single umbrella module.
 * Sealed hierarchies use nested Swift types and exhaustive `.sealedType()` switches (e.g., `effect.sealedType()`, `error.sealedType()`).
-* **Headless `--mcp` Entry**: [`AppleAppEntryPoint.main()`](../iosApp/iosApp/App/iOSApp.swift) intercepts `--mcp` before SwiftUI/UIKit/AppKit initialization, isolates `STDOUT_FILENO` via [`PosixStdioTransport`](../iosApp/iosApp/MCP/PosixStdioTransport.swift) (`dup`/`dup2` to `STDERR_FILENO`), and runs [`McpHeadlessRunner`](../iosApp/iosApp/MCP/McpHeadlessRunner.swift) against `McpServerBridge.shared.run(transport:)` (invoked via `./scripts/mcp-server.sh macos` or `ios-sim`).
+* **`descriptionText` & Centralized Package Aliases**: `Photo`, `PhotoCollection`, `CollectionSummary`, and `Topic` expose `val descriptionText: String? get() = description` because Swift Export drops `val description: String?` on `NSObject`-backed classes. Remaining `ExportedKotlinPackages.*` aliases are centralized in [`KotlinExportAliases.swift`](../iosApp/iosApp/App/KotlinExportAliases.swift), while the 5 `:feature-*` `@BindingContainer` modules retain `@HiddenFromObjC`.
+* **Headless `--mcp` Entry**: [`AppleAppEntryPoint.main()`](../iosApp/iosApp/App/iOSApp.swift) intercepts `--mcp` before SwiftUI/UIKit/AppKit initialization, isolates `STDOUT_FILENO` via [`PosixStdioTransport`](../iosApp/iosApp/MCP/PosixStdioTransport.swift) (`dup`/`dup2` + `FD_CLOEXEC`, `Darwin.poll()` + wakeup self-pipe, 1 MiB line cap), and runs [`McpHeadlessRunner`](../iosApp/iosApp/MCP/McpHeadlessRunner.swift) against `McpServerBridge.shared.run(transport:)` (invoked via `./scripts/mcp-server.sh macos` or `ios-sim`).
 * Kotlin declarations invoked only from Swift require `@Suppress("unused") // Invoked on Swift code`.
 
 ---
 
 ## 5. Build Infrastructure (`build-logic` Convention Plugins)
 
-* **Included Build**: [`build-logic/convention`](../build-logic/convention/build.gradle.kts) is included via `pluginManagement.includeBuild("build-logic")` in [`settings.gradle.kts`](../settings.gradle.kts) (which maps flat logical names `:core-*` and `:feature-*` via `.projectDir` to avoid empty intermediate projects) and shares [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) through [`build-logic/settings.gradle.kts`](../build-logic/settings.gradle.kts). Both settings files use repository `content { }` filtering (`google()`, `gradlePluginPortal()`, `mavenCentral()`). `:convention` compiles with `java-gradle-plugin` + `kotlin.jvm` pinned via `java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }` and `kotlin { jvmToolchain(21) }` (required by Metro `1.6.0`) without `kotlin-dsl`.
-* **Single-Classloader Contract**: External plugin artifacts are declared `compileOnly(...)` in `build-logic:convention`, while root [`build.gradle.kts`](../build.gradle.kts) retains `apply false` plugin declarations (and zero `subprojects {}` blocks) so all 15 modules resolve AGP, KGP, and third-party Gradle plugins through one shared root classloader.
+* **Included Build**: [`build-logic/convention`](../build-logic/convention/build.gradle.kts) is included via `pluginManagement.includeBuild("build-logic")` in [`settings.gradle.kts`](../settings.gradle.kts) (which maps flat logical names `:core-*` and `:feature-*` via `.projectDir` to avoid empty intermediate projects) and shares [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) through [`build-logic/settings.gradle.kts`](../build-logic/settings.gradle.kts). Both settings files use repository `content { }` filtering (`google()`, `gradlePluginPortal()`, `mavenCentral()`). `:convention` compiles with `java-gradle-plugin` + `kotlin.jvm` pinned via `java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }` and `kotlin { jvmToolchain(21) }` (required by Metro `1.6.1`) without `kotlin-dsl`.
+* **Single-Classloader Contract**: External plugin artifacts are declared `compileOnly(...)` in `build-logic:convention`, while root [`build.gradle.kts`](../build.gradle.kts) retains `apply false` plugin declarations (and zero `subprojects {}` blocks) so all 17 subprojects in [`settings.gradle.kts`](../settings.gradle.kts) resolve AGP, KGP, and third-party Gradle plugins through one shared root classloader.
 * **Convention Plugins**:
   * `imagefeed.quality` ([`QualityConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/QualityConventionPlugin.kt)): Applies and configures `ktlint` and `detekt` strictly on concrete modules.
   * `imagefeed.kmp.library` ([`KmpLibraryConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/KmpLibraryConventionPlugin.kt)): Applies KMP, AGP KMP Library, and `imagefeed.quality`, configures `jvmToolchain(17)`, `"android"` target (`compileSdk`, `minSdk`, `withHostTest {}`), `iosArm64()`, `iosSimulatorArm64()`, and `macosArm64()`.
@@ -113,4 +116,4 @@ graph TD
   * `imagefeed.android.test` ([`AndroidTestConventionPlugin.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidTestConventionPlugin.kt)): Applies `com.android.test` and `imagefeed.quality` with catalog SDKs and `jvmToolchain(17)`.
 * **Lazy `local.properties` & `BuildKonfig` Generation**: [`AndroidSdkConfig.kt`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/AndroidSdkConfig.kt) exposes `Project.localPropertyProvider(key)` backed by `providers.fileContents(isolated.rootProject.projectDirectory.file("local.properties"))` with `.orElse("")` fallback, wired lazily into `androidApp`'s `androidComponents { onVariants { ... } }` `manifestPlaceholders` and `:core-network`'s cacheable [`GenerateBuildKonfigTask`](../build-logic/convention/src/main/kotlin/com/example/imagefeed/buildlogic/GenerateBuildKonfigTask.kt) without configuration-time `.get()` / `.orNull`.
 * **TestKit Verification**: [`ConventionPluginsTest.kt`](../build-logic/convention/src/test/kotlin/com/example/imagefeed/buildlogic/ConventionPluginsTest.kt) validates all registered convention plugins, configuration-cache reuse, and lazy `local.properties` wiring via `./gradlew -p build-logic :convention:test`.
-* **Isolated Projects Status**: `14/15` non-KSP modules pass `-Dorg.gradle.unsafe.isolated-projects=true` with zero violations; `org.gradle.unsafe.isolated-projects=true` remains intentionally omitted in [`gradle.properties`](../gradle.properties) until upstream KSP fixes `KspSubpluginKt.nonSelfDeps` inside `:core-database` (currently KSP `2.3.6`).
+* **Isolated Projects Status**: Verified passing on KSP `2.3.15` (`./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` succeeds across all 17 subprojects); `org.gradle.unsafe.isolated-projects=true` remains opt-in rather than default in [`gradle.properties`](../gradle.properties).

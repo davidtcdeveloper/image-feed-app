@@ -42,7 +42,7 @@ description: >-
 ## 3. Formatting & Static Analysis
 
 - **Kotlin**: `./gradlew ktlintFormat` | `./gradlew ktlintCheck detekt` | `./gradlew -p build-logic :convention:ktlintCheck :convention:test`
-- **Swift**: `swiftformat .` | `swiftformat --lint .` | `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
+- **Swift**: `swiftformat .` | `swiftformat --lint iosApp/iosApp iosApp/iosAppTests iosApp/WidgetExtension` | `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
 - **Automated Guards**: [`config/detekt/detekt.yml`](../../../config/detekt/detekt.yml) and [`.swiftlint.yml`](../../../.swiftlint.yml) enforce banned APIs/imports (`ForbiddenImport`, `custom_rules`), while [`.agents/hooks.json`](../../../.agents/hooks.json), [`.claude/settings.json`](../../../.claude/settings.json), and [`.codex/hooks.json`](../../../.codex/hooks.json) enforce lifecycle guards (`SessionStart`, `PreToolUse`, `Stop`) via `scripts/hooks/*.ts`.
 
 ## 4. Verification Policies & Hygiene
@@ -50,14 +50,14 @@ description: >-
 ### Platform Build Policy
 - Changes to `:core-*`, `:feature-*`, `shared/`, or `iosApp/` must pass **BOTH** `:androidApp:assembleDebug` and the iOS Simulator `xcodebuild`. Never assume Kotlin compilation guarantees Swift compilation.
 - **Apple-specific changes** (`iosApp/**`, `appleMain`/`iosMain`/`macosMain`, or K/N target/framework Gradle config) must **also** pass the `macosApp` build. Changes confined to `commonMain` need only Android + iOS.
-- **OS-Availability Fallbacks**: Compile-check `#unavailable(iOS 18/26)` / `#available` fallback paths against `deploymentTarget` (`17.0` iOS / `14.0` macOS), cover extracted state/layout logic with unit tests, and record missing legacy simulator runtimes (`iOS 17–25` / `macOS 14–15`) in the spec's `Unverified / Gaps`.
+- **OS-Availability Fallbacks**: Compile-check `#unavailable(iOS 26.0)` / `#available` fallback paths against `deploymentTarget` (`18.0` iOS / `15.0` macOS), cover extracted state/layout logic with unit tests, and record missing legacy simulator runtimes (`iOS 18–25` / `macOS 15`) in the spec's `Unverified / Gaps`.
 
 ### Zero Compiler Warning Policy
 Monitor and fix all compiler warnings and deprecations immediately after significant changes across Kotlin/Native, Android, `iosApp`, and `macosApp`.
 
 ### Apple Tooling & XcodeGen Synchronization
 1. Apply target, source, dependency, or script changes to both `iosApp` and `macosApp` in [`iosApp/project.yml`](../../../iosApp/project.yml).
-2. Keep `iosApp/project.yml` synchronized with `project.pbxproj` (including pre-build script overrides such as `OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED`).
+2. Keep `iosApp/project.yml` synchronized with `project.pbxproj` and route Xcode pre-build Swift Export invocations through [`scripts/xcode-embed-swift-export.sh`](../../../scripts/xcode-embed-swift-export.sh).
 3. Always run `xcodegen generate --spec iosApp/project.yml` before `xcodebuild` or Xcode MCP tools (switch scheme to `macosApp` for macOS MCP checks).
 
 ### Dependency & Version Catalog Rules

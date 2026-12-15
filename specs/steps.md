@@ -134,6 +134,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **118** | MCP Shared Handlers, Image Pipeline & Modularization Hardening | Final | [`118_mcp_shared_handlers_image_pipeline_and_modularization.md`](archive/118_mcp_shared_handlers_image_pipeline_and_modularization.md) | — *(deferred to Spec 121)* |
 | **119** | Apple MCP POSIX Transport, Runner & CLI Wrapper Hardening | Final | [`119_apple_mcp_posix_transport_runner_and_cli_hardening.md`](archive/119_apple_mcp_posix_transport_runner_and_cli_hardening.md) | — *(deferred to Spec 121)* |
 | **120** | Swift Export Surface Tightening & Build Hygiene | Final | [`120_swift_export_surface_tightening_and_build_hygiene.md`](archive/120_swift_export_surface_tightening_and_build_hygiene.md) | — *(deferred to Spec 121)* |
+| **121** | Wiki, ADR, Skills & README Post-MCP / Swift Export Sync | Final | [`121_wiki_adr_skills_and_readme_post_mcp_swift_export_sync.md`](archive/121_wiki_adr_skills_and_readme_post_mcp_swift_export_sync.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md), [ADR Index](../wiki/adr-index.md), [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md), [Issue Log](../wiki/issue-log.md) |
 
 ---
 

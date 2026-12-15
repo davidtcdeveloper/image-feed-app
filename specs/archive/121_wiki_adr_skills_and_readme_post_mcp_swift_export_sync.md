@@ -1,7 +1,7 @@
 # 121 — Wiki, ADR, Skills & README Post-MCP / Swift Export Sync
 
-* **Status:** Approved
-* **Related Archived Research:** [`apple_mcp_server_support.md`](researches/archive/apple_mcp_server_support.md), [`swift_export_migration_plan.md`](researches/archive/swift_export_migration_plan.md)
+* **Status:** Implemented (Final)
+* **Related Archived Research:** [`apple_mcp_server_support.md`](../researches/archive/apple_mcp_server_support.md), [`swift_export_migration_plan.md`](../researches/archive/swift_export_migration_plan.md)
 * **Wave:** 4
 * **Depends On:** `117`, `118`, `119`, `120`
 * **Disjoint Ownership:** `wiki/*.md`, `.agents/skills/*/SKILL.md`, `README.md`
@@ -38,16 +38,16 @@ Living documentation (`wiki/*.md`), agent skills (`.agents/skills/*/SKILL.md`), 
    * Verify and remove stale local branch `swift_export_migration_plan` (`1eef25d`) once confirmed fully merged/archived.
 
 ## Target Files
-* [`wiki/architecture-and-modules.md`](../wiki/architecture-and-modules.md)
-* [`wiki/business-rules.md`](../wiki/business-rules.md)
-* [`wiki/adr-index.md`](../wiki/adr-index.md)
-* [`wiki/design-systems-and-navigation.md`](../wiki/design-systems-and-navigation.md)
-* [`wiki/performance-and-memory.md`](../wiki/performance-and-memory.md)
-* [`wiki/issue-log.md`](../wiki/issue-log.md)
-* [`.agents/skills/verification-and-linting/SKILL.md`](../.agents/skills/verification-and-linting/SKILL.md)
-* [`.agents/skills/ios-glass-design/SKILL.md`](../.agents/skills/ios-glass-design/SKILL.md)
-* [`.agents/skills/kmp-architecture/SKILL.md`](../.agents/skills/kmp-architecture/SKILL.md)
-* [`README.md`](../README.md)
+* [`wiki/architecture-and-modules.md`](../../wiki/architecture-and-modules.md)
+* [`wiki/business-rules.md`](../../wiki/business-rules.md)
+* [`wiki/adr-index.md`](../../wiki/adr-index.md)
+* [`wiki/design-systems-and-navigation.md`](../../wiki/design-systems-and-navigation.md)
+* [`wiki/performance-and-memory.md`](../../wiki/performance-and-memory.md)
+* [`wiki/issue-log.md`](../../wiki/issue-log.md)
+* [`.agents/skills/verification-and-linting/SKILL.md`](../../.agents/skills/verification-and-linting/SKILL.md)
+* [`.agents/skills/ios-glass-design/SKILL.md`](../../.agents/skills/ios-glass-design/SKILL.md)
+* [`.agents/skills/kmp-architecture/SKILL.md`](../../.agents/skills/kmp-architecture/SKILL.md)
+* [`README.md`](../../README.md)
 
 ## Wiki Impact
 Updates `architecture-and-modules.md`, `business-rules.md`, `adr-index.md`, `design-systems-and-navigation.md`, `performance-and-memory.md`, and `issue-log.md`.
@@ -56,10 +56,19 @@ Updates `architecture-and-modules.md`, `business-rules.md`, `adr-index.md`, `des
 Updates `verification-and-linting`, `ios-glass-design`, and `kmp-architecture` (`SKILL.md` files only; lean imperative rules).
 
 ## Acceptance Criteria
-- [ ] All 6 `wiki/*.md` pages accurately match `HEAD` code, module count (`16`), plugin versions, MCP resource/error contracts, ADRs, OS deployment targets (`iOS 18+`/`macOS 15+`), and `ISS-006` status.
-- [ ] Updated skills stay lean under `AGENTS.md` Skill Anti-Bloat Policy (`verification-and-linting`, `ios-glass-design`, `kmp-architecture`) and `README.md` reflects current targets and modules.
-- [ ] All markdown links resolve cleanly and `AGENTS.md` remains under 75 lines.
-- [ ] Stale local branch `swift_export_migration_plan` is verified merged and cleaned up.
+- [x] All 6 `wiki/*.md` pages accurately match `HEAD` code, module count (`17` subprojects), plugin versions, MCP resource/error contracts, ADRs, OS deployment targets (`iOS 18+`/`macOS 15+`), and `ISS-006` status.
+- [x] Updated skills stay lean under `AGENTS.md` Skill Anti-Bloat Policy (`verification-and-linting`, `ios-glass-design`, `kmp-architecture`) and `README.md` reflects current targets and modules.
+- [x] All markdown links resolve cleanly and `AGENTS.md` remains under 75 lines.
+- [x] Stale local branch `swift_export_migration_plan` is verified merged and cleaned up.
+
+## Verification Record
+- **Verified:**
+  - `wc -l AGENTS.md` — `62` lines (< 75).
+  - `grep -rnE "iOS 17|macOS 14|WidgetShared\.framework|shared\.framework|KSP 2\.3\.6|Metro 1\.6\.0" wiki/architecture-and-modules.md wiki/business-rules.md wiki/design-systems-and-navigation.md wiki/performance-and-memory.md .agents/skills/ README.md` — `NO_STALE_REFS`.
+  - `git branch --merged main | grep swift_export_migration_plan` confirmed merged; deleted via `git branch -d swift_export_migration_plan`.
+  - Pre-commit markdown/doc hygiene hook verified all relative markdown links in modified `wiki/*.md`, `.agents/skills/*/SKILL.md`, `README.md`, and `specs/archive/121_*.md`.
+- **Unverified / Gaps:**
+  - None.
 
 ## Verification Plan
 * **Markdown Link & Line-Count Check:** Verify every relative link in modified `wiki/*.md`, `.agents/skills/*/SKILL.md`, and `README.md`, and confirm `wc -l AGENTS.md` < 75.
