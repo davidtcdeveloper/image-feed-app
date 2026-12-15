@@ -52,7 +52,7 @@ sys.exit(1)
 }
 
 run_kotlin() {
-  ./gradlew allTests ktlintCheck detekt detektMetadataCommonMain :androidApp:lintDebug :androidApp:assembleDebug
+  ./gradlew allTests testDebugUnitTest ktlintCheck detekt detektMetadataCommonMain :androidApp:lintDebug :androidApp:assembleDebug
   ./gradlew -p build-logic :convention:ktlintCheck :convention:test
 }
 
@@ -125,6 +125,20 @@ for arch in ("macosArm64", "iosSimulatorArm64"):
     widget_manifest = f"shared-widget/build/SwiftExport/{arch}/modules.json"
     if pathlib.Path(shared_manifest).is_file():
         errors.extend(audit_manifest(shared_manifest, shared_allowed))
+        shared_swift = pathlib.Path(f"shared/build/SwiftExport/{arch}/files/Shared/Shared.swift")
+        if shared_swift.is_file():
+            shared_text = shared_swift.read_text(encoding="utf-8")
+            for forbidden in ("AgentGraph", "AppGraph"):
+                if forbidden in shared_text:
+                    errors.append(f"{shared_swift}: disallowed internal symbol {forbidden} exported")
+        ser_swift = pathlib.Path(
+            f"shared/build/SwiftExport/{arch}/files/OrgJetbrainsKotlinxKotlinxSerializationCore/OrgJetbrainsKotlinxKotlinxSerializationCore.swift"
+        )
+        if ser_swift.is_file():
+            ser_text = ser_swift.read_text(encoding="utf-8")
+            for forbidden in ("protocol SerialDescriptor", "protocol Encoder", "protocol Decoder"):
+                if forbidden in ser_text:
+                    errors.append(f"{ser_swift}: disallowed kotlinx-serialization-core symbol {forbidden!r} leaked")
     if pathlib.Path(widget_manifest).is_file():
         errors.extend(audit_manifest(widget_manifest, widget_allowed))
         widget_swift = pathlib.Path(f"shared-widget/build/SwiftExport/{arch}/files/WidgetShared/WidgetShared.swift")
@@ -133,6 +147,14 @@ for arch in ("macosArm64", "iosSimulatorArm64"):
             for forbidden in ("DailyPhotoCoordinator", "WidgetScope"):
                 if forbidden in text:
                     errors.append(f"{widget_swift}: disallowed internal symbol {forbidden} exported")
+        widget_ser_swift = pathlib.Path(
+            f"shared-widget/build/SwiftExport/{arch}/files/OrgJetbrainsKotlinxKotlinxSerializationCore/OrgJetbrainsKotlinxKotlinxSerializationCore.swift"
+        )
+        if widget_ser_swift.is_file():
+            widget_ser_text = widget_ser_swift.read_text(encoding="utf-8")
+            for forbidden in ("protocol SerialDescriptor", "protocol Encoder", "protocol Decoder"):
+                if forbidden in widget_ser_text:
+                    errors.append(f"{widget_ser_swift}: disallowed kotlinx-serialization-core symbol {forbidden!r} leaked")
 
 if not any(pathlib.Path(f"shared/build/SwiftExport/{a}/modules.json").is_file() for a in ("macosArm64", "iosSimulatorArm64")):
     errors.append("No shared Swift Export modules.json found. Run ./scripts/verify.sh swift first.")
