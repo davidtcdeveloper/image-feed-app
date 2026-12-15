@@ -1,7 +1,6 @@
 package com.example.imagefeed.agent
 
 import com.example.imagefeed.collections.data.CollectionsRepository
-import com.example.imagefeed.core.agent.backpressure.BackpressureController
 import com.example.imagefeed.core.agent.contract.ToolLookupResult
 import com.example.imagefeed.core.agent.mcp.FrameTransport
 import com.example.imagefeed.core.agent.mcp.McpProtocolAdapter
@@ -30,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -62,7 +62,7 @@ class AgentGraphLazyInitTest {
                 McpProtocolAdapter(
                     transport = transport,
                     registry = graph.registry,
-                    backpressureController = BackpressureController(),
+                    backpressureController = graph.backpressureController,
                 )
             adapter.run()
 
@@ -72,6 +72,10 @@ class AgentGraphLazyInitTest {
             assertEquals(4, graph.registry.listResourceTemplates().size)
             assertTrue(outbound.any { it.contains("get_editorial_feed") })
             assertTrue(outbound.any { it.contains("imagefeed://favorites") })
+
+            val pipeline = graph.imageFetchPipelineProvider()
+            assertFalse(pipeline.isCdnClientInitialized)
+            pipeline.close()
         }
 
     @Test
@@ -84,38 +88,56 @@ class AgentGraphLazyInitTest {
             var profileInitCount = 0
             var favoritesInitCount = 0
             var pipelineInitCount = 0
+            var cdnClientInitCount = 0
 
-            val registry =
-                AgentHandlers.buildRegistry(
-                    feedRepository = {
+            val pipeline =
+                AgentModule.provideImageFetchPipeline(
+                    cdnClientProvider = {
+                        cdnClientInitCount++
+                        HttpClient(MockEngine { error("unused") })
+                    },
+                )
+            assertEquals(0, cdnClientInitCount)
+            assertFalse(pipeline.isCdnClientInitialized)
+
+            val upstream =
+                AgentModule.provideAgentUpstreamRepos(
+                    feed = {
                         feedInitCount++
                         StubFeedRepository
                     },
-                    searchRepository = {
+                    search = {
                         searchInitCount++
                         StubSearchRepository
                     },
-                    photoDetailsRepository = {
+                    details = {
                         detailsInitCount++
                         StubPhotoDetailsRepository
                     },
-                    collectionsRepository = {
+                    collections = {
                         collectionsInitCount++
                         StubCollectionsRepository
                     },
-                    profileRepository = {
+                    profile = {
                         profileInitCount++
                         StubProfileRepository
                     },
-                    favoritesRepository = {
+                )
+            val coordinator = AgentModule.provideAgentConcurrencyCoordinator()
+            val deps =
+                AgentModule.provideAgentHandlerDeps(
+                    upstream = upstream,
+                    favorites = {
                         favoritesInitCount++
                         StubFavoritesRepository
                     },
                     imageFetchPipeline = {
                         pipelineInitCount++
-                        ImageFetchPipeline(cdnClientProvider = { HttpClient(MockEngine { error("unused") }) })
+                        pipeline
                     },
+                    concurrencyCoordinator = coordinator,
                 )
+            val registry = AgentModule.provideAgentCapabilityRegistry(deps)
 
             // Tier 0: list tools & resources
             assertEquals(17, registry.listTools().size)
@@ -124,7 +146,7 @@ class AgentGraphLazyInitTest {
             assertEquals(
                 0,
                 feedInitCount + searchInitCount + detailsInitCount + collectionsInitCount + profileInitCount + favoritesInitCount +
-                    pipelineInitCount,
+                    pipelineInitCount + cdnClientInitCount,
             )
 
             // Tier 2: Favorites tool never initializes Unsplash repos or HttpClient
@@ -133,7 +155,8 @@ class AgentGraphLazyInitTest {
             assertEquals(1, favoritesInitCount)
             assertEquals(
                 0,
-                feedInitCount + searchInitCount + detailsInitCount + collectionsInitCount + profileInitCount + pipelineInitCount,
+                feedInitCount + searchInitCount + detailsInitCount + collectionsInitCount + profileInitCount + pipelineInitCount +
+                    cdnClientInitCount,
             )
 
             // Tier 1: Feed tool never initializes FavoritesRepository again
@@ -142,6 +165,8 @@ class AgentGraphLazyInitTest {
             assertEquals(1, feedInitCount)
             assertEquals(1, favoritesInitCount)
             assertEquals(0, pipelineInitCount)
+            assertEquals(0, cdnClientInitCount)
+            pipeline.close()
         }
 
     @Test

@@ -23,22 +23,41 @@ import dev.zacsweers.metro.Qualifier
 import dev.zacsweers.metro.Scope
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 
 @Scope
-annotation class AgentScope
+internal annotation class AgentScope
 
 @Qualifier
-annotation class CdnHttpClient
+internal annotation class CdnHttpClient
 
 @BindingContainer
 internal object AgentModule {
+    private const val CDN_CONNECT_TIMEOUT_MS: Long = 10_000L
+    private const val CDN_SOCKET_TIMEOUT_MS: Long = 15_000L
+    private const val CDN_REQUEST_TIMEOUT_MS: Long = 20_000L
+
     @Provides
     @SingleIn(AgentScope::class)
     @CdnHttpClient
-    fun provideCdnHttpClient(): HttpClient = HttpClient()
+    fun provideCdnHttpClient(): HttpClient =
+        HttpClient {
+            install(HttpTimeout) {
+                connectTimeoutMillis = CDN_CONNECT_TIMEOUT_MS
+                socketTimeoutMillis = CDN_SOCKET_TIMEOUT_MS
+                requestTimeoutMillis = CDN_REQUEST_TIMEOUT_MS
+            }
+        }
 
     @Provides
-    fun provideBackpressureController(): BackpressureController = BackpressureController()
+    @SingleIn(AgentScope::class)
+    fun provideAgentConcurrencyCoordinator(): AgentConcurrencyCoordinator = AgentConcurrencyCoordinator()
+
+    @Provides
+    fun provideBackpressureController(coordinator: AgentConcurrencyCoordinator): BackpressureController =
+        BackpressureController().also { controller ->
+            coordinator.attachBackpressureController(controller)
+        }
 
     @Provides
     @SingleIn(AgentScope::class)
@@ -46,26 +65,43 @@ internal object AgentModule {
         @CdnHttpClient cdnClientProvider: () -> HttpClient,
     ): ImageFetchPipeline = ImageFetchPipeline(cdnClientProvider = cdnClientProvider)
 
-    @Suppress("LongParameterList")
     @Provides
     @SingleIn(AgentScope::class)
-    fun provideAgentCapabilityRegistry(
-        feedRepository: () -> FeedRepository,
-        searchRepository: () -> SearchRepository,
-        photoDetailsRepository: () -> PhotoDetailsRepository,
-        collectionsRepository: () -> CollectionsRepository,
-        profileRepository: () -> ProfileRepository,
-        favoritesRepository: () -> FavoritesRepository,
+    fun provideAgentUpstreamRepos(
+        feed: () -> FeedRepository,
+        search: () -> SearchRepository,
+        details: () -> PhotoDetailsRepository,
+        collections: () -> CollectionsRepository,
+        profile: () -> ProfileRepository,
+    ): AgentUpstreamRepos =
+        AgentUpstreamRepos(
+            feed = feed,
+            search = search,
+            details = details,
+            collections = collections,
+            profile = profile,
+        )
+
+    @Provides
+    @SingleIn(AgentScope::class)
+    fun provideAgentHandlerDeps(
+        upstream: AgentUpstreamRepos,
+        favorites: () -> FavoritesRepository,
         imageFetchPipeline: () -> ImageFetchPipeline,
-    ): AgentCapabilityRegistry =
-        AgentHandlers.buildRegistry(
-            feedRepository = feedRepository,
-            searchRepository = searchRepository,
-            photoDetailsRepository = photoDetailsRepository,
-            collectionsRepository = collectionsRepository,
-            profileRepository = profileRepository,
-            favoritesRepository = favoritesRepository,
+        concurrencyCoordinator: AgentConcurrencyCoordinator,
+    ): AgentHandlerDeps =
+        AgentHandlerDeps(
+            upstream = upstream,
+            favorites = favorites,
             imageFetchPipeline = imageFetchPipeline,
+            concurrencyCoordinator = concurrencyCoordinator,
+        )
+
+    @Provides
+    @SingleIn(AgentScope::class)
+    fun provideAgentCapabilityRegistry(deps: AgentHandlerDeps): AgentCapabilityRegistry =
+        AgentHandlers.buildRegistry(
+            deps = deps,
         )
 }
 
@@ -87,4 +123,6 @@ internal object AgentModule {
 internal interface AgentGraph {
     val registry: AgentCapabilityRegistry
     val backpressureController: BackpressureController
+    val imageFetchPipelineProvider: () -> ImageFetchPipeline
+    val concurrencyCoordinator: AgentConcurrencyCoordinator
 }

@@ -131,6 +131,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **115** | MCP Core Agent Backpressure & Protocol Hardening | Final | [`115_mcp_core_agent_backpressure_and_protocol_hardening.md`](archive/115_mcp_core_agent_backpressure_and_protocol_hardening.md) | — *(deferred to Spec 121)* |
 | **116** | Swift ViewModel `AsyncSequence` Reliability, Hydration & Test Isolation | Final | [`116_swift_viewmodel_async_sequence_reliability_and_hydration.md`](archive/116_swift_viewmodel_async_sequence_reliability_and_hydration.md) | — *(deferred to Spec 121)* |
 | **117** | Apple iOS 18 / macOS 15 Availability & Dead Code Cleanup | Final | [`117_apple_ios18_macos15_availability_cleanup.md`](archive/117_apple_ios18_macos15_availability_cleanup.md) | — *(deferred to Spec 121)* |
+| **118** | MCP Shared Handlers, Image Pipeline & Modularization Hardening | Final | [`118_mcp_shared_handlers_image_pipeline_and_modularization.md`](archive/118_mcp_shared_handlers_image_pipeline_and_modularization.md) | — *(deferred to Spec 121)* |
 
 ---
 

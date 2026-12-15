@@ -225,4 +225,32 @@ class ModelSerializationTest {
         assertEquals("https://images.unsplash.com/photo-123?w=64&q=10&auto=format", urls.getOptimalUrl(10, 5))
         assertEquals("https://images.unsplash.com/photo-123?w=2400&q=100&auto=format", urls.getOptimalUrl(5000, 150))
     }
+
+    @Test
+    fun photoUrlsGetFormattedUrlStripsConflictingParamsAndAppendsFmJpg() {
+        val urls =
+            PhotoUrls(
+                raw = "https://images.unsplash.com/photo-123?ixid=M3wxMjA3&w=1080&q=80&auto=format&fm=webp",
+                full = "https://example.com/full.jpg",
+                regular = "https://example.com/regular.jpg",
+                small = "https://example.com/small.jpg",
+                thumb = "https://example.com/thumb.jpg",
+            )
+        val formatted = urls.getFormattedUrl(targetWidthPx = 512, quality = 75)
+        assertEquals("https://images.unsplash.com/photo-123?ixid=M3wxMjA3&w=512&q=75&fm=jpg", formatted)
+    }
+
+    @Test
+    fun photoUrlsGetOptimalUrlStripsExistingFmParam() {
+        val urls =
+            PhotoUrls(
+                raw = "https://images.unsplash.com/photo-123?ixid=M3wxMjA3&fm=webp&w=800&q=60",
+                full = "https://example.com/full.jpg",
+                regular = "https://example.com/regular.jpg",
+                small = "https://example.com/small.jpg",
+                thumb = "https://example.com/thumb.jpg",
+            )
+        val optimal = urls.getOptimalUrl(targetWidthPx = 600, quality = 85)
+        assertEquals("https://images.unsplash.com/photo-123?ixid=M3wxMjA3&w=600&q=85&auto=format", optimal)
+    }
 }

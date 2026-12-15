@@ -1,7 +1,7 @@
 # 118 — MCP Shared Handlers, Image Pipeline & Modularization Hardening
 
-* **Status:** Approved
-* **Related Archived Research:** [`apple_mcp_server_support.md`](researches/archive/apple_mcp_server_support.md) *(Follow-up to Spec [`109`](archive/109_shared_agent_graph_handlers_and_image_pipeline.md))*
+* **Status:** Implemented (Final)
+* **Related Archived Research:** [`apple_mcp_server_support.md`](../researches/archive/apple_mcp_server_support.md) *(Follow-up to Spec [`109`](109_shared_agent_graph_handlers_and_image_pipeline.md))*
 * **Wave:** 2 *(parallel with `119`)*
 * **Depends On:** `115`
 * **Disjoint Ownership:** `shared/src/commonMain/kotlin/com/example/imagefeed/agent/**` *(excluding `McpServerBridge.kt`)*, `shared/src/commonTest/kotlin/com/example/imagefeed/agent/**`, `core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt`, `core/database/src/appleTest/kotlin/com/example/imagefeed/core/database/AppleDatabasePathTest.kt`
@@ -42,13 +42,13 @@ Review of Spec `109` (`AgentHandlers`, `ImageFetchPipeline`, `AgentMetro`, and t
    * Update `AppleDatabasePathTest` to isolate/clean up any created directory under `NSFileManager` / temp paths.
 
 ## Target Files
-* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentHandlers.kt`](../shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentHandlers.kt) *(split into domain handler files under `shared/src/commonMain/kotlin/com/example/imagefeed/agent/`)*
-* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/ImageFetchPipeline.kt`](../shared/src/commonMain/kotlin/com/example/imagefeed/agent/ImageFetchPipeline.kt)
-* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentMetro.kt`](../shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentMetro.kt)
-* [`core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt)
-* [`shared/src/commonTest/kotlin/com/example/imagefeed/agent/ImageFetchPipelineTest.kt`](../shared/src/commonTest/kotlin/com/example/imagefeed/agent/ImageFetchPipelineTest.kt)
-* [`shared/src/commonTest/kotlin/com/example/imagefeed/agent/AgentGraphLazyInitTest.kt`](../shared/src/commonTest/kotlin/com/example/imagefeed/agent/AgentGraphLazyInitTest.kt)
-* [`core/database/src/appleTest/kotlin/com/example/imagefeed/core/database/AppleDatabasePathTest.kt`](../core/database/src/appleTest/kotlin/com/example/imagefeed/core/database/AppleDatabasePathTest.kt)
+* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentHandlers.kt`](../../shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentHandlers.kt) *(split into domain handler files under `shared/src/commonMain/kotlin/com/example/imagefeed/agent/`)*
+* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/ImageFetchPipeline.kt`](../../shared/src/commonMain/kotlin/com/example/imagefeed/agent/ImageFetchPipeline.kt)
+* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentMetro.kt`](../../shared/src/commonMain/kotlin/com/example/imagefeed/agent/AgentMetro.kt)
+* [`core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt`](../../core/model/src/commonMain/kotlin/com/example/imagefeed/model/Photo.kt)
+* [`shared/src/commonTest/kotlin/com/example/imagefeed/agent/ImageFetchPipelineTest.kt`](../../shared/src/commonTest/kotlin/com/example/imagefeed/agent/ImageFetchPipelineTest.kt)
+* [`shared/src/commonTest/kotlin/com/example/imagefeed/agent/AgentGraphLazyInitTest.kt`](../../shared/src/commonTest/kotlin/com/example/imagefeed/agent/AgentGraphLazyInitTest.kt)
+* [`core/database/src/appleTest/kotlin/com/example/imagefeed/core/database/AppleDatabasePathTest.kt`](../../core/database/src/appleTest/kotlin/com/example/imagefeed/core/database/AppleDatabasePathTest.kt)
 
 ## Wiki Impact
 None *(deferred to Spec `121`)*.
@@ -57,12 +57,23 @@ None *(deferred to Spec `121`)*.
 None.
 
 ## Acceptance Criteria
-- [ ] All inline image fetches respect `IMAGE_FETCH` permits and propagate `429`/`403` cooldown triggers; all Unsplash JSON calls respect `METADATA` permits (`3` concurrent max).
-- [ ] `ImageFetchPipeline` streams chunked bodies capped at `MAX_IMAGE_BYTES + 1`, cancels unreferenced in-flight fetches, uses `HttpTimeout`, strips conflicting `auto=`/`fm=` params, and `ImageFetchResult` is `internal`.
-- [ ] `AgentHandlers` is modularized with zero Detekt suppressions, zero nullable API violations, full UTM/attribution/social-link compliance, `"enum"`/`"minimum"`/`"maximum"`/`"default"` schemas, graceful optional stats degradation, preserved error messages, and `idempotentHint = false` on `get_random_photos`.
-- [ ] `ImageFetchPipelineTest`, `AgentGraphLazyInitTest`, and `AppleDatabasePathTest` are deterministic and leave no host filesystem residue.
-- [ ] `:shared`, `:core-database`, `:core-model` tests, `ktlintCheck`, `detekt`, and Apple/Android compiles pass with zero warnings.
+- [x] All inline image fetches respect `IMAGE_FETCH` permits and propagate `429`/`403` cooldown triggers; all Unsplash JSON calls respect `METADATA` permits (`3` concurrent max).
+- [x] `ImageFetchPipeline` streams chunked bodies capped at `MAX_IMAGE_BYTES + 1`, cancels unreferenced in-flight fetches, uses `HttpTimeout`, strips conflicting `auto=`/`fm=` params, and `ImageFetchResult` is `internal`.
+- [x] `AgentHandlers` is modularized with zero Detekt suppressions, zero nullable API violations, full UTM/attribution/social-link compliance, `"enum"`/`"minimum"`/`"maximum"`/`"default"` schemas, graceful optional stats degradation, preserved error messages, and `idempotentHint = false` on `get_random_photos`.
+- [x] `ImageFetchPipelineTest`, `AgentGraphLazyInitTest`, and `AppleDatabasePathTest` are deterministic and leave no host filesystem residue.
+- [x] `:shared`, `:core-database`, `:core-model` tests, `ktlintCheck`, `detekt`, and Apple/Android compiles pass with zero warnings.
 
 ## Verification Plan
 * **Kotlin Tests & Static Analysis:** `./gradlew :shared:allTests :core-database:allTests :core-model:allTests ktlintCheck detekt --console=plain`
 * **Apple & Android Builds:** `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinMacosArm64 :androidApp:assembleDebug --console=plain`
+
+## Verification Record
+* **Verified**:
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :shared:allTests :core-database:allTests :core-model:allTests --console=plain` -> `PASSED` (Android host, `macosArm64Test`, and `iosSimulatorArm64Test`)
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew ktlintCheck detekt :shared:detektMetadataCommonMain :core-model:detektMetadataCommonMain --console=plain` -> `PASSED` (0 Detekt findings)
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinMacosArm64 :androidApp:assembleDebug --console=plain` -> `PASSED` (0 compiler warnings)
+  * `xcodegen generate --spec iosApp/project.yml` -> `PASSED`
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'generic/platform=iOS Simulator' build CODE_SIGN_ALLOWED=NO` -> `BUILD SUCCEEDED`
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' build CODE_SIGN_ALLOWED=NO` -> `BUILD SUCCEEDED`
+  * Confirmed `ImageFetchResult` is absent from `shared/build/SwiftExport/**`.
+* **Unverified / Gaps**: `None.`

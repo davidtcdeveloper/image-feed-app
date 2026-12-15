@@ -42,6 +42,30 @@ data class PhotoUrls(
     fun getOptimalUrl(
         targetWidthPx: Int,
         quality: Int = 80,
+    ): String =
+        buildVariantUrl(
+            targetWidthPx = targetWidthPx,
+            quality = quality,
+            trailingParam = "auto=format",
+        )
+
+    fun getOptimalUrl(targetWidthPx: Int): String = getOptimalUrl(targetWidthPx, 80)
+
+    fun getFormattedUrl(
+        targetWidthPx: Int,
+        quality: Int = 80,
+        format: String = "jpg",
+    ): String =
+        buildVariantUrl(
+            targetWidthPx = targetWidthPx,
+            quality = quality,
+            trailingParam = "fm=$format",
+        )
+
+    private fun buildVariantUrl(
+        targetWidthPx: Int,
+        quality: Int,
+        trailingParam: String,
     ): String {
         val clampedWidth = targetWidthPx.coerceIn(64, 2400)
         val clampedQuality = quality.coerceIn(10, 100)
@@ -55,7 +79,10 @@ data class PhotoUrls(
                     query
                         .split("&")
                         .filterNot { param ->
-                            param.startsWith("w=") || param.startsWith("q=") || param.startsWith("auto=")
+                            param.startsWith("w=") ||
+                                param.startsWith("q=") ||
+                                param.startsWith("auto=") ||
+                                param.startsWith("fm=")
                         }.joinToString("&")
                 if (filteredQuery.isEmpty()) base else "$base?$filteredQuery"
             } else {
@@ -63,10 +90,8 @@ data class PhotoUrls(
             }
 
         val separator = if (baseUrl.contains("?")) "&" else "?"
-        return "$baseUrl${separator}w=$clampedWidth&q=$clampedQuality&auto=format"
+        return "$baseUrl${separator}w=$clampedWidth&q=$clampedQuality&$trailingParam"
     }
-
-    fun getOptimalUrl(targetWidthPx: Int): String = getOptimalUrl(targetWidthPx, 80)
 }
 
 @Serializable
