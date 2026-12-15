@@ -17,21 +17,23 @@ EOF
 }
 
 find_latest_derived_binary() {
-  local relative_pattern="$1"
+  local relative_pattern
   local candidate
   local latest=""
   local latest_mtime=0
 
   shopt -s nullglob
-  for candidate in "$HOME"/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/$relative_pattern; do
-    if [[ -x "$candidate" ]]; then
-      local mtime
-      mtime="$(stat -f '%m' "$candidate" 2>/dev/null || echo 0)"
-      if [[ "$mtime" -ge "$latest_mtime" ]]; then
-        latest="$candidate"
-        latest_mtime="$mtime"
+  for relative_pattern in "$@"; do
+    for candidate in "$HOME"/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/$relative_pattern; do
+      if [[ -x "$candidate" ]]; then
+        local mtime
+        mtime="$(stat -f '%m' "$candidate" 2>/dev/null || echo 0)"
+        if [[ "$mtime" -ge "$latest_mtime" ]]; then
+          latest="$candidate"
+          latest_mtime="$mtime"
+        fi
       fi
-    fi
+    done
   done
   shopt -u nullglob
 
@@ -45,6 +47,8 @@ find_booted_simulator_udid() {
 import json, sys
 data = json.load(sys.stdin)
 for runtime, devices in data.get("devices", {}).items():
+    if not runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-"):
+        continue
     for dev in devices:
         if dev.get("state") == "Booted" and dev.get("udid"):
             print(dev["udid"])
@@ -88,10 +92,9 @@ done
 case "$subcommand" in
   macos)
     if [[ -z "$binary_path" ]]; then
-      binary_path="$(find_latest_derived_binary "Debug/macosApp.app/Contents/MacOS/macosApp")"
-    fi
-    if [[ -z "$binary_path" ]]; then
-      binary_path="$(find_latest_derived_binary "Release/macosApp.app/Contents/MacOS/macosApp")"
+      binary_path="$(find_latest_derived_binary \
+        "Debug/macosApp.app/Contents/MacOS/macosApp" \
+        "Release/macosApp.app/Contents/MacOS/macosApp")"
     fi
     if [[ -z "$binary_path" || ! -x "$binary_path" ]]; then
       echo "Could not locate macosApp binary. Build macosApp first or pass --binary <path>." >&2
@@ -116,7 +119,9 @@ case "$subcommand" in
       fi
     fi
     if [[ -z "$binary_path" ]]; then
-      binary_path="$(find_latest_derived_binary "Debug-iphonesimulator/iosApp.app/iosApp")"
+      binary_path="$(find_latest_derived_binary \
+        "Debug-iphonesimulator/iosApp.app/iosApp" \
+        "Release-iphonesimulator/iosApp.app/iosApp")"
     fi
     if [[ -z "$binary_path" || ! -x "$binary_path" ]]; then
       echo "Could not locate iosApp Simulator binary. Build/install iosApp or pass --binary <path>." >&2

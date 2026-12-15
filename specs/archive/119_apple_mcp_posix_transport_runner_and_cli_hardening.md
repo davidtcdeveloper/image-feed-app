@@ -1,7 +1,7 @@
 # 119 — Apple MCP POSIX Transport, Runner & CLI Wrapper Hardening
 
-* **Status:** Approved
-* **Related Archived Research:** [`apple_mcp_server_support.md`](researches/archive/apple_mcp_server_support.md) *(Follow-up to Spec [`110`](archive/110_apple_mcp_headless_entry_and_stdio_transport.md))*
+* **Status:** Implemented (Final)
+* **Related Archived Research:** [`apple_mcp_server_support.md`](../researches/archive/apple_mcp_server_support.md) *(Follow-up to Spec [`110`](110_apple_mcp_headless_entry_and_stdio_transport.md))*
 * **Wave:** 2 *(parallel with `118`)*
 * **Depends On:** `115`
 * **Disjoint Ownership:** `shared/src/commonMain/kotlin/com/example/imagefeed/agent/McpServerBridge.kt`, `iosApp/iosApp/MCP/**`, `scripts/mcp-server.sh`, `iosApp/iosAppTests/McpHeadlessTests.swift`
@@ -35,11 +35,11 @@ Review of Spec `110` identified reliability, error-reporting, and runtime gaps a
    * Run live `./scripts/mcp-server.sh macos` and `./scripts/mcp-server.sh ios-sim` handshake + concurrent burst smoke checks on `HEAD` (verifying `SIMCTL_CHILD_IMAGEFEED_DATA_DIR`).
 
 ## Target Files
-* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/McpServerBridge.kt`](../shared/src/commonMain/kotlin/com/example/imagefeed/agent/McpServerBridge.kt)
-* [`iosApp/iosApp/MCP/McpHeadlessRunner.swift`](../iosApp/iosApp/MCP/McpHeadlessRunner.swift)
-* [`iosApp/iosApp/MCP/PosixStdioTransport.swift`](../iosApp/iosApp/MCP/PosixStdioTransport.swift)
-* [`scripts/mcp-server.sh`](../scripts/mcp-server.sh)
-* [`iosApp/iosAppTests/McpHeadlessTests.swift`](../iosApp/iosAppTests/McpHeadlessTests.swift)
+* [`shared/src/commonMain/kotlin/com/example/imagefeed/agent/McpServerBridge.kt`](../../shared/src/commonMain/kotlin/com/example/imagefeed/agent/McpServerBridge.kt)
+* [`iosApp/iosApp/MCP/McpHeadlessRunner.swift`](../../iosApp/iosApp/MCP/McpHeadlessRunner.swift)
+* [`iosApp/iosApp/MCP/PosixStdioTransport.swift`](../../iosApp/iosApp/MCP/PosixStdioTransport.swift)
+* [`scripts/mcp-server.sh`](../../scripts/mcp-server.sh)
+* [`iosApp/iosAppTests/McpHeadlessTests.swift`](../../iosApp/iosAppTests/McpHeadlessTests.swift)
 
 ## Wiki Impact
 None *(deferred to Spec `121`)*.
@@ -48,11 +48,23 @@ None *(deferred to Spec `121`)*.
 None *(deferred to Spec `121`)*.
 
 ## Acceptance Criteria
-- [ ] `SIGPIPE` is ignored, `FD_CLOEXEC` is set on `protocolFd`, `SIGINT`/`SIGTERM` shut down cleanly, and read/write POSIX errors propagate as non-zero exit codes rather than silent EOF.
-- [ ] Oversized lines and invalid UTF-8 are handled deterministically (invalid UTF-8 yields JSON-RPC `-32700`), and `readNextFrame()` unblocks cleanly on cancellation.
-- [ ] `scripts/mcp-server.sh` picks the newest `Debug`/`Release` binary and filters `find_booted_simulator_udid()` to `iOS` runtimes.
-- [ ] `McpHeadlessTests` uses `.sealedType()`, reads `toolsLine` concurrently, and passes new error-path unit tests on both `iosApp` and `macosApp`.
-- [ ] Live CLI smoke checks pass for `./scripts/mcp-server.sh macos` and `./scripts/mcp-server.sh ios-sim`.
+- [x] `SIGPIPE` is ignored, `FD_CLOEXEC` is set on `protocolFd`, `SIGINT`/`SIGTERM` shut down cleanly, and read/write POSIX errors propagate as non-zero exit codes rather than silent EOF.
+- [x] Oversized lines and invalid UTF-8 are handled deterministically (invalid UTF-8 yields JSON-RPC `-32700`), and `readNextFrame()` unblocks cleanly on cancellation.
+- [x] `scripts/mcp-server.sh` picks the newest `Debug`/`Release` binary and filters `find_booted_simulator_udid()` to `iOS` runtimes.
+- [x] `McpHeadlessTests` uses `.sealedType()`, reads `toolsLine` concurrently, and passes new error-path unit tests on both `iosApp` and `macosApp`.
+- [x] Live CLI smoke checks pass for `./scripts/mcp-server.sh macos` and `./scripts/mcp-server.sh ios-sim`.
+
+## Verification Record
+- **Verified:**
+  - `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinMacosArm64 :androidApp:assembleDebug` — `BUILD SUCCESSFUL`
+  - `./gradlew :shared:ktlintCheck` — `BUILD SUCCESSFUL`
+  - `swiftformat --lint iosApp/iosApp/MCP iosApp/iosAppTests/McpHeadlessTests.swift` — `0/3 files require formatting`
+  - `swiftlint lint iosApp/iosApp/MCP iosApp/iosAppTests/McpHeadlessTests.swift` — `0 violations, 0 serious`
+  - `xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' -only-testing:macosAppTests/McpHeadlessTests test CODE_SIGNING_ALLOWED=NO` — `** TEST SUCCEEDED **`
+  - `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=1AD999B0-C062-4743-B69C-851B255C1FCC' -only-testing:iosAppTests/McpHeadlessTests test CODE_SIGNING_ALLOWED=NO` — `** TEST SUCCEEDED **` (8 tests, 0 failures)
+  - Live `./scripts/mcp-server.sh macos` and `./scripts/mcp-server.sh ios-sim` piped with `initialize`, `notifications/initialized`, `tools/list`, and two `list_favorites` calls — exited `0` with valid NDJSON responses.
+- **Unverified / Gaps:**
+  - `SIGINT`/`SIGTERM` delivery to `McpHeadlessRunner.run()` was verified by code inspection and `PosixStdioTransport.cancel()` unit test, not by sending a live OS signal to a running CLI process.
 
 ## Verification Plan
 * **Kotlin & Apple Builds/Tests:** `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinMacosArm64 :androidApp:assembleDebug`, `xcodebuild` `test` for `McpHeadlessTests` on `iosApp` and `macosApp`.

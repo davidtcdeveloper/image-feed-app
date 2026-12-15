@@ -6,6 +6,7 @@ private typealias McpServerBridge = ExportedKotlinPackages.com.example.imagefeed
 
 enum McpHeadlessRunner {
     static func run() -> Int32 {
+        _ = Darwin.signal(SIGPIPE, SIG_IGN)
         let protocolFd = PosixStdioTransport.isolateStdoutToStderr()
         guard protocolFd >= 0 else {
             let message = "Failed to isolate stdout for MCP transport.\n"
@@ -18,18 +19,24 @@ enum McpHeadlessRunner {
             inputFd: STDIN_FILENO,
             outputFd: protocolFd,
             closeOutputOnDeinit: true)
-        return run(transport: transport)
+        return run(transport: transport, installTerminationSignals: true)
     }
 
-    static func run(transport: McpTransportBridge) -> Int32 {
+    static func run(
+        transport: McpTransportBridge,
+        installTerminationSignals: Bool = false) -> Int32
+    {
+        _ = Darwin.signal(SIGPIPE, SIG_IGN)
         let semaphore = DispatchSemaphore(value: 0)
         let exitCodeBox = ExitCodeBox()
 
-        Task.detached(priority: .userInitiated) {
+        let task = Task.detached(priority: .userInitiated) {
             defer { semaphore.signal() }
             do {
                 let result = try await McpServerBridge.shared.run(transport: transport)
                 exitCodeBox.set(result)
+            } catch is CancellationError {
+                exitCodeBox.set(0)
             } catch {
                 let message = "MCP server terminated with error: \(error)\n"
                 if let data = message.data(using: .utf8) {
@@ -39,7 +46,25 @@ enum McpHeadlessRunner {
             }
         }
 
+        var signalSources: [DispatchSourceSignal] = []
+        if installTerminationSignals {
+            let signalQueue = DispatchQueue(label: "com.example.imagefeed.mcp.signals")
+            for sig in [SIGINT, SIGTERM] {
+                _ = Darwin.signal(sig, SIG_IGN)
+                let source = DispatchSource.makeSignalSource(signal: sig, queue: signalQueue)
+                source.setEventHandler {
+                    task.cancel()
+                    transport.cancel()
+                }
+                source.resume()
+                signalSources.append(source)
+            }
+        }
+
         semaphore.wait()
+        for source in signalSources {
+            source.cancel()
+        }
         return exitCodeBox.get()
     }
 }

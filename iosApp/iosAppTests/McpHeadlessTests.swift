@@ -71,14 +71,155 @@ final class McpHeadlessTests: XCTestCase {
             inputFd: inputPipe.fileHandleForReading.fileDescriptor,
             outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
 
-        let first = transport.readNextFrame() as? McpInboundFrame.Line
-        XCTAssertEqual(first?.text, #"{"id":1}"#)
+        let first = transport.readNextFrame()
+        switch first.sealedType() {
+        case .line(let line):
+            XCTAssertEqual(line.value.text, #"{"id":1}"#)
+        default:
+            XCTFail("Expected Line frame, got \(first)")
+        }
 
-        let second = transport.readNextFrame() as? McpInboundFrame.Line
-        XCTAssertEqual(second?.text, #"{"id":2}"#)
+        let second = transport.readNextFrame()
+        switch second.sealedType() {
+        case .line(let line):
+            XCTAssertEqual(line.value.text, #"{"id":2}"#)
+        default:
+            XCTFail("Expected Line frame, got \(second)")
+        }
 
-        XCTAssertTrue(transport.readNextFrame() is McpInboundFrame.EndOfStream)
+        let eof = transport.readNextFrame()
+        switch eof.sealedType() {
+        case .endOfStream:
+            break
+        default:
+            XCTFail("Expected EndOfStream frame, got \(eof)")
+        }
         try outputPipe.fileHandleForWriting.close()
+    }
+
+    func testPosixStdioTransportUnblocksReadOnCancel() {
+        let inputPipe = Pipe()
+        let outputPipe = Pipe()
+        defer {
+            try? inputPipe.fileHandleForWriting.close()
+            try? outputPipe.fileHandleForWriting.close()
+        }
+
+        let transport = PosixStdioTransport(
+            inputFd: inputPipe.fileHandleForReading.fileDescriptor,
+            outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
+
+        let unblockedExpectation = expectation(description: "readNextFrame unblocks on cancel")
+        var frameKindIsEndOfStream = false
+        DispatchQueue.global(qos: .userInitiated).async {
+            let frame = transport.readNextFrame()
+            if case .endOfStream = frame.sealedType() {
+                frameKindIsEndOfStream = true
+            }
+            unblockedExpectation.fulfill()
+        }
+
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.05) {
+            transport.cancel()
+        }
+
+        wait(for: [unblockedExpectation], timeout: 5.0)
+        XCTAssertTrue(frameKindIsEndOfStream)
+    }
+
+    func testPosixStdioTransportRejectsOversizedLine() throws {
+        let inputPipe = Pipe()
+        let outputPipe = Pipe()
+        defer { try? outputPipe.fileHandleForWriting.close() }
+
+        let oversized = String(repeating: "a", count: 128) + "\n" + #"{"id":9}"# + "\n"
+        try inputPipe.fileHandleForWriting.write(contentsOf: Data(oversized.utf8))
+        try inputPipe.fileHandleForWriting.close()
+
+        let transport = PosixStdioTransport(
+            inputFd: inputPipe.fileHandleForReading.fileDescriptor,
+            outputFd: outputPipe.fileHandleForWriting.fileDescriptor,
+            maxLineBytes: 32)
+
+        let first = transport.readNextFrame()
+        switch first.sealedType() {
+        case .oversizedLine(let oversizedFrame):
+            XCTAssertEqual(oversizedFrame.value.maxBytes, 32)
+        default:
+            XCTFail("Expected OversizedLine frame, got \(first)")
+        }
+
+        let second = transport.readNextFrame()
+        switch second.sealedType() {
+        case .line(let line):
+            XCTAssertEqual(line.value.text, #"{"id":9}"#)
+        default:
+            XCTFail("Expected trailing valid Line frame, got \(second)")
+        }
+    }
+
+    func testMcpHeadlessRunnerInvalidUtf8YieldsParseError() throws {
+        let inputPipe = Pipe()
+        let outputPipe = Pipe()
+
+        let transport = PosixStdioTransport(
+            inputFd: inputPipe.fileHandleForReading.fileDescriptor,
+            outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
+
+        let exitCodeExpectation = expectation(description: "MCP runner exits after invalid UTF-8")
+        var runnerExitCode: Int32 = -1
+        DispatchQueue.global(qos: .userInitiated).async {
+            runnerExitCode = McpHeadlessRunner.run(transport: transport)
+            exitCodeExpectation.fulfill()
+        }
+
+        var invalidLine = Data([0xFF, 0xFE, 0xFD])
+        invalidLine.append(0x0A)
+        try inputPipe.fileHandleForWriting.write(contentsOf: invalidLine)
+        try inputPipe.fileHandleForWriting.close()
+
+        let errorLine = try readLine(from: outputPipe.fileHandleForReading)
+        wait(for: [exitCodeExpectation], timeout: 10.0)
+        try outputPipe.fileHandleForWriting.close()
+
+        XCTAssertEqual(runnerExitCode, 0)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(errorLine.utf8)) as? [String: Any])
+        let errorObj = try XCTUnwrap(json["error"] as? [String: Any])
+        XCTAssertEqual(errorObj["code"] as? Int, -32700)
+    }
+
+    func testMcpHeadlessRunnerPropagatesReadFailureExitCode() {
+        let outputPipe = Pipe()
+        defer { try? outputPipe.fileHandleForWriting.close() }
+
+        let transport = PosixStdioTransport(
+            inputFd: -1,
+            outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
+
+        let exitCode = McpHeadlessRunner.run(transport: transport)
+        XCTAssertNotEqual(exitCode, 0)
+    }
+
+    func testMcpHeadlessRunnerPropagatesWriteFailureExitCode() throws {
+        let inputPipe = Pipe()
+        let closedOutputPipe = Pipe()
+        try closedOutputPipe.fileHandleForReading.close()
+        let closedWriteFd = closedOutputPipe.fileHandleForWriting.fileDescriptor
+
+        let initRequest =
+            #"{"jsonrpc":"2.0","id":1,"method":"initialize","# +
+            #""params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}"# +
+            "\n"
+        try inputPipe.fileHandleForWriting.write(contentsOf: Data(initRequest.utf8))
+        try inputPipe.fileHandleForWriting.close()
+
+        let transport = PosixStdioTransport(
+            inputFd: inputPipe.fileHandleForReading.fileDescriptor,
+            outputFd: closedWriteFd)
+
+        let exitCode = McpHeadlessRunner.run(transport: transport)
+        try? closedOutputPipe.fileHandleForWriting.close()
+        XCTAssertNotEqual(exitCode, 0)
     }
 
     func testMcpHeadlessRunnerHandshakeInitializeAndToolsList() throws {
@@ -117,12 +258,12 @@ final class McpHeadlessTests: XCTestCase {
         try inputPipe.fileHandleForWriting.write(contentsOf: Data(followUpRequests.utf8))
         try inputPipe.fileHandleForWriting.close()
 
+        let toolsLine = try readLine(from: outputPipe.fileHandleForReading)
         wait(for: [exitCodeExpectation], timeout: 10.0)
         try outputPipe.fileHandleForWriting.close()
 
         XCTAssertEqual(runnerExitCode, 0)
 
-        let toolsLine = try readLine(from: outputPipe.fileHandleForReading)
         let toolsJson = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(toolsLine.utf8)) as? [String: Any])
         XCTAssertEqual(toolsJson["id"] as? Int, 2)
