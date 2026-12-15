@@ -20,8 +20,7 @@ final class PhotoDetailsViewModel {
     var favoriteToastBanner: ToastBanner?
 
     private let viewModel: FeatureDetails.PhotoDetailsViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
-    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
 
     #if DEBUG
@@ -45,25 +44,13 @@ final class PhotoDetailsViewModel {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawState in viewModel.state.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let state = rawState as? PhotoDetailsState else { continue }
-                    applyState(state)
-                }
-            } catch {}
-        }
-
-        self.effectsTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawEffect in viewModel.effects.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let effect = rawEffect as? PhotoDetailsEffect else { continue }
-                    handleEffect(effect)
-                }
-            } catch {}
-        }
+        self.observation = MviObservation(
+            owner: self,
+            initialRawState: viewModel.state.value,
+            stateSequence: { viewModel.state.asAsyncSequence() },
+            effectsSequence: { viewModel.effects.asAsyncSequence() },
+            applyState: { $0.applyState($1) },
+            handleEffect: { $0.handleEffect($1) })
     }
 
     private func setIfChanged<Value: Equatable>(
@@ -149,8 +136,7 @@ final class PhotoDetailsViewModel {
 
     deinit {
         toastDismissTask?.cancel()
-        stateTask?.cancel()
-        effectsTask?.cancel()
+        observation?.cancel()
         viewModel?.clear()
     }
 }

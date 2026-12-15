@@ -21,8 +21,7 @@ final class FeedViewModel {
     private let viewModel: FeatureFeed.FeedViewModel?
     private let makeRandomPhotoViewModel: (() -> RandomPhotoViewModel)?
     private let onSeedPhotoPreview: ((Photo) -> Void)?
-    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
-    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
     @ObservationIgnored private nonisolated(unsafe) var randomPhotoTask: Task<Void, Never>?
     @ObservationIgnored private nonisolated(unsafe) var randomPhotoViewModel: RandomPhotoViewModel?
 
@@ -57,25 +56,13 @@ final class FeedViewModel {
         self.makeRandomPhotoViewModel = makeRandomPhotoViewModel
         self.onSeedPhotoPreview = onSeedPhotoPreview
 
-        self.stateTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawState in viewModel.state.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let state = rawState as? FeedState else { continue }
-                    applyState(state)
-                }
-            } catch {}
-        }
-
-        self.effectsTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawEffect in viewModel.effects.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let effect = rawEffect as? FeedEffect else { continue }
-                    handleEffect(effect)
-                }
-            } catch {}
-        }
+        self.observation = MviObservation(
+            owner: self,
+            initialRawState: viewModel.state.value,
+            stateSequence: { viewModel.state.asAsyncSequence() },
+            effectsSequence: { viewModel.effects.asAsyncSequence() },
+            applyState: { $0.applyState($1) },
+            handleEffect: { $0.handleEffect($1) })
     }
 
     private func setIfChanged<Value: Equatable>(
@@ -146,26 +133,51 @@ final class FeedViewModel {
         let randomVm = makeRandomPhotoViewModel()
         randomPhotoViewModel = randomVm
 
-        randomPhotoTask = Task { @MainActor [weak self] in
+        randomPhotoTask = observeRandomPhotoState(
+            randomVm.state.asAsyncSequence(),
+            onCleanup: { [weak self] in
+                if let self, randomPhotoViewModel === randomVm {
+                    randomPhotoTask = nil
+                    randomPhotoViewModel?.clear()
+                    randomPhotoViewModel = nil
+                } else {
+                    randomVm.clear()
+                }
+            },
+            completion: completion)
+    }
+
+    func observeRandomPhotoState(
+        _ sequence: some AsyncSequence,
+        onCleanup: @escaping @MainActor () -> Void = {},
+        completion: @escaping (String?) -> Void) -> Task<Void, Never>
+    {
+        Task { @MainActor [weak self] in
+            var didComplete = false
+            defer {
+                if !didComplete {
+                    didComplete = true
+                    completion(nil)
+                }
+                onCleanup()
+            }
+
             do {
-                for try await rawState in randomVm.state.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let state = rawState as? RandomPhotoState else { continue }
+                for try await rawState in sequence {
+                    guard !Task.isCancelled, let self else { break }
+                    guard let state = rawState as? RandomPhotoState else {
+                        assertionFailure("Expected RandomPhotoState, got \(type(of: rawState))")
+                        continue
+                    }
                     if let photo = state.photo {
                         onSeedPhotoPreview?(photo)
+                        didComplete = true
                         completion(photo.id)
-                        randomPhotoTask?.cancel()
-                        randomPhotoTask = nil
-                        randomPhotoViewModel?.clear()
-                        randomPhotoViewModel = nil
                         break
                     } else if let error = state.error {
                         print("Failed to load random photo on shake: \(error)")
+                        didComplete = true
                         completion(nil)
-                        randomPhotoTask?.cancel()
-                        randomPhotoTask = nil
-                        randomPhotoViewModel?.clear()
-                        randomPhotoViewModel = nil
                         break
                     }
                 }
@@ -174,8 +186,7 @@ final class FeedViewModel {
     }
 
     deinit {
-        stateTask?.cancel()
-        effectsTask?.cancel()
+        observation?.cancel()
         viewModel?.clear()
         randomPhotoTask?.cancel()
         randomPhotoViewModel?.clear()

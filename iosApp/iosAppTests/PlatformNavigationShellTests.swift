@@ -12,11 +12,13 @@ import XCTest
 #if os(iOS)
 @testable import iosApp
 
-private typealias SwiftFavoritesViewModel = iosApp.FavoritesViewModel
+private typealias SwiftFeedViewModel = iosApp.FeedViewModel
+private typealias SwiftSearchViewModel = iosApp.SearchViewModel
 #elseif os(macOS)
 @testable import macosApp
 
-private typealias SwiftFavoritesViewModel = macosApp.FavoritesViewModel
+private typealias SwiftFeedViewModel = macosApp.FeedViewModel
+private typealias SwiftSearchViewModel = macosApp.SearchViewModel
 #endif
 
 @MainActor
@@ -77,17 +79,6 @@ final class PlatformNavigationShellTests: XCTestCase {
 
     @MainActor
     func testSwiftExportViewModelStateAsyncSequenceCastsToConcreteState() async throws {
-        let feedVm = MetroHelper.shared.getFeedViewModel()
-        var receivedFeedState: FeedState?
-        for try await rawState in feedVm.state.asAsyncSequence() {
-            if let state = rawState as? FeedState {
-                receivedFeedState = state
-                break
-            }
-        }
-        XCTAssertNotNil(receivedFeedState)
-        feedVm.clear()
-
         let searchVm = MetroHelper.shared.getUnifiedSearchViewModel()
         var receivedSearchState: UnifiedSearchState?
         for try await rawState in searchVm.state.asAsyncSequence() {
@@ -101,24 +92,110 @@ final class PlatformNavigationShellTests: XCTestCase {
     }
 
     @MainActor
-    func testFavoritesViewModelEffectsAsyncSequenceAndDeinitCancellation() async throws {
-        var wrapper: SwiftFavoritesViewModel? = SwiftFavoritesViewModel(
-            makeViewModel: { MetroHelper.shared.getFavoritesViewModel() })
-        weak let weakWrapper = wrapper
+    func testMviObservationHydratesSynchronouslyAndExitsOnDeinit() async throws {
+        @MainActor
+        final class TestOwner {
+            var appliedStates: [String] = []
+            var handledEffects: [String] = []
+            var observation: MviObservation?
+        }
 
-        wrapper?.removeFavorite(photoId: "nonexistent-spec-114-id")
+        let (stateStream, stateContinuation) = AsyncStream<String>.makeStream()
+        let (effectStream, effectContinuation) = AsyncStream<String>.makeStream()
 
+        var owner: TestOwner? = TestOwner()
+        weak let weakOwner = owner
+
+        owner?.observation = try MviObservation(
+            owner: XCTUnwrap(owner),
+            initialRawState: "initial-sync",
+            stateSequence: { stateStream },
+            effectsSequence: { effectStream },
+            applyState: { owner, state in owner.appliedStates.append(state) },
+            handleEffect: { owner, effect in owner.handledEffects.append(effect) })
+
+        // Synchronous initial hydration must happen immediately in init before any Task yield.
+        XCTAssertEqual(owner?.appliedStates, ["initial-sync"])
+
+        stateContinuation.yield("updated")
+        effectContinuation.yield("toast")
         for _ in 0..<50 {
-            if wrapper?.toastBanner != nil {
+            if owner?.appliedStates.count == 2, owner?.handledEffects.count == 1 {
                 break
             }
-            try await Task.sleep(for: .milliseconds(20))
+            try await Task.sleep(for: .milliseconds(10))
         }
-        XCTAssertNotNil(wrapper?.toastBanner)
+        XCTAssertEqual(owner?.appliedStates, ["initial-sync", "updated"])
+        XCTAssertEqual(owner?.handledEffects, ["toast"])
 
-        wrapper = nil
+        owner = nil
         await Task.yield()
-        XCTAssertNil(weakWrapper)
+        XCTAssertNil(weakOwner)
+
+        stateContinuation.finish()
+        effectContinuation.finish()
+    }
+
+    @MainActor
+    func testSearchViewModelHydratesInitialStateSynchronously() {
+        let wrapper = SwiftSearchViewModel(
+            initialQuery: "alpine",
+            makeViewModel: { MetroHelper.shared.getUnifiedSearchViewModel() })
+        XCTAssertEqual(wrapper.query, "alpine")
+        XCTAssertEqual(wrapper.activeTab, .PHOTOS)
+    }
+
+    @MainActor
+    func testFeedViewModelFetchRandomPhotoIdGuaranteesCompletionOnAllExitPaths() async throws {
+        // 1. Nil factory path calls completion(nil) once synchronously.
+        let previewVm = SwiftFeedViewModel(previewPhotos: [])
+        var nilFactoryResults: [String?] = []
+        previewVm.fetchRandomPhotoId { nilFactoryResults.append($0) }
+        XCTAssertEqual(nilFactoryResults.count, 1)
+        XCTAssertNil(nilFactoryResults[0])
+
+        // 2. Empty stream completion invokes completion(nil) once.
+        let (emptyStream, emptyContinuation) = AsyncStream<RandomPhotoState>.makeStream()
+        emptyContinuation.finish()
+        var emptyResults: [String?] = []
+        let emptyTask = previewVm.observeRandomPhotoState(emptyStream) { emptyResults.append($0) }
+        await emptyTask.value
+        XCTAssertEqual(emptyResults.count, 1)
+        XCTAssertNil(emptyResults[0])
+
+        // 3. Cancellation invokes completion(nil) once.
+        let (cancelStream, cancelContinuation) = AsyncStream<RandomPhotoState>.makeStream()
+        var cancelResults: [String?] = []
+        let cancelTask = previewVm.observeRandomPhotoState(cancelStream) { cancelResults.append($0) }
+        cancelTask.cancel()
+        cancelContinuation.finish()
+        await cancelTask.value
+        XCTAssertEqual(cancelResults.count, 1)
+        XCTAssertNil(cancelResults[0])
+
+        // 4. Owner deallocation exits loop immediately, invokes completion(nil) once, and releases owner.
+        var tempVm: SwiftFeedViewModel? = SwiftFeedViewModel(previewPhotos: [])
+        weak let weakVm = tempVm
+        let (deallocStream, deallocContinuation) = AsyncStream<RandomPhotoState>.makeStream()
+        var deallocResults: [String?] = []
+        let deallocTask = try XCTUnwrap(tempVm?.observeRandomPhotoState(deallocStream) { deallocResults.append($0) })
+        tempVm = nil
+        await Task.yield()
+        XCTAssertNil(weakVm)
+        deallocContinuation.finish()
+        await deallocTask.value
+        XCTAssertEqual(deallocResults.count, 1)
+        XCTAssertNil(deallocResults[0])
+
+        // 5. Photo emission invokes completion(photo.id) once.
+        let samplePhoto = UIPreviewFixtures.samplePhoto
+        let (photoStream, photoContinuation) = AsyncStream<RandomPhotoState>.makeStream()
+        photoContinuation.yield(RandomPhotoState(photo: samplePhoto, isLoading: false, error: nil))
+        photoContinuation.finish()
+        var photoResults: [String?] = []
+        let photoTask = previewVm.observeRandomPhotoState(photoStream) { photoResults.append($0) }
+        await photoTask.value
+        XCTAssertEqual(photoResults, [samplePhoto.id])
     }
 
     #if os(macOS)

@@ -13,8 +13,7 @@ final class CollectionsFeedViewModel {
     var hasReachedEnd = false
 
     private let viewModel: FeatureCollections.CollectionsFeedViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
-    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
     @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<PhotoCollection>]]] = [:]
 
     #if DEBUG
@@ -34,25 +33,13 @@ final class CollectionsFeedViewModel {
         let viewModel = makeViewModel()
         self.viewModel = viewModel
 
-        self.stateTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawState in viewModel.state.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let state = rawState as? CollectionsFeedState else { continue }
-                    applyState(state)
-                }
-            } catch {}
-        }
-
-        self.effectsTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawEffect in viewModel.effects.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let effect = rawEffect as? CollectionsFeedEffect else { continue }
-                    handleEffect(effect)
-                }
-            } catch {}
-        }
+        self.observation = MviObservation(
+            owner: self,
+            initialRawState: viewModel.state.value,
+            stateSequence: { viewModel.state.asAsyncSequence() },
+            effectsSequence: { viewModel.effects.asAsyncSequence() },
+            applyState: { $0.applyState($1) },
+            handleEffect: { $0.handleEffect($1) })
     }
 
     private func setIfChanged<Value: Equatable>(
@@ -103,8 +90,7 @@ final class CollectionsFeedViewModel {
     }
 
     deinit {
-        stateTask?.cancel()
-        effectsTask?.cancel()
+        observation?.cancel()
         viewModel?.clear()
     }
 }

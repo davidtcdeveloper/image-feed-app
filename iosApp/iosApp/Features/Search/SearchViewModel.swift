@@ -21,8 +21,7 @@ final class SearchViewModel {
     var hasReachedEnd = false
 
     private let viewModel: FeatureSearch.UnifiedSearchViewModel?
-    @ObservationIgnored private nonisolated(unsafe) var stateTask: Task<Void, Never>?
-    @ObservationIgnored private nonisolated(unsafe) var effectsTask: Task<Void, Never>?
+    @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
 
     #if DEBUG
     init(
@@ -52,25 +51,13 @@ final class SearchViewModel {
             viewModel.dispatch(intent: UnifiedSearchIntent.UpdateQuery(query: initialQuery))
         }
 
-        self.stateTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawState in viewModel.state.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let state = rawState as? UnifiedSearchState else { continue }
-                    applyState(state)
-                }
-            } catch {}
-        }
-
-        self.effectsTask = Task { @MainActor [weak self] in
-            do {
-                for try await rawEffect in viewModel.effects.asAsyncSequence() {
-                    guard !Task.isCancelled else { break }
-                    guard let self, let effect = rawEffect as? UnifiedSearchEffect else { continue }
-                    handleEffect(effect)
-                }
-            } catch {}
-        }
+        self.observation = MviObservation(
+            owner: self,
+            initialRawState: viewModel.state.value,
+            stateSequence: { viewModel.state.asAsyncSequence() },
+            effectsSequence: { viewModel.effects.asAsyncSequence() },
+            applyState: { $0.applyState($1) },
+            handleEffect: { $0.handleEffect($1) })
     }
 
     private func setIfChanged<Value: Equatable>(
@@ -149,8 +136,7 @@ final class SearchViewModel {
     }
 
     deinit {
-        stateTask?.cancel()
-        effectsTask?.cancel()
+        observation?.cancel()
         viewModel?.clear()
     }
 }
