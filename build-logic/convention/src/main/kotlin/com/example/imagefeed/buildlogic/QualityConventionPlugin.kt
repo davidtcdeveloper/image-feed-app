@@ -33,8 +33,16 @@ class QualityConventionPlugin : Plugin<Project> {
                 }
             }
 
+            val detektConfig =
+                isolated.rootProject.projectDirectory
+                    .file("config/detekt/detekt.yml")
+                    .asFile
+
             tasks.withType(Detekt::class.java).configureEach { task ->
                 task.buildUponDefaultConfig = true
+                if (detektConfig.exists()) {
+                    task.config.setFrom(detektConfig)
+                }
                 task.ignoreFailures = true
                 task.reports { reports ->
                     reports.xml.required.set(true)

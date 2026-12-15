@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/hooks/session_start.ts --format=codex",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/hooks/guard_file_edit.ts --format=codex",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|shell|shell_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/hooks/guard_command.ts --format=codex",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/hooks/stop_hygiene.ts --format=codex",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

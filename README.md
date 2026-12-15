@@ -128,6 +128,7 @@ See **[Business Rules & API Compliance](wiki/business-rules.md)** for credential
 - **JDK 21** (required for `build-logic` / Metro; app modules target JVM 17)
 - **Android Studio** (latest with KMP support)
 - **Xcode 16+** (Xcode 26+ for iOS 26 Liquid Glass SDK) and **XcodeGen** (`brew install xcodegen`)
+- **Node.js 22.6+** (`brew install node`) — executes the zero-dependency TypeScript lifecycle hooks ([`.agents/hooks.json`](.agents/hooks.json), [`.claude/settings.json`](.claude/settings.json), [`.codex/hooks.json`](.codex/hooks.json) / `scripts/hooks/*.ts`) via native type-stripping (no `npm install` required)
 
 ### Build & Run
 
@@ -165,6 +166,9 @@ You can also open the root folder in **Android Studio** (`androidApp` run config
 swiftformat --lint .
 swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests
 swiftformat .
+
+# Agent lifecycle hooks (TypeScript)
+node --test scripts/hooks/hooks.test.ts
 ```
 
 See [`.agents/skills/verification-and-linting/SKILL.md`](.agents/skills/verification-and-linting/SKILL.md) for the complete verification matrix and worktree SDK setup.
@@ -191,7 +195,7 @@ flowchart LR
 3. **Spec Execute** — Agents isolate work in a git worktree, run drift checks, capture ephemeral Before/After UI snapshots ([`ui-visual-review`](.agents/skills/ui-visual-review/SKILL.md)), and pass cross-platform builds and linters via [`spec-execute`](.agents/skills/spec-execute/SKILL.md).
 4. **Spec Complete & Knowledge Evolution** — Finalized specs sync [`wiki/`](wiki/README.md), move to immutable [`specs/archive/`](specs/archive), and register in [`specs/steps.md`](specs/steps.md) via [`spec-complete`](.agents/skills/spec-complete/SKILL.md). Systemic friction is logged to [`wiki/issue-log.md`](wiki/issue-log.md) and triaged on demand.
 
-Key entry points: [`AGENTS.md`](AGENTS.md) · [`specs/README.md`](specs/README.md) · [`specs/steps.md`](specs/steps.md) · [`.agents/skills/`](.agents/skills)
+Key entry points: [`AGENTS.md`](AGENTS.md) · [`.agents/hooks.json`](.agents/hooks.json) · [`.claude/settings.json`](.claude/settings.json) · [`.codex/hooks.json`](.codex/hooks.json) · [`specs/README.md`](specs/README.md) · [`specs/steps.md`](specs/steps.md) · [`.agents/skills/`](.agents/skills)
 
 ---
 

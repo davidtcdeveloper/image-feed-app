@@ -19,3 +19,31 @@ identifier_name:
 
 type_name:
   min_length: 3
+
+custom_rules:
+  no_screen_bounds_width:
+    name: "No Screen Bounds Width"
+    regex: '(UIScreen\.main\.bounds|NSScreen\.main\??\.frame)'
+    message: "Measure container geometry with .measureContainerWidth(...) instead of reading screen bounds."
+    severity: error
+  no_uikit_haptics:
+    name: "No UIKit Haptics"
+    regex: '\b(UIImpactFeedbackGenerator|UINotificationFeedbackGenerator|UISelectionFeedbackGenerator)\b'
+    message: "Use SwiftUI .sensoryFeedback(...) instead of UIKit feedback generators."
+    severity: error
+  no_opaque_uikit_bar_appearance:
+    name: "No Opaque UIKit Bar Appearance"
+    regex: 'configureWithOpaqueBackground\s*\('
+    message: "Never configure opaque UITabBarAppearance / UINavigationBarAppearance; use Satin/Glass materials."
+    severity: error
+  no_hardcoded_dark_fills:
+    name: "No Hardcoded Dark Fills"
+    regex: '#(0F0F11|1E1E24)'
+    included: "iosApp/iosApp/.*\\.swift"
+    message: "Use GlassTheme / SurfaceTokens instead of hardcoded dark hex fills."
+    severity: error
+  no_non_rtl_chevron:
+    name: "No Non-RTL Chevron"
+    regex: '"chevron\.left(\.[^"]*)?"'
+    message: "Use auto-mirroring 'chevron.backward' for RTL safety."
+    severity: error

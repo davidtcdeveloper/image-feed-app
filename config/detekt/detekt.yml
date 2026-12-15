@@ -1,0 +1,10 @@
+style:
+  ForbiddenImport:
+    active: true
+    imports:
+      - value: 'org.koin.*'
+        reason: 'Use compile-time Metro DI (dev.zacsweers.metro) instead of Koin.'
+      - value: 'androidx.navigation.*'
+        reason: 'Use Jetpack Navigation 3 (androidx.navigation3.*) instead of Navigation 2.'
+      - value: 'androidx.compose.material3.CircularProgressIndicator'
+        reason: 'Use ExpressiveLoadingIndicator or ExpressiveWavyProgressIndicator instead of M3 CircularProgressIndicator.'
