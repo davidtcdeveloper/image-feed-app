@@ -86,8 +86,7 @@ struct MasonryLayout: Layout {
     }
 }
 
-/// Triggers pagination only when a card meeting the threshold actually enters the scroll viewport
-/// (using `onScrollVisibilityChange` on iOS 18+/macOS 15+, falling back to `onAppear` on iOS 17/macOS 14).
+/// Triggers pagination only when a card meeting the threshold actually enters the scroll viewport.
 /// Preserves stable view identity across `shouldTrigger` changes so child image state is never reset.
 struct PaginationTriggerModifier: ViewModifier {
     let shouldTrigger: Bool
@@ -95,21 +94,12 @@ struct PaginationTriggerModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if let onTrigger {
-            if #available(iOS 18.0, macOS 15.0, *) {
-                content
-                    .onScrollVisibilityChange(threshold: 0.05) { isVisible in
-                        if isVisible, shouldTrigger {
-                            onTrigger()
-                        }
+            content
+                .onScrollVisibilityChange(threshold: 0.05) { isVisible in
+                    if isVisible, shouldTrigger {
+                        onTrigger()
                     }
-            } else {
-                content
-                    .onAppear {
-                        if shouldTrigger {
-                            onTrigger()
-                        }
-                    }
-            }
+                }
         } else {
             content
         }

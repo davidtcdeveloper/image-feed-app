@@ -93,12 +93,8 @@ struct AppNavigationDestinationsModifier: ViewModifier {
             .environment(\.heroNamespace, heroNamespace)
 
         #if os(iOS)
-        if #available(iOS 18.0, *) {
-            details
-                .navigationTransition(.zoom(sourceID: AppNavigationDefaults.photoSourceID(photoId), in: heroNamespace))
-        } else {
-            details
-        }
+        details
+            .navigationTransition(.zoom(sourceID: AppNavigationDefaults.photoSourceID(photoId), in: heroNamespace))
         #else
         details
         #endif
@@ -118,12 +114,8 @@ struct AppNavigationDestinationsModifier: ViewModifier {
             .environment(\.heroNamespace, heroNamespace)
 
         #if os(iOS)
-        if #available(iOS 18.0, *) {
-            profile
-                .navigationTransition(.zoom(sourceID: AppNavigationDefaults.userSourceID(username), in: heroNamespace))
-        } else {
-            profile
-        }
+        profile
+            .navigationTransition(.zoom(sourceID: AppNavigationDefaults.userSourceID(username), in: heroNamespace))
         #else
         profile
         #endif

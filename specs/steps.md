@@ -130,6 +130,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **114** | Native `AsyncSequence` ViewModel Migration & ObjC Interop Cleanup | Final | [`114_swift_async_sequence_and_interop_cleanup.md`](archive/114_swift_async_sequence_and_interop_cleanup.md) | [Architecture](../wiki/architecture-and-modules.md), [Verification Skill](../.agents/skills/verification-and-linting/SKILL.md), [iOS Glass Skill](../.agents/skills/ios-glass-design/SKILL.md), [KMP Architecture Skill](../.agents/skills/kmp-architecture/SKILL.md) |
 | **115** | MCP Core Agent Backpressure & Protocol Hardening | Final | [`115_mcp_core_agent_backpressure_and_protocol_hardening.md`](archive/115_mcp_core_agent_backpressure_and_protocol_hardening.md) | — *(deferred to Spec 121)* |
 | **116** | Swift ViewModel `AsyncSequence` Reliability, Hydration & Test Isolation | Final | [`116_swift_viewmodel_async_sequence_reliability_and_hydration.md`](archive/116_swift_viewmodel_async_sequence_reliability_and_hydration.md) | — *(deferred to Spec 121)* |
+| **117** | Apple iOS 18 / macOS 15 Availability & Dead Code Cleanup | Final | [`117_apple_ios18_macos15_availability_cleanup.md`](archive/117_apple_ios18_macos15_availability_cleanup.md) | — *(deferred to Spec 121)* |
 
 ---
 

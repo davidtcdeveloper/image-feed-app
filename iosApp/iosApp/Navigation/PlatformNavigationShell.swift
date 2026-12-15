@@ -180,7 +180,7 @@ private struct NativeLiquidGlassTabShell<
     }
 }
 
-@available(iOS, introduced: 17.0, deprecated: 26.0, message: "Legacy floating capsule fallback for iOS 17-25")
+@available(iOS, introduced: 18.0, deprecated: 26.0, message: "Legacy floating capsule fallback for iOS 18-25")
 private struct LegacyFloatingTabShell<
     PhotosContent: View,
     CollectionsContent: View,

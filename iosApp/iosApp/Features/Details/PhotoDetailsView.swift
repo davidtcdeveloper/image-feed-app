@@ -798,7 +798,7 @@ private extension PhotoDetailsView {
             .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 1.5))
 
         #if os(iOS)
-        if #available(iOS 18.0, *), enableMatchedSource {
+        if enableMatchedSource {
             baseAvatar.matchedTransitionSource(
                 id: AppNavigationDefaults.userSourceID(photo.user.username),
                 in: heroNamespace)

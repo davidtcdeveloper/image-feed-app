@@ -85,7 +85,6 @@
 		961C21CF9DC612727FA6F52C /* AdaptiveLayoutHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4DE2C78E94FB1B62ECF8B2 /* AdaptiveLayoutHelperTests.swift */; };
 		9BF82195E7C094B69A9F93A7 /* TabShells.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C6F091D0CA173143DF60C1 /* TabShells.swift */; };
 		9C90180F8E0FF804F8569E86 /* CollectionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 261548D85A6DADABB0EBED49 /* CollectionDetailView.swift */; };
-		9E53BDFB18A56D9EAB03BD9F /* LegacyHeroOverlayModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */; };
 		9E610ECDC63245688AF4294A /* DeepLinkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1641E89FE30E3FC3B8409120 /* DeepLinkParser.swift */; };
 		9FE86F499B7608A495AEB3F8 /* PhotoDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB9097594A75CB6B99A79426 /* PhotoDetailsView.swift */; };
 		A0A5FACAFAB03894A636BB39 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A910A3554731F46B6ECF16D /* SearchViewModel.swift */; };
@@ -101,7 +100,6 @@
 		ACB51687D389B5CEB1E46E3B /* NavigationContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8CCCB22056E4C1A2C7CB29B /* NavigationContracts.swift */; };
 		AD25B35385D935B9D7443086 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AE1BE73AD5FF04701ED1FBC3 /* Localizable.xcstrings */; };
 		ADF6A63660C67FDEFF3A50FD /* PhotosFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8479207873AE3BA710106C3 /* PhotosFeedView.swift */; };
-		AE39FAA5DF4742DA1849958D /* LegacyHeroOverlayModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */; };
 		AFBA105929A51F83343F728E /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395C01994C7D9D139F7CA827 /* AppDependencies.swift */; };
 		B0B3D6552A9E15A6A6BE3D43 /* UserProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3912A30CDEF462D04C520C16 /* UserProfileView.swift */; };
 		B215E9154CBACCCDC317F25F /* FeedViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42205C4720F2A2DA1509AE9C /* FeedViewModel.swift */; };
@@ -266,7 +264,6 @@
 		DDB42E6DDF738F0C224AAD8E /* DailyPhotoTimelineSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPhotoTimelineSupport.swift; sourceTree = "<group>"; };
 		E2602ADC60092CD73AED30B5 /* MacOSContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOSContentView.swift; sourceTree = "<group>"; };
 		E73FB459E709770CEE4196ED /* macosApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "macosApp-Info.plist"; sourceTree = "<group>"; };
-		E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyHeroOverlayModifier.swift; sourceTree = "<group>"; };
 		ED146E8CC68764C67F702F2C /* macosAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = macosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF943D0FB98FA04866AA5D77 /* AppErrorLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppErrorLocalization.swift; sourceTree = "<group>"; };
 		F04EBD45B68A305E25BC7F1D /* macosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = macosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -322,7 +319,6 @@
 				1641E89FE30E3FC3B8409120 /* DeepLinkParser.swift */,
 				1257FD88072017CEF913A106 /* DetachedPhotoDetailWindowView.swift */,
 				C8D379848BE9625CE5FA250D /* FloatingTabCapsule.swift */,
-				E9DC93DFB00D40F5A3662491 /* LegacyHeroOverlayModifier.swift */,
 				640A8FF986307649F1B014C6 /* PlatformNavigationShell.swift */,
 				13C6F091D0CA173143DF60C1 /* TabShells.swift */,
 			);
@@ -855,7 +851,6 @@
 				FF1D904FA33F8DF91ACA2F1C /* FloatingTabCapsule.swift in Sources */,
 				3FD793D4B5FB5100FF8A3DC0 /* GlassToastPill.swift in Sources */,
 				86024CFE170EBE4D7AC43456 /* KFImage.swift in Sources */,
-				9E53BDFB18A56D9EAB03BD9F /* LegacyHeroOverlayModifier.swift in Sources */,
 				1C155D8EAB46BAECA0D99EB7 /* MacOSContentView.swift in Sources */,
 				AC0DEFECF74A9ED7F6CF9317 /* MacOSHorizontalScrollBridge.swift in Sources */,
 				0899822A0CFDC9836EAFA9D9 /* McpHeadlessRunner.swift in Sources */,
@@ -939,7 +934,6 @@
 				4D79C0B7C5C726080D6EC20B /* FloatingTabCapsule.swift in Sources */,
 				FBB5EF3BFDE6FD2A0B8763C1 /* GlassToastPill.swift in Sources */,
 				37CB882EECA1C5EF4534D2CC /* KFImage.swift in Sources */,
-				AE39FAA5DF4742DA1849958D /* LegacyHeroOverlayModifier.swift in Sources */,
 				55FB042C97875FCBA82841BF /* MacOSContentView.swift in Sources */,
 				2B36F27849A273816F72A49B /* MacOSHorizontalScrollBridge.swift in Sources */,
 				E3E6622737E3FAC6983B976D /* McpHeadlessRunner.swift in Sources */,

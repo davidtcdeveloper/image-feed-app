@@ -20,46 +20,19 @@ extension EnvironmentValues {
     }
 }
 
-private struct ContainerWidthPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        let next = nextValue()
-        if next > 0 {
-            value = next
-        }
-    }
-}
-
 private struct ContainerWidthReaderModifier: ViewModifier {
     @Binding var containerWidth: CGFloat
 
     func body(content: Content) -> some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
-            content
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    AdaptiveLayoutHelper.quantizeWidth(proxy.size.width)
-                } action: { _, newWidth in
-                    if newWidth > 0, abs(newWidth - containerWidth) >= 4 {
-                        containerWidth = newWidth
-                    }
+        content
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                AdaptiveLayoutHelper.quantizeWidth(proxy.size.width)
+            } action: { _, newWidth in
+                if newWidth > 0, abs(newWidth - containerWidth) >= 4 {
+                    containerWidth = newWidth
                 }
-                .environment(\.containerWidth, containerWidth)
-        } else {
-            content
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(
-                            key: ContainerWidthPreferenceKey.self,
-                            value: AdaptiveLayoutHelper.quantizeWidth(proxy.size.width))
-                    }
-                }
-                .onPreferenceChange(ContainerWidthPreferenceKey.self) { newWidth in
-                    if newWidth > 0, abs(newWidth - containerWidth) >= 4 {
-                        containerWidth = newWidth
-                    }
-                }
-                .environment(\.containerWidth, containerWidth)
-        }
+            }
+            .environment(\.containerWidth, containerWidth)
     }
 }
 

@@ -10,11 +10,8 @@ struct PhotosFeedView: View {
     private let makeRandomPhotoViewModel: (() -> RandomPhotoViewModel)?
     private let onSeedPhotoPreview: ((Photo) -> Void)?
     private let heroNamespace: Namespace.ID?
-    private let selectedHeroPhotoId: String?
-    private let isHeroOverlayActive: Bool
     private let onPhotoSelect: (Photo) -> Void
     private let onUserSelect: (String) -> Void
-    private let onRandomPhotoWillPresent: (() -> Void)?
     private let onRandomPhotoSelect: (String) -> Void
     private let onScrollOffsetChange: ((CGFloat) -> Void)?
     private let onScrollReset: (() -> Void)?
@@ -29,11 +26,8 @@ struct PhotosFeedView: View {
         makeRandomPhotoViewModel: (() -> RandomPhotoViewModel)? = nil,
         onSeedPhotoPreview: ((Photo) -> Void)? = nil,
         heroNamespace: Namespace.ID? = nil,
-        selectedHeroPhotoId: String? = nil,
-        isHeroOverlayActive: Bool = false,
         onPhotoSelect: @escaping (Photo) -> Void,
         onUserSelect: @escaping (String) -> Void,
-        onRandomPhotoWillPresent: (() -> Void)? = nil,
         onRandomPhotoSelect: @escaping (String) -> Void,
         onScrollOffsetChange: ((CGFloat) -> Void)? = nil,
         onScrollReset: (() -> Void)? = nil)
@@ -43,11 +37,8 @@ struct PhotosFeedView: View {
         self.makeRandomPhotoViewModel = makeRandomPhotoViewModel
         self.onSeedPhotoPreview = onSeedPhotoPreview
         self.heroNamespace = heroNamespace
-        self.selectedHeroPhotoId = selectedHeroPhotoId
-        self.isHeroOverlayActive = isHeroOverlayActive
         self.onPhotoSelect = onPhotoSelect
         self.onUserSelect = onUserSelect
-        self.onRandomPhotoWillPresent = onRandomPhotoWillPresent
         self.onRandomPhotoSelect = onRandomPhotoSelect
         self.onScrollOffsetChange = onScrollOffsetChange
         self.onScrollReset = onScrollReset
@@ -79,19 +70,6 @@ struct PhotosFeedView: View {
                 } else {
                     ScrollView {
                         VStack(spacing: 8) {
-                            #if os(iOS)
-                            if #unavailable(iOS 18.0) {
-                                GeometryReader { proxy in
-                                    let rawY = proxy.frame(in: .named("photoFeedScroll")).minY
-                                    let quantizedY = CGFloat(Int(rawY / 8) * 8)
-                                    Color.clear.preference(
-                                        key: FeedScrollOffsetKey.self,
-                                        value: quantizedY)
-                                }
-                                .frame(height: 0)
-                            }
-                            #endif
-
                             PhotoMasonryGrid(
                                 photos: viewModel.photos,
                                 onLoadMore: {
@@ -103,7 +81,6 @@ struct PhotosFeedView: View {
                                         photo: photo,
                                         columnCount: columnCount,
                                         heroNamespace: heroNamespace,
-                                        isHeroSource: selectedHeroPhotoId != photo.id,
                                         isUserHeroSource: isUserHeroSource,
                                         onSelect: {
                                             onPhotoSelect(photo)
@@ -163,8 +140,6 @@ struct PhotosFeedView: View {
         .navigationTitle("FEED")
         #if os(iOS)
         .satinNavigationBar()
-        .toolbar(isHeroOverlayActive ? .hidden : .visible, for: .navigationBar)
-        .adaptiveTabBarVisibility(hideOnModernOS: isHeroOverlayActive)
         #endif
         .toolbar {
             #if os(iOS)
@@ -209,19 +184,16 @@ struct PhotosFeedView: View {
             selectedTopicSlug: viewModel.selectedTopicSlug,
             isLoadingTopics: viewModel.isLoadingTopics,
             namespace: categoryNamespace,
-            isScrollEnabled: !isHeroOverlayActive && !isShaking)
+            isScrollEnabled: !isShaking)
         { slug in
             viewModel.selectTopic(slug: slug)
         }
-        .opacity(isHeroOverlayActive ? 0 : 1)
-        .animation(.easeInOut(duration: 0.2), value: isHeroOverlayActive)
     }
 
     private func handleShake() {
         guard !isShaking, let viewModel else { return }
         shakeFeedbackTrigger += 1
         isShaking = true
-        onRandomPhotoWillPresent?()
         viewModel.fetchRandomPhotoId { photoId in
             isShaking = false
             if let photoId {

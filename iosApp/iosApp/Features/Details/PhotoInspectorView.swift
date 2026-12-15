@@ -130,7 +130,7 @@ private extension PhotoInspectorView {
             .overlay(Circle().stroke(GlassTheme.matteBorderColor, lineWidth: 1.5))
 
         #if os(iOS)
-        if #available(iOS 18.0, *), let heroNamespace {
+        if let heroNamespace {
             baseAvatar.matchedTransitionSource(
                 id: AppNavigationDefaults.userSourceID(photo.user.username),
                 in: heroNamespace)

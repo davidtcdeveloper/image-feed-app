@@ -1,6 +1,4 @@
-import CoreModel
 import Foundation
-import Shared
 import SwiftUI
 
 @main
@@ -11,15 +9,7 @@ enum AppleAppEntryPoint {
             Foundation.exit(exitCode)
         }
 
-        #if os(macOS)
-        if #available(macOS 15.0, *) {
-            IOSAppModern.main()
-        } else {
-            IOSApp.main()
-        }
-        #else
         IOSApp.main()
-        #endif
     }
 }
 
@@ -33,6 +23,7 @@ struct IOSApp: App {
         Self.detachedPhotoDetailScene
             .commandsRemoved()
             .defaultSize(width: 1000, height: 700)
+            .defaultLaunchBehavior(.suppressed)
         #else
         Self.detachedPhotoDetailScene
         #endif
@@ -103,22 +94,6 @@ struct IOSApp: App {
     }
     #endif
 }
-
-#if os(macOS)
-@available(macOS 15.0, *)
-struct IOSAppModern: App {
-    init() {}
-
-    var body: some Scene {
-        IOSApp.mainWindowScene
-
-        IOSApp.detachedPhotoDetailScene
-            .commandsRemoved()
-            .defaultSize(width: 1000, height: 700)
-            .defaultLaunchBehavior(.suppressed)
-    }
-}
-#endif
 
 private struct DetachedPhotoDetailSceneContent: View {
     let photoId: String?

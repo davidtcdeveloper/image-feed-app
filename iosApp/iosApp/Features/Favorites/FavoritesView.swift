@@ -8,8 +8,6 @@ struct FavoritesView: View {
 
     private let makeViewModel: (() -> FeatureFavorites.FavoritesViewModel)?
     private let heroNamespace: Namespace.ID?
-    private let selectedHeroPhotoId: String?
-    private let isHeroOverlayActive: Bool
     private let onPhotoSelect: (Photo) -> Void
     private let onUserSelect: (String) -> Void
     private let onScrollOffsetChange: ((CGFloat) -> Void)?
@@ -21,8 +19,6 @@ struct FavoritesView: View {
         initialViewModel: FavoritesViewModel? = nil,
         makeViewModel: (() -> FeatureFavorites.FavoritesViewModel)? = nil,
         heroNamespace: Namespace.ID? = nil,
-        selectedHeroPhotoId: String? = nil,
-        isHeroOverlayActive: Bool = false,
         onPhotoSelect: @escaping (Photo) -> Void,
         onUserSelect: @escaping (String) -> Void,
         onScrollOffsetChange: ((CGFloat) -> Void)? = nil,
@@ -31,8 +27,6 @@ struct FavoritesView: View {
         self._viewModel = State(initialValue: initialViewModel)
         self.makeViewModel = makeViewModel
         self.heroNamespace = heroNamespace
-        self.selectedHeroPhotoId = selectedHeroPhotoId
-        self.isHeroOverlayActive = isHeroOverlayActive
         self.onPhotoSelect = onPhotoSelect
         self.onUserSelect = onUserSelect
         self.onScrollOffsetChange = onScrollOffsetChange
@@ -66,26 +60,12 @@ struct FavoritesView: View {
                 } else {
                     ScrollView {
                         VStack(spacing: 8) {
-                            #if os(iOS)
-                            if #unavailable(iOS 18.0) {
-                                GeometryReader { proxy in
-                                    let rawY = proxy.frame(in: .named("favoritesFeedScroll")).minY
-                                    let quantizedY = CGFloat(Int(rawY / 8) * 8)
-                                    Color.clear.preference(
-                                        key: FeedScrollOffsetKey.self,
-                                        value: quantizedY)
-                                }
-                                .frame(height: 0)
-                            }
-                            #endif
-
                             PhotoMasonryGrid(photos: viewModel.photos) { indexed, columnCount, isUserHeroSource in
                                 let photo = indexed.item
                                 PhotoGridCard(
                                     photo: photo,
                                     columnCount: columnCount,
                                     heroNamespace: heroNamespace,
-                                    isHeroSource: selectedHeroPhotoId != photo.id,
                                     isUserHeroSource: isUserHeroSource,
                                     onSelect: {
                                         onPhotoSelect(photo)
@@ -108,13 +88,13 @@ struct FavoritesView: View {
                     }
                     .satinScrollEdge()
                     #if os(iOS)
-                    .modifier(FeedScrollTrackingModifier(coordinateSpaceName: "favoritesFeedScroll") { offset in
+                    .modifier(FeedScrollTrackingModifier { offset in
                         onScrollOffsetChange?(offset)
                     })
                     #endif
                 }
 
-                if !isHeroOverlayActive, let banner = viewModel.toastBanner {
+                if let banner = viewModel.toastBanner {
                     VStack {
                         GlassToastPill(banner: banner)
                             .padding(.top, 12)
@@ -137,8 +117,6 @@ struct FavoritesView: View {
         }
         #if os(iOS)
         .satinNavigationBar()
-        .toolbar(isHeroOverlayActive ? .hidden : .visible, for: .navigationBar)
-        .adaptiveTabBarVisibility(hideOnModernOS: isHeroOverlayActive)
         #endif
         .onDisappear {
             onScrollReset?()

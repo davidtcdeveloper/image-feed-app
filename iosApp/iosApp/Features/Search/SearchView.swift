@@ -520,7 +520,7 @@ struct UserCardView: View {
             .clipShape(Circle())
 
         #if os(iOS)
-        if #available(iOS 18.0, *), let heroNamespace {
+        if let heroNamespace {
             avatar.matchedTransitionSource(
                 id: AppNavigationDefaults.userSourceID(user.username),
                 in: heroNamespace)

@@ -1,4 +1,3 @@
-import CoreModel
 import FeatureFeed
 import Shared
 import SwiftUI
@@ -11,114 +10,51 @@ struct PhotosFeedTabView: View {
         externalPath ?? $internalPath
     }
 
-    private var externalDetailPresented: Binding<Bool>?
-    @State private var internalDetailPresented = false
-    private var activeDetailPresented: Binding<Bool> {
-        externalDetailPresented ?? $internalDetailPresented
-    }
-
     private var coordinator: CapsuleScrollCoordinator?
     private let initialViewModel: FeedViewModel?
-    private let dismissHeroOverlayTrigger: Int
 
     @Namespace private var heroNamespace
-    @State private var selectedPhotoForHero: Photo?
 
     init(
         path: Binding<NavigationPath>? = nil,
-        isDetailPresented: Binding<Bool>? = nil,
+        isDetailPresented _: Binding<Bool>? = nil,
         coordinator: CapsuleScrollCoordinator? = nil,
         initialViewModel: FeedViewModel? = nil,
-        dismissHeroOverlayTrigger: Int = 0)
+        dismissHeroOverlayTrigger _: Int = 0)
     {
         self.externalPath = path
-        self.externalDetailPresented = isDetailPresented
         self.coordinator = coordinator
         self.initialViewModel = initialViewModel
-        self.dismissHeroOverlayTrigger = dismissHeroOverlayTrigger
-    }
-
-    private var isLegacyHeroOverlayActive: Bool {
-        #if os(iOS)
-        if #available(iOS 18.0, *) {
-            false
-        } else {
-            selectedPhotoForHero != nil
-        }
-        #else
-        false
-        #endif
     }
 
     var body: some View {
         NavigationStack(path: activePath) {
-            ZStack {
-                PhotosFeedView(
-                    initialViewModel: initialViewModel,
-                    makeFeedViewModel: dependencies.makeFeedViewModel,
-                    makeRandomPhotoViewModel: dependencies.makeRandomPhotoViewModel,
-                    onSeedPhotoPreview: dependencies.previewSeeder.seedPhoto,
-                    heroNamespace: heroNamespace,
-                    selectedHeroPhotoId: selectedPhotoForHero?.id,
-                    isHeroOverlayActive: isLegacyHeroOverlayActive,
-                    onPhotoSelect: { photo in
-                        #if os(iOS)
-                        if #available(iOS 18.0, *) {
-                            AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                        } else {
-                            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-                                selectedPhotoForHero = photo
-                            }
-                        }
-                        #else
-                        AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                        #endif
-                    },
-                    onUserSelect: { username in
-                        AppNavigationDefaults.push(.user(username: username), onto: activePath)
-                    },
-                    onRandomPhotoWillPresent: {
-                        #if os(iOS)
-                        if #unavailable(iOS 18.0), selectedPhotoForHero != nil {
-                            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-                                selectedPhotoForHero = nil
-                            }
-                        }
-                        #endif
-                    },
-                    onRandomPhotoSelect: { photoId in
-                        AppNavigationDefaults.push(.photo(id: photoId), onto: activePath)
-                    },
-                    onScrollOffsetChange: { offset in
-                        #if os(iOS)
-                        coordinator?.handleScroll(offset: offset)
-                        #endif
-                    },
-                    onScrollReset: {
-                        #if os(iOS)
-                        coordinator?.expand()
-                        #endif
-                    })
-
-                LegacyHeroPhotoDetailsOverlay(
-                    selectedPhoto: $selectedPhotoForHero,
-                    heroNamespace: heroNamespace,
-                    activePath: activePath)
-            }
-            .modifier(LegacyHeroOverlaySyncModifier(
-                selectedPhoto: $selectedPhotoForHero,
-                activeDetailPresented: activeDetailPresented,
-                pathCount: activePath.wrappedValue.count))
-            .onChange(of: dismissHeroOverlayTrigger) { _, _ in
-                #if os(iOS)
-                if #unavailable(iOS 18.0), selectedPhotoForHero != nil {
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-                        selectedPhotoForHero = nil
-                    }
-                }
-                #endif
-            }
-            .appNavigationDestinations(path: activePath, heroNamespace: heroNamespace)
+            PhotosFeedView(
+                initialViewModel: initialViewModel,
+                makeFeedViewModel: dependencies.makeFeedViewModel,
+                makeRandomPhotoViewModel: dependencies.makeRandomPhotoViewModel,
+                onSeedPhotoPreview: dependencies.previewSeeder.seedPhoto,
+                heroNamespace: heroNamespace,
+                onPhotoSelect: { photo in
+                    AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
+                },
+                onUserSelect: { username in
+                    AppNavigationDefaults.push(.user(username: username), onto: activePath)
+                },
+                onRandomPhotoSelect: { photoId in
+                    AppNavigationDefaults.push(.photo(id: photoId), onto: activePath)
+                },
+                onScrollOffsetChange: { offset in
+                    #if os(iOS)
+                    coordinator?.handleScroll(offset: offset)
+                    #endif
+                },
+                onScrollReset: {
+                    #if os(iOS)
+                    coordinator?.expand()
+                    #endif
+                })
+                .appNavigationDestinations(path: activePath, heroNamespace: heroNamespace)
         }
     }
 }
@@ -165,88 +101,45 @@ struct FavoritesTabView: View {
         externalPath ?? $internalPath
     }
 
-    private var externalDetailPresented: Binding<Bool>?
-    @State private var internalDetailPresented = false
-    private var activeDetailPresented: Binding<Bool> {
-        externalDetailPresented ?? $internalDetailPresented
-    }
-
     private var coordinator: CapsuleScrollCoordinator?
     private let initialViewModel: FavoritesViewModel?
 
     @Namespace private var heroNamespace
-    @State private var selectedPhotoForHero: Photo?
 
     init(
         path: Binding<NavigationPath>? = nil,
-        isDetailPresented: Binding<Bool>? = nil,
+        isDetailPresented _: Binding<Bool>? = nil,
         coordinator: CapsuleScrollCoordinator? = nil,
         initialViewModel: FavoritesViewModel? = nil)
     {
         self.externalPath = path
-        self.externalDetailPresented = isDetailPresented
         self.coordinator = coordinator
         self.initialViewModel = initialViewModel
     }
 
-    private var isLegacyHeroOverlayActive: Bool {
-        #if os(iOS)
-        if #available(iOS 18.0, *) {
-            false
-        } else {
-            selectedPhotoForHero != nil
-        }
-        #else
-        false
-        #endif
-    }
-
     var body: some View {
         NavigationStack(path: activePath) {
-            ZStack {
-                FavoritesView(
-                    initialViewModel: initialViewModel,
-                    makeViewModel: dependencies.makeFavoritesViewModel,
-                    heroNamespace: heroNamespace,
-                    selectedHeroPhotoId: selectedPhotoForHero?.id,
-                    isHeroOverlayActive: isLegacyHeroOverlayActive,
-                    onPhotoSelect: { photo in
-                        #if os(iOS)
-                        if #available(iOS 18.0, *) {
-                            AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                        } else {
-                            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-                                selectedPhotoForHero = photo
-                            }
-                        }
-                        #else
-                        AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
-                        #endif
-                    },
-                    onUserSelect: { username in
-                        AppNavigationDefaults.push(.user(username: username), onto: activePath)
-                    },
-                    onScrollOffsetChange: { offset in
-                        #if os(iOS)
-                        coordinator?.handleScroll(offset: offset)
-                        #endif
-                    },
-                    onScrollReset: {
-                        #if os(iOS)
-                        coordinator?.expand()
-                        #endif
-                    })
-
-                LegacyHeroPhotoDetailsOverlay(
-                    selectedPhoto: $selectedPhotoForHero,
-                    heroNamespace: heroNamespace,
-                    activePath: activePath)
-            }
-            .modifier(LegacyHeroOverlaySyncModifier(
-                selectedPhoto: $selectedPhotoForHero,
-                activeDetailPresented: activeDetailPresented,
-                pathCount: activePath.wrappedValue.count))
-            .appNavigationDestinations(path: activePath, heroNamespace: heroNamespace)
+            FavoritesView(
+                initialViewModel: initialViewModel,
+                makeViewModel: dependencies.makeFavoritesViewModel,
+                heroNamespace: heroNamespace,
+                onPhotoSelect: { photo in
+                    AppNavigationDefaults.push(.photo(id: photo.id), onto: activePath)
+                },
+                onUserSelect: { username in
+                    AppNavigationDefaults.push(.user(username: username), onto: activePath)
+                },
+                onScrollOffsetChange: { offset in
+                    #if os(iOS)
+                    coordinator?.handleScroll(offset: offset)
+                    #endif
+                },
+                onScrollReset: {
+                    #if os(iOS)
+                    coordinator?.expand()
+                    #endif
+                })
+                .appNavigationDestinations(path: activePath, heroNamespace: heroNamespace)
         }
     }
 }

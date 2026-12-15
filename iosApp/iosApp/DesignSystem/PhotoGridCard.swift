@@ -10,7 +10,6 @@ struct PhotoGridCard<MenuContent: View>: View {
     let photo: Photo
     let columnCount: Int
     var heroNamespace: Namespace.ID?
-    var isHeroSource: Bool = true
     var isUserHeroSource: Bool = true
     var showAttribution: Bool = true
     var fadeDuration: TimeInterval = 0.25
@@ -28,7 +27,6 @@ struct PhotoGridCard<MenuContent: View>: View {
         photo: Photo,
         columnCount: Int,
         heroNamespace: Namespace.ID? = nil,
-        isHeroSource: Bool = true,
         isUserHeroSource: Bool = true,
         showAttribution: Bool = true,
         fadeDuration: TimeInterval = 0.25,
@@ -40,7 +38,6 @@ struct PhotoGridCard<MenuContent: View>: View {
         self.photo = photo
         self.columnCount = columnCount
         self.heroNamespace = heroNamespace
-        self.isHeroSource = isHeroSource
         self.isUserHeroSource = isUserHeroSource
         self.showAttribution = showAttribution
         self.fadeDuration = fadeDuration
@@ -113,7 +110,7 @@ struct PhotoGridCard<MenuContent: View>: View {
             .clipShape(Circle())
 
         #if os(iOS)
-        if #available(iOS 18.0, *), isUserHeroSource, let resolvedNamespace {
+        if isUserHeroSource, let resolvedNamespace {
             baseAvatar.matchedTransitionSource(
                 id: AppNavigationDefaults.userSourceID(photo.user.username),
                 in: resolvedNamespace)
@@ -146,22 +143,13 @@ struct PhotoGridCard<MenuContent: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: AppNavigationDefaults.zoomTransitionCornerRadius, style: .continuous))
 
         #if os(iOS)
-        if #available(iOS 18.0, *) {
-            if let resolvedNamespace {
-                baseImage.matchedTransitionSource(
-                    id: AppNavigationDefaults.photoSourceID(photo.id),
-                    in: resolvedNamespace)
-                { source in
-                    source.clipShape(RoundedRectangle(cornerRadius: AppNavigationDefaults.zoomTransitionCornerRadius, style: .continuous))
-                }
-            } else {
-                baseImage
+        if let resolvedNamespace {
+            baseImage.matchedTransitionSource(
+                id: AppNavigationDefaults.photoSourceID(photo.id),
+                in: resolvedNamespace)
+            { source in
+                source.clipShape(RoundedRectangle(cornerRadius: AppNavigationDefaults.zoomTransitionCornerRadius, style: .continuous))
             }
-        } else if let resolvedNamespace {
-            baseImage.matchedGeometryEffect(
-                id: "photo-img-\(photo.id)",
-                in: resolvedNamespace,
-                isSource: isHeroSource)
         } else {
             baseImage
         }
@@ -180,7 +168,6 @@ extension PhotoGridCard where MenuContent == EmptyView {
         photo: Photo,
         columnCount: Int,
         heroNamespace: Namespace.ID? = nil,
-        isHeroSource: Bool = true,
         isUserHeroSource: Bool = true,
         showAttribution: Bool = true,
         fadeDuration: TimeInterval = 0.25,
@@ -192,7 +179,6 @@ extension PhotoGridCard where MenuContent == EmptyView {
             photo: photo,
             columnCount: columnCount,
             heroNamespace: heroNamespace,
-            isHeroSource: isHeroSource,
             isUserHeroSource: isUserHeroSource,
             showAttribution: showAttribution,
             fadeDuration: fadeDuration,
