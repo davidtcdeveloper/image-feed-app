@@ -15,7 +15,7 @@ final class PhotoDetailsViewModel {
     var favoriteFeedbackTrigger = 0
     var favoriteToastBanner: ToastBanner?
 
-    private let viewModel: FeatureDetails.PhotoDetailsViewModel?
+    @ObservationIgnored private nonisolated(unsafe) let viewModel: FeatureDetails.PhotoDetailsViewModel?
     @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
 

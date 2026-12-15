@@ -14,7 +14,7 @@ final class CollectionDetailViewModel {
     var error: String?
     var hasReachedEnd = false
 
-    private let viewModel: SharedCollectionDetailViewModel?
+    @ObservationIgnored private nonisolated(unsafe) let viewModel: SharedCollectionDetailViewModel?
     @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
 
     #if DEBUG

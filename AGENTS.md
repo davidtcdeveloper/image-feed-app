@@ -32,7 +32,7 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
    * Changes to `shared/`, `:core:*`, `:feature:*`, or platform logic must verify **BOTH** Android and iOS; Apple-specific changes (`iosApp/**`, Apple Kotlin source sets, framework config) must **also** build `macosApp`. Never assume Kotlin compilation implies Swift compilation.
 
 3. **Quality & Hygiene Standards**:
-   * **Zero Warnings & Dead Code**: Resolve compiler warnings and remove obsolete properties, parameters, and imports in the same change.
+   * **Zero Warnings & Dead Code**: Resolve compiler warnings, avoid structural linter `@Suppress` workarounds, and remove obsolete properties, parameters, and imports in the same change.
    * **Non-Nullable APIs**: Never use nullable parameters or return types on new functions/methods; model absence with sealed result/input types or default empty values (except third-party/platform interop boundaries).
    * **Living Code & Skill Anti-Bloat Policy**: Keep skills lean, scannable, and free of bloat—use concise imperative rules, prohibitions, and CLI commands only. Never embed multi-line code templates, spec changelogs, component/file inventories, or prose duplicated in `wiki/`. Cite at most 1 canonical exemplar link per pattern (plus direct edit/tool targets) and keep snippets to short (< 4-line) suppressions, commands, or formulas.
    * **Host Permissions & Cleanliness**: Builds/tests/linters require unsandboxed host execution; stage only requested files and clean scratch files in `.agents/` before committing.

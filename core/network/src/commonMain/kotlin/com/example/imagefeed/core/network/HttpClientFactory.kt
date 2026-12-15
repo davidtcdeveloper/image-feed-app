@@ -46,10 +46,10 @@ fun createUnsplashHttpClient(): HttpClient =
                             val errors = element.jsonObject["errors"]?.jsonArray
                             errors?.map { it.jsonPrimitive.content }?.joinToString(", ")
                                 ?: errorText
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             errorText
                         }
-                    throw Exception("Unsplash API Error (Status $statusCode): $errorMessage")
+                    error("Unsplash API Error (Status $statusCode): $errorMessage")
                 }
             }
         }

@@ -46,19 +46,21 @@ struct DailyPhotoTimelineProvider: TimelineProvider {
         }
 
         let displaySize = context.displaySize
+        nonisolated(unsafe) let completionHandler = completion
         Task {
             let entry = await loadEntry(for: displaySize, date: Date()).entry
-            completion(entry)
+            completionHandler(entry)
         }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DailyPhotoEntry>) -> Void) {
         let displaySize = context.displaySize
         let now = Date()
+        nonisolated(unsafe) let completionHandler = completion
         Task {
             let outcome = await loadEntry(for: displaySize, date: now)
             let timeline = Timeline(entries: [outcome.entry], policy: .after(outcome.reloadDate))
-            completion(timeline)
+            completionHandler(timeline)
         }
     }
 

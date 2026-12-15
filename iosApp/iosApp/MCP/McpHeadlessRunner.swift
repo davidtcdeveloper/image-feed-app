@@ -27,11 +27,12 @@ enum McpHeadlessRunner {
         _ = Darwin.signal(SIGPIPE, SIG_IGN)
         let semaphore = DispatchSemaphore(value: 0)
         let exitCodeBox = ExitCodeBox()
+        let transportBox = UncheckedTransportBox(value: transport)
 
         let task = Task.detached(priority: .userInitiated) {
             defer { semaphore.signal() }
             do {
-                let result = try await McpServerBridge.shared.run(transport: transport)
+                let result = try await McpServerBridge.shared.run(transport: transportBox.value)
                 exitCodeBox.set(result)
             } catch is CancellationError {
                 exitCodeBox.set(0)
@@ -52,7 +53,7 @@ enum McpHeadlessRunner {
                 let source = DispatchSource.makeSignalSource(signal: sig, queue: signalQueue)
                 source.setEventHandler {
                     task.cancel()
-                    transport.cancel()
+                    transportBox.value.cancel()
                 }
                 source.resume()
                 signalSources.append(source)
@@ -65,6 +66,10 @@ enum McpHeadlessRunner {
         }
         return exitCodeBox.get()
     }
+}
+
+private struct UncheckedTransportBox: @unchecked Sendable {
+    let value: McpTransportBridge
 }
 
 private final class ExitCodeBox: @unchecked Sendable {

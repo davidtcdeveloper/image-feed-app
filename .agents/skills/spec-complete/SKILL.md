@@ -11,8 +11,8 @@ description: >-
 Execute every step in order before declaring a specification complete.
 
 ## 1. Verify Acceptance & Verification Record
-1. Confirm every acceptance criterion checkbox is marked `- [x]`.
-2. Populate `## Verification Record` with **Verified** (exact commands and observed results) and **Unverified / Gaps** (anything not locally run and why).
+1. Confirm every checked `- [x]` acceptance criterion maps to an executed command/test in `## Verification Record`.
+2. Populate `## Verification Record` with **Verified** (exact commands and observed results) and **Unverified / Gaps** (strictly environment-blocked items—never unit-testable modified control flow; add a fake/stub unit test or `[OPEN] ISS-NNN` first).
 
 ## 2. Sync Living Wiki & Guard Skills Against Bloat
 1. Update affected [`wiki/*.md`](../../../wiki/README.md) pages (and [`wiki/adr-index.md`](../../../wiki/adr-index.md) for architectural decisions) with lasting truth.
@@ -28,4 +28,4 @@ Execute every step in order before declaring a specification complete.
 1. Remove any temporary scratch files created during the session and verify all edited relative markdown links resolve.
 2. Commit using the [`AGENTS.md`](../../../AGENTS.md) trailer (`Spec: specs/archive/NN_<slug>.md` and `Model: <human-readable model name>`).
 3. Confirm the `main` checkout is clean, then fast-forward or merge the feature branch into `main` (`git merge --no-edit <branch>`). Never push to a remote unless explicitly asked.
-4. If working in a dedicated feature worktree separate from the `main` checkout, remove the worktree (`git worktree remove <path>`) and delete the merged branch (`git branch -d <branch>`).
+4. Delete the merged branch (`git branch -d <branch>`) after merging; only run `git worktree remove <path>` if working in a standalone dedicated feature worktree (leave IDE-managed worktrees untouched).

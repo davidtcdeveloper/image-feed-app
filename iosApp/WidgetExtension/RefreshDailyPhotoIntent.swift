@@ -5,8 +5,8 @@ import WidgetKit
 import WidgetShared
 
 struct RefreshDailyPhotoIntent: AppIntent {
-    static var title: LocalizedStringResource = "Refresh Daily Photo"
-    static var description = IntentDescription("Fetches a new random photo from Unsplash.")
+    static let title: LocalizedStringResource = "Refresh Daily Photo"
+    static let description = IntentDescription("Fetches a new random photo from Unsplash.")
 
     func perform() async throws -> some IntentResult {
         let dateKey = DailyPhotoDateHelper.localDateKey()

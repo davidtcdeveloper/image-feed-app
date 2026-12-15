@@ -20,6 +20,7 @@ enum UIFixtureScreen: String, CaseIterable {
     case floatingTabCapsule
 }
 
+@MainActor
 enum UIPreviewFixtures {
     static let sampleUrls = PhotoUrls(
         raw: "https://fixture.imagefeed.local/photo_1",

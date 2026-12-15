@@ -15,7 +15,7 @@ final class FeedViewModel {
     var error: String?
     var hasReachedEnd = false
 
-    private let viewModel: FeatureFeed.FeedViewModel?
+    @ObservationIgnored private nonisolated(unsafe) let viewModel: FeatureFeed.FeedViewModel?
     private let makeRandomPhotoViewModel: (() -> RandomPhotoViewModel)?
     private let onSeedPhotoPreview: ((Photo) -> Void)?
     @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?

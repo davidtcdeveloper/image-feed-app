@@ -7,17 +7,8 @@ import AppKit
 import UIKit
 #endif
 
-// MARK: - Container-Width Environment & Quantized Measurement
-
-private struct ContainerWidthKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 0
-}
-
 extension EnvironmentValues {
-    var containerWidth: CGFloat {
-        get { self[ContainerWidthKey.self] }
-        set { self[ContainerWidthKey.self] = newValue }
-    }
+    @Entry var containerWidth: CGFloat = 0
 }
 
 private struct ContainerWidthReaderModifier: ViewModifier {

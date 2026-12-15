@@ -4,6 +4,10 @@ options:
   developmentLanguage: en
   knownRegions:
     - en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
 targets:
   iosApp:
     type: application

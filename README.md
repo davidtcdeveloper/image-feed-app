@@ -151,6 +151,13 @@ You can also open the root folder in **Android Studio** (`androidApp` run config
 ### Test & Lint
 
 ```bash
+# Unified verification entrypoint (kotlin | swift | swift-export-audit | mcp-smoke | docs)
+./scripts/verify.sh kotlin
+./scripts/verify.sh swift
+./scripts/verify.sh swift-export-audit
+./scripts/verify.sh mcp-smoke macos
+./scripts/verify.sh docs
+
 # Shared KMP test suite across all modules
 ./gradlew allTests
 

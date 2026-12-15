@@ -9,6 +9,7 @@ import AppKit
 @testable import macosApp
 #endif
 
+@MainActor
 final class AdaptiveLayoutHelperTests: XCTestCase {
     func testPhotoColumnCountAdaptsToContainerWidth() {
         XCTAssertEqual(AdaptiveLayoutHelper.photoColumnCount(for: 375), 2)
@@ -223,8 +224,6 @@ final class AdaptiveLayoutHelperTests: XCTestCase {
 
     @MainActor
     func testPhotoMasonryGridPaginationRespectsViewportVisibility() {
-        guard #available(iOS 18.0, macOS 15.0, *) else { return }
-
         let pageOne = Array(UIPreviewFixtures.samplePhotos.prefix(15))
 
         // On compact phone viewport (393x852, 2 cols), items 11...14 sit below the fold -> must NOT over-fetch.

@@ -19,7 +19,7 @@
 --self init-only
 --semicolons never
 --stripunusedargs closure-only
---swiftversion 5.9
+--swiftversion 6.0
 --trimwhitespace always
 --wraparguments before-first
 --wrapcollections before-first

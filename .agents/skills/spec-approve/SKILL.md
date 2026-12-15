@@ -24,4 +24,4 @@ Follow [`specs/README.md`](../../../specs/README.md) for canonical statuses and 
 ## 4. Commit, Merge & Worktree Cleanup
 1. Stage only the approved spec file(s) (and any updated `specs/researches/` `Child Specs` links) and commit using the [`AGENTS.md`](../../../AGENTS.md) trailer (`Spec: specs/NN_<slug>.md` + `Model: <human-readable model name>`).
 2. Confirm the `main` checkout is clean, then merge the feature branch into `main` (`git merge --no-edit <branch>`). Never push to a remote unless explicitly asked.
-3. If working in a dedicated authoring worktree separate from the `main` checkout, remove the worktree (`git worktree remove <path>`) and delete the merged branch (`git branch -d <branch>`).
+3. Delete the merged branch (`git branch -d <branch>`) after merging; only run `git worktree remove <path>` if working in a standalone dedicated authoring worktree (leave IDE-managed worktrees untouched).

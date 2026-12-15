@@ -15,11 +15,11 @@ description: >-
 
 ## 2. Core Verification Commands
 
-- **Shared integration & unit tests** (all `:core-*`, `:feature-*`, `:shared` targets including `macosArm64Test`):
+Prefer the auto-approvable [`scripts/verify.sh`](../../../scripts/verify.sh) entrypoint (`kotlin`, `swift`, `swift-export-audit`, `mcp-smoke [macos|ios-sim]`, `docs`):
+- **Shared integration & unit tests** (`./gradlew allTests`, or `./gradlew :feature-<name>:allTests`, `./gradlew :shared:macosArm64Test`):
   ```bash
-  ./gradlew allTests
+  ./scripts/verify.sh kotlin
   ```
-  Run module-scoped tasks (e.g., `./gradlew :feature-<name>:allTests`, `./gradlew :shared:macosArm64Test`) for fast checks.
 - **Android debug build, unit tests & AndroidTest compilation**:
   ```bash
   ./gradlew :android-core-ui:testDebugUnitTest :android-core-ui:compileDebugAndroidTestKotlin :android-feature-details:testDebugUnitTest :android-feature-details:compileDebugAndroidTestKotlin :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:compileDebugAndroidTestKotlin
@@ -37,12 +37,18 @@ description: >-
   ```bash
   xcodegen generate --spec iosApp/project.yml && xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' build CODE_SIGNING_ALLOWED=NO
   ```
-- **Apple MCP headless server smoke test**: `./scripts/mcp-server.sh macos` | `./scripts/mcp-server.sh ios-sim`
+- **Apple full verify (XcodeGen, SwiftFormat, strict SwiftLint, macOS + iOS tests)** & **Swift Export audit**:
+  ```bash
+  ./scripts/verify.sh swift
+  ./scripts/verify.sh swift-export-audit
+  ```
+- **Apple MCP headless server smoke test**: `./scripts/verify.sh mcp-smoke macos` | `./scripts/verify.sh mcp-smoke ios-sim`
+- **Docs, links & script syntax**: `./scripts/verify.sh docs`
 
 ## 3. Formatting & Static Analysis
 
-- **Kotlin**: `./gradlew ktlintFormat` | `./gradlew ktlintCheck detekt` | `./gradlew -p build-logic :convention:ktlintCheck :convention:test`
-- **Swift**: `swiftformat .` | `swiftformat --lint iosApp/iosApp iosApp/iosAppTests iosApp/WidgetExtension` | `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
+- **Kotlin**: `./gradlew ktlintFormat` | `./gradlew ktlintCheck detekt detektMetadataCommonMain` | `./gradlew -p build-logic :convention:ktlintCheck :convention:test`
+- **Swift**: `swiftformat .` | `swiftformat --lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` | `swiftlint lint --strict iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
 - **Automated Guards**: [`config/detekt/detekt.yml`](../../../config/detekt/detekt.yml) and [`.swiftlint.yml`](../../../.swiftlint.yml) enforce banned APIs/imports (`ForbiddenImport`, `custom_rules`), while [`.agents/hooks.json`](../../../.agents/hooks.json), [`.claude/settings.json`](../../../.claude/settings.json), and [`.codex/hooks.json`](../../../.codex/hooks.json) enforce lifecycle guards (`SessionStart`, `PreToolUse`, `Stop`) via `scripts/hooks/*.ts`.
 
 ## 4. Verification Policies & Hygiene
@@ -51,6 +57,7 @@ description: >-
 - Changes to `:core-*`, `:feature-*`, `shared/`, or `iosApp/` must pass **BOTH** `:androidApp:assembleDebug` and the iOS Simulator `xcodebuild`. Never assume Kotlin compilation guarantees Swift compilation.
 - **Apple-specific changes** (`iosApp/**`, `appleMain`/`iosMain`/`macosMain`, or K/N target/framework Gradle config) must **also** pass the `macosApp` build. Changes confined to `commonMain` need only Android + iOS.
 - **OS-Availability Fallbacks**: Compile-check `#unavailable(iOS 26.0)` / `#available` fallback paths against `deploymentTarget` (`18.0` iOS / `15.0` macOS), cover extracted state/layout logic with unit tests, and record missing legacy simulator runtimes (`iOS 18–25` / `macOS 15`) in the spec's `Unverified / Gaps`.
+- **Cross-Entrypoint Smoke Matrix & `scripts/*.sh` Hygiene**: Changes to `:shared` or `iOSApp.swift` must run `./scripts/verify.sh mcp-smoke macos` alongside app builds; keep `scripts/*.sh` passing `bash -n`, filtering `simctl` to `com.apple.CoreSimulator.SimRuntime.iOS-*`, picking newest `Debug`/`Release` binaries by mtime, and using thin XcodeGen wrappers (`scripts/xcode-embed-swift-export.sh`).
 
 ### Zero Compiler Warning Policy
 Monitor and fix all compiler warnings and deprecations immediately after significant changes across Kotlin/Native, Android, `iosApp`, and `macosApp`.

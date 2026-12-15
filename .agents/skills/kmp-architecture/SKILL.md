@@ -12,7 +12,7 @@ description: >-
 ## 1. Module Boundaries & Swift Interop
 
 - Business logic, domain models, networking, persistence, and MVI presentation live in shared Kotlin (`:core-*`, `:feature-*`, `:shared` umbrella; see [`wiki/architecture-and-modules.md`](../../../wiki/architecture-and-modules.md) for module topology).
-- `:shared` exports `Shared`, `CoreModel`, `CoreMvi`, and `Feature*` Swift Export modules to Apple while marking `:core-network`, `:core-database`, `:core-agent`, `ktor-client-core`, `androidx.lifecycle.viewmodel`, and `kotlinx-serialization-core` as `SwiftExportVisibility.HIDDEN` (and keeping `implementation`-scoped internals hidden).
+- **Swift Export Surface Hygiene**: Inspect `*/build/SwiftExport/*/modules.json` to catch transitive leaks (`SwiftExportVisibility.HIDDEN` for internal deps), keep internal coordinators/scopes `internal`, expose `descriptionText` on `NSObject.description`-colliding models, centralize `ExportedKotlinPackages.*` aliases in [`KotlinExportAliases.swift`](../../../iosApp/iosApp/App/KotlinExportAliases.swift), and use exhaustive `.sealedType()` switches everywhere (including tests).
 - `androidApp`, `iosApp`, and `macosApp` remain thin declarative shells; never duplicate data parsing or pagination logic in platform UI.
 - **Non-Nullable Shared APIs**: Avoid nullable parameters and `T?` return types in new Kotlin/Swift APIs; model optionality with sealed input/result types (e.g., [`DailyPhotoResult.kt`](../../../shared-widget/src/commonMain/kotlin/com/example/imagefeed/widget/DailyPhotoResult.kt)) so Swift/ObjC interop avoids optional unwrapping and invalid half-populated states.
 - **Cross-Language Auditing**: Before removing or renaming shared declarations, search both Kotlin (`androidApp/`, `core/`, `feature/`, `shared/`) and Swift (`iosApp/`), and annotate Swift-only declarations with:
@@ -24,7 +24,7 @@ description: >-
 
 All presentation extends [`MviViewModel`](../../../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt) (`androidx.lifecycle.ViewModel`):
 - **State / Intent / Effect**: Immutable `UiState` (`state: StateFlow<S>`), `UiIntent` dispatched via `viewModel.dispatch(intent)`, and buffered `UiEffect` (`effects: Flow<E>`).
-- **Lifecycle**: Launch all async work in `viewModelScope` (rethrow `CancellationException` cleanly). Android clears via `onCleared()` under Compose `viewModel(key = ...)`; Swift wrappers cancel `Task` observers and invoke `viewModel.clear()` in `deinit`.
+- **Lifecycle & Backpressure Safety**: Launch all async work in `viewModelScope` (rethrow `CancellationException` cleanly). Never wrap `Semaphore.acquire()` in `withTimeoutOrNull`, use bounded channels with `onUndeliveredElement`, run teardown under `NonCancellable`, configure `HttpTimeout` + scoped `close()`, and cap streaming `bodyAsChannel()` reads. Android clears via `onCleared()` under Compose `viewModel(key = ...)`; Swift wrappers cancel `Task` observers and invoke `viewModel.clear()` in `deinit`.
 
 ## 3. Compile-Time Dependency Injection (Metro)
 

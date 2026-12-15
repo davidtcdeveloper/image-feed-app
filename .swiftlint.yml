@@ -16,11 +16,53 @@ line_length:
 
 identifier_name:
   min_length: 2
+  excluded:
+    - a
+    - r
+    - g
+    - b
+    - d
+    - i
+    - j
+    - x
+    - y
 
 type_name:
   min_length: 3
 
+file_length:
+  warning: 900
+  error: 1200
+
+type_body_length:
+  warning: 450
+  error: 600
+
+function_body_length:
+  warning: 75
+  error: 120
+
+function_parameter_count:
+  warning: 8
+  error: 10
+
 custom_rules:
+  weak_self_continue:
+    name: "No Weak Self Continue in AsyncSequence"
+    regex: 'guard\s+let\s+self\b[^\n]*else\s*\{\s*continue\s*\}'
+    message: "Use `guard let self else { break }` inside AsyncSequence observation loops so deallocated wrappers terminate."
+    severity: error
+  scattered_kotlin_export_packages:
+    name: "No Scattered ExportedKotlinPackages"
+    regex: 'ExportedKotlinPackages\.'
+    excluded: "iosApp/iosApp/App/KotlinExportAliases\\.swift"
+    message: "Centralize ExportedKotlinPackages.* aliases in iosApp/iosApp/App/KotlinExportAliases.swift."
+    severity: error
+  obsolete_ios18_availability:
+    name: "No Obsolete iOS 18 / macOS 15 Availability"
+    regex: '#(un)?available\([^)]*(iOS\s+18\.0|macOS\s+15\.0)'
+    message: "Minimum deployment target is iOS 18.0 / macOS 15.0; remove obsolete availability checks."
+    severity: error
   no_screen_bounds_width:
     name: "No Screen Bounds Width"
     regex: '(UIScreen\.main\.bounds|NSScreen\.main\??\.frame)'

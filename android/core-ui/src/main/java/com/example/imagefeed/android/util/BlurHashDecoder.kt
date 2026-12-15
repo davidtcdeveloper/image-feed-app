@@ -222,7 +222,7 @@ object BlurHashDecoder {
                 deferred.await()
             } catch (e: CancellationException) {
                 throw e
-            } catch (t: Throwable) {
+            } catch (_: Throwable) {
                 decodeAsync(blurHash, width, height, actualPunch)
             }
         }

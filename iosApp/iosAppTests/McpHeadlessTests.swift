@@ -41,7 +41,7 @@ final class McpHeadlessTests: XCTestCase {
             outputFd: protocolFd,
             closeOutputOnDeinit: false)
         let expectedFrame = #"{"jsonrpc":"2.0","id":1,"result":{}}"#
-        transport.writeFrame(line: expectedFrame)
+        XCTAssertTrue(transport.writeFrame(line: expectedFrame))
 
         // Restore stdout/stderr now so closing our duplicated descriptors releases pipe writers.
         Darwin.fflush(Darwin.stdout)
@@ -110,11 +110,11 @@ final class McpHeadlessTests: XCTestCase {
             outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
 
         let unblockedExpectation = expectation(description: "readNextFrame unblocks on cancel")
-        var frameKindIsEndOfStream = false
+        let resultBox = LockedBoolBox()
         DispatchQueue.global(qos: .userInitiated).async {
             let frame = transport.readNextFrame()
             if case .endOfStream = frame.sealedType() {
-                frameKindIsEndOfStream = true
+                resultBox.set(true)
             }
             unblockedExpectation.fulfill()
         }
@@ -124,7 +124,7 @@ final class McpHeadlessTests: XCTestCase {
         }
 
         wait(for: [unblockedExpectation], timeout: 5.0)
-        XCTAssertTrue(frameKindIsEndOfStream)
+        XCTAssertTrue(resultBox.get())
     }
 
     func testPosixStdioTransportRejectsOversizedLine() throws {
@@ -167,9 +167,9 @@ final class McpHeadlessTests: XCTestCase {
             outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
 
         let exitCodeExpectation = expectation(description: "MCP runner exits after invalid UTF-8")
-        var runnerExitCode: Int32 = -1
+        let exitCodeBox = LockedInt32Box()
         DispatchQueue.global(qos: .userInitiated).async {
-            runnerExitCode = McpHeadlessRunner.run(transport: transport)
+            exitCodeBox.set(McpHeadlessRunner.run(transport: transport))
             exitCodeExpectation.fulfill()
         }
 
@@ -182,7 +182,7 @@ final class McpHeadlessTests: XCTestCase {
         wait(for: [exitCodeExpectation], timeout: 10.0)
         try outputPipe.fileHandleForWriting.close()
 
-        XCTAssertEqual(runnerExitCode, 0)
+        XCTAssertEqual(exitCodeBox.get(), 0)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(errorLine.utf8)) as? [String: Any])
         let errorObj = try XCTUnwrap(json["error"] as? [String: Any])
         XCTAssertEqual(errorObj["code"] as? Int, -32700)
@@ -231,9 +231,9 @@ final class McpHeadlessTests: XCTestCase {
             outputFd: outputPipe.fileHandleForWriting.fileDescriptor)
 
         let exitCodeExpectation = expectation(description: "MCP headless runner exits cleanly")
-        var runnerExitCode: Int32 = -1
+        let exitCodeBox = LockedInt32Box()
         DispatchQueue.global(qos: .userInitiated).async {
-            runnerExitCode = McpHeadlessRunner.run(transport: transport)
+            exitCodeBox.set(McpHeadlessRunner.run(transport: transport))
             exitCodeExpectation.fulfill()
         }
 
@@ -262,7 +262,7 @@ final class McpHeadlessTests: XCTestCase {
         wait(for: [exitCodeExpectation], timeout: 10.0)
         try outputPipe.fileHandleForWriting.close()
 
-        XCTAssertEqual(runnerExitCode, 0)
+        XCTAssertEqual(exitCodeBox.get(), 0)
 
         let toolsJson = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(toolsLine.utf8)) as? [String: Any])
@@ -283,5 +283,39 @@ final class McpHeadlessTests: XCTestCase {
             bytes.append(chunk)
         }
         return try XCTUnwrap(String(data: bytes, encoding: .utf8))
+    }
+}
+
+private final class LockedBoolBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    func set(_ newValue: Bool) {
+        lock.lock()
+        value = newValue
+        lock.unlock()
+    }
+
+    func get() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+}
+
+private final class LockedInt32Box: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Int32 = -1
+
+    func set(_ newValue: Int32) {
+        lock.lock()
+        value = newValue
+        lock.unlock()
+    }
+
+    func get() -> Int32 {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
     }
 }

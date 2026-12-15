@@ -175,9 +175,9 @@ struct SearchView: View {
                                     } else {
                                         LazyVStack(spacing: 12) {
                                             ForEach(Array(viewModel.collections.enumerated()), id: \.element.id) { index, collection in
-                                                Button(action: {
+                                                Button {
                                                     onCollectionSelect(collection.id)
-                                                }) {
+                                                } label: {
                                                     CollectionCardView(collection: collection)
                                                         .staggeredReveal(index: index)
                                                         .feedScrollTransition()
@@ -207,10 +207,10 @@ struct SearchView: View {
                                     } else {
                                         LazyVStack(spacing: 12) {
                                             ForEach(Array(viewModel.users.enumerated()), id: \.element.id) { index, user in
-                                                Button(action: {
+                                                Button {
                                                     previewSeeder.seedUser(user)
                                                     onUserSelect(user.username)
-                                                }) {
+                                                } label: {
                                                     UserCardView(user: user)
                                                         .staggeredReveal(index: index)
                                                         .feedScrollTransition()
@@ -399,7 +399,9 @@ struct SearchSuggestionsView: View {
                                 .glassVibrancy(.primary)
                                 .font(.subheadline)
                                 Spacer()
-                                Button(action: { onDelete(item) }) {
+                                Button {
+                                    onDelete(item)
+                                } label: {
                                     Image(systemName: "xmark")
                                         .glassVibrancy(.secondary)
                                         .font(.caption)
@@ -451,7 +453,7 @@ struct CollectionCardView: View {
             if let coverUrl {
                 KFImage(URL(string: coverUrl))
                     .resizable()
-                    .aspectRatio(contentMode: .fill)
+                    .scaledToFill()
                     .frame(height: 180)
                     .clipped()
                     .overlay(Color.black.opacity(0.45))
@@ -515,7 +517,7 @@ struct UserCardView: View {
     private var userAvatar: some View {
         let avatar = KFImage(URL(string: user.profileImage.medium))
             .resizable()
-            .aspectRatio(contentMode: .fill)
+            .scaledToFill()
             .frame(width: 50, height: 50)
             .clipShape(Circle())
 
@@ -553,8 +555,8 @@ struct SearchFiltersSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var orderBy = "relevant"
-    @State private var orientation: String? = nil
-    @State private var color: String? = nil
+    @State private var orientation: String?
+    @State private var color: String?
 
     private let colors: [(LocalizedStringKey, String?)] = [
         ("Any", nil),
@@ -659,11 +661,11 @@ struct SearchFiltersSheetView: View {
                                 let name = colors[idx].0
                                 let val = colors[idx].1
 
-                                Button(action: {
+                                Button {
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                         color = val
                                     }
-                                }) {
+                                } label: {
                                     VStack(spacing: 4) {
                                         Circle()
                                             .fill(val == "black_and_white" ? .gray : (colorMap[val ?? ""] ?? GlassTheme.surfaceBackgroundColor))
@@ -686,7 +688,7 @@ struct SearchFiltersSheetView: View {
 
                 Spacer()
 
-                Button(action: {
+                Button {
                     let result = SearchFilters(
                         orderBy: orderBy,
                         color: color,
@@ -694,7 +696,7 @@ struct SearchFiltersSheetView: View {
                         contentFilter: "low")
                     onApply(result)
                     dismiss()
-                }) {
+                } label: {
                     Text("APPLY FILTERS")
                         .font(.subheadline.weight(.bold))
                         .glassVibrancy(.primary)

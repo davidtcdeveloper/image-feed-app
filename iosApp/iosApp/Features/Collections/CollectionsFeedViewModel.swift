@@ -12,7 +12,7 @@ final class CollectionsFeedViewModel {
     var error: String?
     var hasReachedEnd = false
 
-    private let viewModel: FeatureCollections.CollectionsFeedViewModel?
+    @ObservationIgnored private nonisolated(unsafe) let viewModel: FeatureCollections.CollectionsFeedViewModel?
     @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
     @ObservationIgnored private var cachedBuckets: [Int: [[AdaptiveLayoutHelper.IndexedItem<PhotoCollection>]]] = [:]
 

@@ -33,17 +33,8 @@ enum AppRoute: Hashable {
     case search(query: String)
 }
 
-// MARK: - Hero Namespace Environment
-
-private struct HeroNamespaceKey: EnvironmentKey {
-    static let defaultValue: Namespace.ID? = nil
-}
-
 extension EnvironmentValues {
-    var heroNamespace: Namespace.ID? {
-        get { self[HeroNamespaceKey.self] }
-        set { self[HeroNamespaceKey.self] = newValue }
-    }
+    @Entry var heroNamespace: Namespace.ID?
 }
 
 // MARK: - Injectable Preview Cache Seeding
@@ -59,15 +50,8 @@ struct PreviewSeeder: @unchecked Sendable {
         seedUser: { _ in })
 }
 
-private struct PreviewSeederKey: EnvironmentKey {
-    static let defaultValue: PreviewSeeder = .noop
-}
-
 extension EnvironmentValues {
-    var previewSeeder: PreviewSeeder {
-        get { self[PreviewSeederKey.self] }
-        set { self[PreviewSeederKey.self] = newValue }
-    }
+    @Entry var previewSeeder: PreviewSeeder = .noop
 }
 
 // MARK: - Root Search Routing, Focus & Tab Bar Visibility Contracts
@@ -91,31 +75,10 @@ extension View {
 }
 #endif
 
-private struct OpenRootSearchKey: EnvironmentKey {
-    static let defaultValue: (() -> Void)? = nil
-}
-
-private struct SearchFocusTriggerKey: EnvironmentKey {
-    static let defaultValue: Int = 0
-}
-
-private struct IsInDetachedWindowKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
-    var openRootSearch: (() -> Void)? {
-        get { self[OpenRootSearchKey.self] }
-        set { self[OpenRootSearchKey.self] = newValue }
-    }
+    @Entry var openRootSearch: (() -> Void)?
 
-    var searchFocusTrigger: Int {
-        get { self[SearchFocusTriggerKey.self] }
-        set { self[SearchFocusTriggerKey.self] = newValue }
-    }
+    @Entry var searchFocusTrigger: Int = 0
 
-    var isInDetachedWindow: Bool {
-        get { self[IsInDetachedWindowKey.self] }
-        set { self[IsInDetachedWindowKey.self] = newValue }
-    }
+    @Entry var isInDetachedWindow: Bool = false
 }

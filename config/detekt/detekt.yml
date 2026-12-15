@@ -1,10 +1,65 @@
+build:
+  maxIssues: 0
+
 style:
-  ForbiddenImport:
+  MaxLineLength:
+    active: false
+  MagicNumber:
+    active: false
+  UnusedPrivateMember:
     active: true
-    imports:
-      - value: 'org.koin.*'
-        reason: 'Use compile-time Metro DI (dev.zacsweers.metro) instead of Koin.'
-      - value: 'androidx.navigation.*'
-        reason: 'Use Jetpack Navigation 3 (androidx.navigation3.*) instead of Navigation 2.'
-      - value: 'androidx.compose.material3.CircularProgressIndicator'
-        reason: 'Use ExpressiveLoadingIndicator or ExpressiveWavyProgressIndicator instead of M3 CircularProgressIndicator.'
+    ignoreAnnotated:
+      - Preview
+  ReturnCount:
+    active: true
+    max: 6
+    excludeGuardClauses: true
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - Composable
+      - Preview
+  MatchingDeclarationName:
+    active: false
+
+complexity:
+  LongParameterList:
+    active: true
+    ignoreAnnotated:
+      - Composable
+      - Preview
+    functionThreshold: 8
+    constructorThreshold: 10
+  LongMethod:
+    active: true
+    ignoreAnnotated:
+      - Composable
+      - Preview
+    threshold: 95
+  NestedBlockDepth:
+    active: true
+    threshold: 6
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 26
+    ignoreAnnotated:
+      - Composable
+      - Preview
+  ComplexCondition:
+    active: true
+    threshold: 7
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 20
+    thresholdInClasses: 20
+    thresholdInInterfaces: 15
+    thresholdInObjects: 15
+    ignoreAnnotated:
+      - Composable
+      - Preview

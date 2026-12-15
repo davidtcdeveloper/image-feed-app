@@ -39,7 +39,7 @@ final class DailyPhotoWidgetSupportTests: XCTestCase {
         let suiteName = "DailyPhotoWidgetSupportTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         addTeardownBlock {
-            defaults.removePersistentDomain(forName: suiteName)
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
         }
 
         let store = DailyPhotoUserDefaultsStore(userDefaults: defaults)

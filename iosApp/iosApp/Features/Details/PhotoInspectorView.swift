@@ -709,18 +709,7 @@ struct MapCardView: View {
     }
 
     private func renderMapSnapshot(options: MKMapSnapshotter.Options) async throws -> MKMapSnapshotter.Snapshot {
-        let snapshotter = MKMapSnapshotter(options: options)
-        return try await withCheckedThrowingContinuation { continuation in
-            snapshotter.start { snapshot, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else if let snapshot {
-                    continuation.resume(returning: snapshot)
-                } else {
-                    continuation.resume(throwing: URLError(.badServerResponse))
-                }
-            }
-        }
+        try await MKMapSnapshotter(options: options).start()
     }
 
     private func composePinnedImage(

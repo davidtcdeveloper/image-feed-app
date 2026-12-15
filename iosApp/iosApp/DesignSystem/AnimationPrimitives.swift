@@ -1,14 +1,7 @@
 import SwiftUI
 
-private struct UISnapshotModeKey: EnvironmentKey {
-    static let defaultValue: Bool = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
-}
-
 extension EnvironmentValues {
-    var isUISnapshotMode: Bool {
-        get { self[UISnapshotModeKey.self] }
-        set { self[UISnapshotModeKey.self] = newValue }
-    }
+    @Entry var isUISnapshotMode: Bool = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
 }
 
 // MARK: - SpringCardButtonStyle

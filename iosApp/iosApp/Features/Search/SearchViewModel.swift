@@ -20,7 +20,7 @@ final class SearchViewModel {
     var searchHistory: [String] = []
     var hasReachedEnd = false
 
-    private let viewModel: FeatureSearch.UnifiedSearchViewModel?
+    @ObservationIgnored private nonisolated(unsafe) let viewModel: FeatureSearch.UnifiedSearchViewModel?
     @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
 
     #if DEBUG

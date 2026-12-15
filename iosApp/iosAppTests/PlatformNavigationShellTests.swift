@@ -190,7 +190,8 @@ final class PlatformNavigationShellTests: XCTestCase {
         // 5. Photo emission invokes completion(photo.id) once.
         let samplePhoto = UIPreviewFixtures.samplePhoto
         let (photoStream, photoContinuation) = AsyncStream<RandomPhotoState>.makeStream()
-        photoContinuation.yield(RandomPhotoState(photo: samplePhoto, isLoading: false, error: nil))
+        nonisolated(unsafe) let yieldedState = RandomPhotoState(photo: samplePhoto, isLoading: false, error: nil)
+        photoContinuation.yield(yieldedState)
         photoContinuation.finish()
         var photoResults: [String?] = []
         let photoTask = previewVm.observeRandomPhotoState(photoStream) { photoResults.append($0) }

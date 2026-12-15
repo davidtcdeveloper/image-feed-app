@@ -10,7 +10,7 @@ final class FavoritesViewModel {
     var isLoading = true
     var toastBanner: ToastBanner?
 
-    private let viewModel: FeatureFavorites.FavoritesViewModel?
+    @ObservationIgnored private nonisolated(unsafe) let viewModel: FeatureFavorites.FavoritesViewModel?
     @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
     @ObservationIgnored private nonisolated(unsafe) var toastDismissTask: Task<Void, Never>?
 

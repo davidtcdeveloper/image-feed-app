@@ -68,7 +68,7 @@ class CollectionDetailViewModel(
                     }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     updateState { it.copy(isHeaderLoading = false) }
                 }
             }

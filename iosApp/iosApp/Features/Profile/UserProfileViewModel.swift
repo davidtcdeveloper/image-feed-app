@@ -17,7 +17,7 @@ final class UserProfileViewModel {
     var isLoadingStats = false
     var error: String?
 
-    private let viewModel: FeatureProfile.UserProfileViewModel?
+    @ObservationIgnored private nonisolated(unsafe) let viewModel: FeatureProfile.UserProfileViewModel?
     @ObservationIgnored private nonisolated(unsafe) var observation: MviObservation?
 
     #if DEBUG

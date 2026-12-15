@@ -46,7 +46,9 @@ struct UserProfileView: View {
                             .glassVibrancy(.secondary)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
-                        Button(action: { viewModel.refresh() }) {
+                        Button {
+                            viewModel.refresh()
+                        } label: {
                             Text("Retry")
                                 .font(.subheadline.weight(.semibold))
                                 .glassVibrancy(.primary)
@@ -169,7 +171,7 @@ struct ProfileHeaderView: View {
         VStack(spacing: 12) {
             KFImage(URL(string: user.profileImage.large))
                 .resizable()
-                .aspectRatio(contentMode: .fill)
+                .scaledToFill()
                 .frame(width: 88, height: 88)
                 .clipShape(Circle())
                 .overlay(Circle().stroke(GlassTheme.matteBorderColor, lineWidth: 2))
@@ -484,17 +486,17 @@ struct GridCollectionsList: View {
             } else {
                 LazyVStack(spacing: 16) {
                     ForEach(Array(collections.enumerated()), id: \.element.id) { index, col in
-                        Button(action: {
+                        Button {
                             previewSeeder.seedCollection(col)
                             onSelect(col.id)
-                        }) {
+                        } label: {
                             ZStack(alignment: .bottomLeading) {
                                 if let coverPhoto = col.coverPhoto {
                                     let widthPt = AdaptiveLayoutHelper.effectiveWidth(containerWidth: containerWidth)
                                     let itemWidthPx = Int32(widthPt * AdaptiveLayoutHelper.displayScale())
                                     KFImage(URL(string: coverPhoto.urls.getOptimalUrl(targetWidthPx: itemWidthPx)))
                                         .resizable()
-                                        .aspectRatio(contentMode: .fill)
+                                        .scaledToFill()
                                         .frame(height: 180)
                                         .clipped()
                                 } else {
@@ -596,7 +598,7 @@ struct InsightsView: View {
 struct InteractiveTimelineChart: View {
     let title: LocalizedStringKey
     let values: [StatsValue]
-    @State private var rawSelectedDate: String? = nil
+    @State private var rawSelectedDate: String?
 
     private func formatTimelineDate(_ isoDate: String) -> String {
         let formatter = ISO8601DateFormatter()

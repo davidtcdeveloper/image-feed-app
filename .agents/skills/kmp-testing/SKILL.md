@@ -16,7 +16,8 @@ description: >-
 ## 2. Canonical Test Pattern
 
 Follow [`FeedViewModelTest.kt`](../../../feature/feed/src/commonTest/kotlin/com/example/imagefeed/presentation/feed/FeedViewModelTest.kt) rather than duplicating test boilerplate:
-- **Dispatcher**: Call `Dispatchers.setMain(testDispatcher)` in `@BeforeTest` and `Dispatchers.resetMain()` in `@AfterTest`.
+- **Dispatcher & Time**: Call `Dispatchers.setMain(testDispatcher)` in `@BeforeTest` / `Dispatchers.resetMain()` in `@AfterTest`, and inject `CoroutineDispatcher` + `TimeSource.WithComparableMarks` into coordinators/pipelines.
+- **Isolation & Pipe Safety**: Keep `appleTest`, `iosAppTests`, and `macosAppTests` strictly offline with isolated temp directories, and drain child-process stdout concurrently before awaiting exit in pipe tests.
 - **Scheduling**: Advance coroutines deterministically with `advanceUntilIdle()` or `testScheduler.runCurrent()`.
 - **Fakes over Mocks**: Use feature-local fake repositories rather than dynamic mocking libraries.
 - **Teardown**: Call `viewModel.clear()` to verify in-flight job cancellation without unhandled test exceptions.

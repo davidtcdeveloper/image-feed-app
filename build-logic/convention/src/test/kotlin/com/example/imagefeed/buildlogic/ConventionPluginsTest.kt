@@ -39,7 +39,7 @@ class ConventionPluginsTest {
             """
             package com.example
 
-            fun greet(): String = "hello"
+            fun greet(name: String): String = "hello " + name
             """.trimIndent() + "\n",
         )
 
@@ -55,6 +55,41 @@ class ConventionPluginsTest {
         assertTrue(
             second.output.contains("Reusing configuration cache"),
             "Expected configuration cache reuse on second run, got:\n${second.output}",
+        )
+    }
+
+    @Test
+    fun `quality convention plugin scans commonMain with detekt and fails on violation`() {
+        val projectDir = tempDir.resolve("detekt-kmp-fixture")
+        initRootFixture(
+            projectDir = projectDir,
+            includes = listOf(":mod"),
+            includeSdkLocalProperty = true,
+        )
+
+        writeMinimalKmpModule(
+            moduleDir = projectDir.resolve("mod"),
+            namespace = "com.example.mod",
+            pluginId = "imagefeed.kmp.library",
+            sourceSubdir = "com/example/mod",
+            sourceFile = "Violation.kt",
+            sourceContent =
+                """
+                package com.example.mod
+
+                class Sample {
+                    private fun unusedHelper(): Int = 42
+                }
+                """.trimIndent() + "\n",
+        )
+
+        val result =
+            runner(projectDir, ":mod:detekt")
+                .withEnvironment(withAndroidHomeEnv())
+                .buildAndFail()
+        assertTrue(
+            result.output.contains("UnusedPrivateMember"),
+            "Expected Detekt to scan commonMain and fail on UnusedPrivateMember, got:\n${result.output}",
         )
     }
 
@@ -452,7 +487,7 @@ class ConventionPluginsTest {
             import androidx.compose.runtime.Composable
 
             @Composable
-            fun greeting(): Int = 42
+            fun greeting(value: Int): Int = value + 1
             """.trimIndent() + "\n",
         )
 
