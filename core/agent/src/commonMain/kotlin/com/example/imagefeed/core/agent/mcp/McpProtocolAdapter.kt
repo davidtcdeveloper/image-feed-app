@@ -13,9 +13,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -25,26 +27,30 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+@Suppress("TooManyFunctions")
 @OptIn(ExperimentalCoroutinesApi::class)
 class McpProtocolAdapter(
     private val transport: FrameTransport,
     private val registry: AgentCapabilityRegistry,
     private val backpressureController: BackpressureController,
     private val serverInfo: McpServerInfo = McpServerInfo(),
+    maxInFlightRequests: Int = DEFAULT_MAX_IN_FLIGHT_REQUESTS,
+    private val outboundChannelCapacity: Int = DEFAULT_OUTBOUND_CHANNEL_CAPACITY,
 ) {
     private val stateDispatcher = Dispatchers.Default.limitedParallelism(1)
+    private val inFlightPermits = Semaphore(permits = maxInFlightRequests)
     private val activeJobs = mutableMapOf<String, Job>()
     private var initialized: Boolean = false
+    private var negotiatedProtocolVersion: String = McpProtocolVersion.V_2025_06_18
     private var logLevel: McpLogLevel = McpLogLevel.INFO
-
-    suspend fun currentLogLevel(): McpLogLevel =
-        withContext(stateDispatcher) {
-            logLevel
-        }
 
     suspend fun run() {
         coroutineScope {
-            val outboundFrames = Channel<String>(capacity = Channel.UNLIMITED)
+            val outboundFrames =
+                Channel<String>(
+                    capacity = outboundChannelCapacity,
+                    onBufferOverflow = BufferOverflow.SUSPEND,
+                )
             val requestSupervisor = SupervisorJob(coroutineContext[Job])
             val requestScope = CoroutineScope(coroutineContext + requestSupervisor)
             val backpressureJob = launch { backpressureController.run() }
@@ -64,10 +70,13 @@ class McpProtocolAdapter(
                 requestSupervisor.complete()
                 requestSupervisor.join()
             } finally {
-                backpressureController.close()
-                backpressureJob.cancel()
-                outboundFrames.close()
-                writerJob.join()
+                withContext(NonCancellable) {
+                    backpressureController.close()
+                    backpressureJob.cancel()
+                    backpressureJob.join()
+                    outboundFrames.close()
+                    writerJob.join()
+                }
             }
         }
     }
@@ -91,14 +100,59 @@ class McpProtocolAdapter(
         scope: CoroutineScope,
         outboundFrames: Channel<String>,
     ) {
-        val key = JsonRpcWire.requestIdKey(frame.id)
+        inFlightPermits.acquire()
+        var handedOffToJob = false
+        try {
+            val key = JsonRpcWire.requestIdKey(frame.id)
+            val job = createRequestJob(frame = frame, key = key, scope = scope, outboundFrames = outboundFrames)
+            job.invokeOnCompletion { inFlightPermits.release() }
+            handedOffToJob = true
+
+            val inserted =
+                withContext(stateDispatcher) {
+                    if (activeJobs.containsKey(key)) {
+                        false
+                    } else {
+                        activeJobs[key] = job
+                        true
+                    }
+                }
+            if (!inserted) {
+                job.cancel()
+                outboundFrames.send(
+                    JsonRpcWire.encodeError(
+                        id = frame.id,
+                        code = JsonRpcErrorCode.INVALID_REQUEST,
+                        message = "Duplicate request id",
+                    ),
+                )
+                return
+            }
+
+            job.start()
+            if (frame.method == "initialize") {
+                job.join()
+            }
+        } finally {
+            if (!handedOffToJob) {
+                inFlightPermits.release()
+            }
+        }
+    }
+
+    private fun createRequestJob(
+        frame: ParsedFrame.Request,
+        key: String,
+        scope: CoroutineScope,
+        outboundFrames: Channel<String>,
+    ): Job {
         lateinit var job: Job
         job =
             scope.launch(start = CoroutineStart.LAZY) {
                 try {
                     val response =
                         try {
-                            dispatchRequest(frame)
+                            dispatchRequest(frame, outboundFrames)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Throwable) {
@@ -117,13 +171,7 @@ class McpProtocolAdapter(
                     }
                 }
             }
-        withContext(stateDispatcher) {
-            activeJobs[key] = job
-        }
-        job.start()
-        if (frame.method == "initialize") {
-            job.join()
-        }
+        return job
     }
 
     private suspend fun handleNotification(notification: ParsedFrame.Notification) {
@@ -137,7 +185,10 @@ class McpProtocolAdapter(
         }
     }
 
-    private suspend fun dispatchRequest(request: ParsedFrame.Request): String {
+    private suspend fun dispatchRequest(
+        request: ParsedFrame.Request,
+        outboundFrames: Channel<String>,
+    ): String {
         val isInit = withContext(stateDispatcher) { initialized }
         return if (!isInit && request.method != "initialize" && request.method != "ping") {
             JsonRpcWire.encodeError(
@@ -154,7 +205,7 @@ class McpProtocolAdapter(
                 "resources/list" -> handleResourcesList(request)
                 "resources/templates/list" -> handleResourceTemplatesList(request)
                 "resources/read" -> handleResourcesRead(request)
-                "logging/setLevel" -> handleLoggingSetLevel(request)
+                "logging/setLevel" -> handleLoggingSetLevel(request, outboundFrames)
                 else ->
                     JsonRpcWire.encodeError(
                         id = request.id,
@@ -179,7 +230,10 @@ class McpProtocolAdapter(
                 McpProtocolVersion.V_2025_06_18
             }
 
-        withContext(stateDispatcher) { initialized = true }
+        withContext(stateDispatcher) {
+            initialized = true
+            negotiatedProtocolVersion = negotiatedVersion
+        }
 
         val result =
             buildJsonObject {
@@ -241,7 +295,12 @@ class McpProtocolAdapter(
         val rawArgs = request.params["arguments"]
         val arguments = (rawArgs as? JsonObject) ?: JsonObject(emptyMap())
         val invalidArgs = rawArgs != null && rawArgs !is JsonObject
-        val lookup = if (toolName.isNotEmpty() && !invalidArgs) registry.findTool(toolName) else ToolLookupResult.NotFound
+        val lookup =
+            if (toolName.isNotEmpty() && !invalidArgs) {
+                registry.findTool(toolName)
+            } else {
+                ToolLookupResult.NotFound
+            }
 
         return when {
             toolName.isEmpty() ->
@@ -270,7 +329,12 @@ class McpProtocolAdapter(
                     backpressureController.submit(lookup.handler.definition.pool) {
                         lookup.handler.execute(arguments)
                     }
-                encodeToolResponse(request.id, response)
+                val protocolVersion = withContext(stateDispatcher) { negotiatedProtocolVersion }
+                encodeToolResponse(
+                    id = request.id,
+                    response = response,
+                    includeResourceLinks = protocolVersion != McpProtocolVersion.V_2025_03_26,
+                )
             }
         }
     }
@@ -278,13 +342,20 @@ class McpProtocolAdapter(
     private fun encodeToolResponse(
         id: JsonElement,
         response: AgentResponse,
+        includeResourceLinks: Boolean,
     ): String =
         when (response) {
             is AgentResponse.ToolSuccess ->
                 JsonRpcWire.encodeResult(
                     id,
                     buildJsonObject {
-                        put("content", McpFrameCodec.encodeContentArray(response.content))
+                        put(
+                            "content",
+                            McpFrameCodec.encodeContentArray(
+                                content = response.content,
+                                includeResourceLinks = includeResourceLinks,
+                            ),
+                        )
                         put("isError", false)
                     },
                 )
@@ -305,6 +376,7 @@ class McpProtocolAdapter(
                             },
                         )
                         put("isError", true)
+                        put("errorCode", response.errorCode)
                     },
                 )
 
@@ -414,18 +486,34 @@ class McpProtocolAdapter(
                 )
         }
 
-    private suspend fun handleLoggingSetLevel(request: ParsedFrame.Request): String {
+    private suspend fun handleLoggingSetLevel(
+        request: ParsedFrame.Request,
+        outboundFrames: Channel<String>,
+    ): String {
         val rawLevel = extractRequiredString(request.params, "level")
-        val parsed = McpLogLevel.fromWireNameOrNull(rawLevel)
-        return if (parsed == null) {
-            JsonRpcWire.encodeError(
-                request.id,
-                JsonRpcErrorCode.INVALID_PARAMS,
-                "Invalid log level: $rawLevel",
-            )
-        } else {
-            withContext(stateDispatcher) { logLevel = parsed }
-            JsonRpcWire.encodeResult(request.id, JsonObject(emptyMap()))
+        return when (val parsed = McpLogLevel.fromWireName(rawLevel)) {
+            is McpLogLevelParseResult.Invalid ->
+                JsonRpcWire.encodeError(
+                    request.id,
+                    JsonRpcErrorCode.INVALID_PARAMS,
+                    "Invalid log level: $rawLevel",
+                )
+
+            is McpLogLevelParseResult.Valid -> {
+                withContext(stateDispatcher) { logLevel = parsed.level }
+                outboundFrames.send(
+                    JsonRpcWire.encodeNotification(
+                        method = "notifications/message",
+                        params =
+                            buildJsonObject {
+                                put("level", parsed.level.wireName)
+                                put("logger", serverInfo.name)
+                                put("data", "Log level set to ${parsed.level.wireName}")
+                            },
+                    ),
+                )
+                JsonRpcWire.encodeResult(request.id, JsonObject(emptyMap()))
+            }
         }
     }
 
@@ -439,5 +527,10 @@ class McpProtocolAdapter(
         } else {
             ""
         }
+    }
+
+    companion object {
+        const val DEFAULT_MAX_IN_FLIGHT_REQUESTS: Int = BackpressureController.DEFAULT_QUEUE_CAPACITY
+        const val DEFAULT_OUTBOUND_CHANNEL_CAPACITY: Int = 64
     }
 }

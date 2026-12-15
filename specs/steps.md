@@ -128,6 +128,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **112** | `:shared-widget` Swift Export Pilot (`WidgetShared`) | Final | [`112_shared_widget_swift_export_pilot.md`](archive/112_shared_widget_swift_export_pilot.md) | — |
 | **113** | `:shared` Swift Export & Swift Call-Site Migration (`iosApp`, `macosApp`) | Final | [`113_shared_swift_export_and_callsite_migration.md`](archive/113_shared_swift_export_and_callsite_migration.md) | — |
 | **114** | Native `AsyncSequence` ViewModel Migration & ObjC Interop Cleanup | Final | [`114_swift_async_sequence_and_interop_cleanup.md`](archive/114_swift_async_sequence_and_interop_cleanup.md) | [Architecture](../wiki/architecture-and-modules.md), [Verification Skill](../.agents/skills/verification-and-linting/SKILL.md), [iOS Glass Skill](../.agents/skills/ios-glass-design/SKILL.md), [KMP Architecture Skill](../.agents/skills/kmp-architecture/SKILL.md) |
+| **115** | MCP Core Agent Backpressure & Protocol Hardening | Final | [`115_mcp_core_agent_backpressure_and_protocol_hardening.md`](archive/115_mcp_core_agent_backpressure_and_protocol_hardening.md) | — *(deferred to Spec 121)* |
 
 ---
 

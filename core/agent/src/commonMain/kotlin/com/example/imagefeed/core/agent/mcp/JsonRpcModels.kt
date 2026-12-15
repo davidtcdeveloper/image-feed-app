@@ -21,6 +21,14 @@ object McpProtocolVersion {
     const val V_2025_03_26: String = "2025-03-26"
 }
 
+sealed interface McpLogLevelParseResult {
+    data class Valid(
+        val level: McpLogLevel,
+    ) : McpLogLevelParseResult
+
+    data object Invalid : McpLogLevelParseResult
+}
+
 enum class McpLogLevel(
     val wireName: String,
 ) {
@@ -35,7 +43,11 @@ enum class McpLogLevel(
     ;
 
     companion object {
-        internal fun fromWireNameOrNull(raw: String): McpLogLevel? = entries.firstOrNull { it.wireName == raw.lowercase() }
+        internal fun fromWireName(raw: String): McpLogLevelParseResult =
+            when (val matched = entries.firstOrNull { it.wireName == raw.lowercase() }) {
+                null -> McpLogLevelParseResult.Invalid
+                else -> McpLogLevelParseResult.Valid(matched)
+            }
     }
 }
 
@@ -80,6 +92,19 @@ internal object JsonRpcWire {
                         put("message", message)
                     },
                 )
+            }
+        return json.encodeToString(JsonObject.serializer(), envelope)
+    }
+
+    fun encodeNotification(
+        method: String,
+        params: JsonObject,
+    ): String {
+        val envelope =
+            buildJsonObject {
+                put("jsonrpc", "2.0")
+                put("method", method)
+                put("params", params)
             }
         return json.encodeToString(JsonObject.serializer(), envelope)
     }

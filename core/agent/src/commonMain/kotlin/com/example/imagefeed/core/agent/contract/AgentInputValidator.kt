@@ -1,5 +1,8 @@
+@file:Suppress("TooManyFunctions")
+
 package com.example.imagefeed.core.agent.contract
 
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -15,6 +18,57 @@ sealed interface ValidationResult<out T> {
     ) : ValidationResult<Nothing>
 }
 
+sealed interface OptionalValidationResult<out T> {
+    data object Absent : OptionalValidationResult<Nothing>
+
+    data class Valid<out T>(
+        val value: T,
+    ) : OptionalValidationResult<T>
+
+    data class Invalid(
+        val reason: String,
+    ) : OptionalValidationResult<Nothing>
+}
+
+enum class UnsplashOrderBy(
+    val wireValue: String,
+) {
+    RELEVANT("relevant"),
+    LATEST("latest"),
+}
+
+enum class UnsplashColor(
+    val wireValue: String,
+) {
+    BLACK_AND_WHITE("black_and_white"),
+    BLACK("black"),
+    WHITE("white"),
+    YELLOW("yellow"),
+    ORANGE("orange"),
+    RED("red"),
+    PURPLE("purple"),
+    MAGENTA("magenta"),
+    GREEN("green"),
+    TEAL("teal"),
+    BLUE("blue"),
+}
+
+enum class UnsplashOrientation(
+    val wireValue: String,
+) {
+    LANDSCAPE("landscape"),
+    PORTRAIT("portrait"),
+    SQUARISH("squarish"),
+}
+
+enum class UnsplashContentFilter(
+    val wireValue: String,
+) {
+    LOW("low"),
+    HIGH("high"),
+}
+
+@Suppress("TooManyFunctions")
 object AgentInputValidator {
     private val idRegex = Regex("^[A-Za-z0-9_-]{1,64}$")
 
@@ -30,6 +84,7 @@ object AgentInputValidator {
     const val MAX_COUNT: Int = 10
 
     const val DEFAULT_MAX_IMAGES: Int = 0
+    const val DEFAULT_INCLUDE_MAX_IMAGES: Int = 1
     const val MIN_MAX_IMAGES: Int = 0
     const val MAX_MAX_IMAGES: Int = 3
 
@@ -100,6 +155,75 @@ object AgentInputValidator {
     fun clampLimit(value: Int): Int = value.coerceIn(MIN_LIMIT, MAX_LIMIT)
 
     fun clampOffset(value: Int): Int = value.coerceAtLeast(MIN_OFFSET)
+
+    fun validateOrderBy(
+        arguments: JsonObject,
+        key: String = "order_by",
+    ): OptionalValidationResult<UnsplashOrderBy> =
+        validateOptionalEnum(
+            arguments = arguments,
+            key = key,
+            entries = UnsplashOrderBy.entries,
+            wireValue = { it.wireValue },
+        )
+
+    fun validateColor(
+        arguments: JsonObject,
+        key: String = "color",
+    ): OptionalValidationResult<UnsplashColor> =
+        validateOptionalEnum(
+            arguments = arguments,
+            key = key,
+            entries = UnsplashColor.entries,
+            wireValue = { it.wireValue },
+        )
+
+    fun validateOrientation(
+        arguments: JsonObject,
+        key: String = "orientation",
+    ): OptionalValidationResult<UnsplashOrientation> =
+        validateOptionalEnum(
+            arguments = arguments,
+            key = key,
+            entries = UnsplashOrientation.entries,
+            wireValue = { it.wireValue },
+        )
+
+    fun validateContentFilter(
+        arguments: JsonObject,
+        key: String = "content_filter",
+    ): OptionalValidationResult<UnsplashContentFilter> =
+        validateOptionalEnum(
+            arguments = arguments,
+            key = key,
+            entries = UnsplashContentFilter.entries,
+            wireValue = { it.wireValue },
+        )
+
+    private fun <T> validateOptionalEnum(
+        arguments: JsonObject,
+        key: String,
+        entries: List<T>,
+        wireValue: (T) -> String,
+    ): OptionalValidationResult<T> {
+        val rawElement = arguments[key]
+        val primitive = rawElement as? JsonPrimitive
+        val raw = if (primitive != null && primitive.isString) primitive.content.trim().lowercase() else ""
+        val matched = entries.firstOrNull { wireValue(it) == raw }
+        return when {
+            rawElement == null || rawElement is JsonNull -> OptionalValidationResult.Absent
+            raw.isEmpty() ->
+                OptionalValidationResult.Invalid(
+                    "Invalid '$key': expected one of ${entries.joinToString { wireValue(it) }}",
+                )
+
+            matched != null -> OptionalValidationResult.Valid(matched)
+            else ->
+                OptionalValidationResult.Invalid(
+                    "Invalid '$key': '$raw'. Expected one of ${entries.joinToString { wireValue(it) }}",
+                )
+        }
+    }
 }
 
 fun AgentInputValidator.optionalString(
@@ -142,8 +266,16 @@ fun AgentInputValidator.extractPerPage(arguments: JsonObject): Int =
 fun AgentInputValidator.extractCount(arguments: JsonObject): Int =
     clampCount(optionalInt(arguments, "count", AgentInputValidator.DEFAULT_COUNT))
 
-fun AgentInputValidator.extractMaxImages(arguments: JsonObject): Int =
-    clampMaxImages(optionalInt(arguments, "max_images", AgentInputValidator.DEFAULT_MAX_IMAGES))
+fun AgentInputValidator.extractMaxImages(arguments: JsonObject): Int {
+    val includeImages = optionalBoolean(arguments, "include_images", default = false)
+    val defaultMax =
+        if (includeImages) {
+            AgentInputValidator.DEFAULT_INCLUDE_MAX_IMAGES
+        } else {
+            AgentInputValidator.DEFAULT_MAX_IMAGES
+        }
+    return clampMaxImages(optionalInt(arguments, "max_images", defaultMax))
+}
 
 fun AgentInputValidator.extractImageWidthPx(
     arguments: JsonObject,

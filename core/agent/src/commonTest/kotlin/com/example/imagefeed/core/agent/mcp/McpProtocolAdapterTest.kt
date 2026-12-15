@@ -253,8 +253,11 @@ class McpProtocolAdapterTest {
             assertEquals("AQID", imgRes[0].jsonObject["blob"]!!.jsonPrimitive.content)
 
             transport.sendInbound("""{"jsonrpc":"2.0","id":7,"method":"logging/setLevel","params":{"level":"warning"}}""")
-            transport.receiveOutboundJson()
-            assertEquals(McpLogLevel.WARNING, adapter.currentLogLevel())
+            val logNotification = transport.receiveOutboundJson()
+            assertEquals("notifications/message", logNotification["method"]!!.jsonPrimitive.content)
+            assertEquals("warning", logNotification["params"]!!.jsonObject["level"]!!.jsonPrimitive.content)
+            val setLevelResp = transport.receiveOutboundJson()
+            assertEquals(7, setLevelResp["id"]!!.jsonPrimitive.int)
 
             transport.inbound.close()
             serverJob.join()
@@ -555,6 +558,179 @@ class McpProtocolAdapterTest {
             assertTrue(responses[1]!!.containsKey("result"))
             assertTrue(responses[2]!!.containsKey("result"))
             assertFalse(responses[3]!!["result"]!!.jsonObject["isError"]!!.jsonPrimitive.boolean)
+            serverJob.join()
+        }
+
+    @Test
+    fun `2025-03-26 omits resource_link blocks while 2025-06-18 includes them`() =
+        runTest {
+            val registry = DefaultAgentCapabilityRegistry()
+            registry.registerTool(
+                AgentToolDefinition(
+                    name = "photo_tool",
+                    description = "Photo",
+                    inputSchema = buildJsonObject { put("type", "object") },
+                ),
+            ) {
+                AgentResponse.ToolSuccess(
+                    listOf(
+                        AgentContent.StructuredText("""{"id":"p1"}"""),
+                        AgentContent.ResourceLink(uri = "imagefeed://photo/p1", name = "p1"),
+                    ),
+                )
+            }
+
+            // Negotiate 2025-03-26 -> resource_link omitted
+            val tOld = InMemoryFrameTransport()
+            val aOld = createAdapter(tOld, registry)
+            val jOld = launch { aOld.run() }
+            tOld.sendInbound("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}""")
+            tOld.receiveOutboundJson()
+            tOld.sendInbound("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"photo_tool","arguments":{}}}""")
+            val oldContent = tOld.receiveOutboundJson()["result"]!!.jsonObject["content"]!!.jsonArray
+            assertEquals(1, oldContent.size)
+            assertEquals("text", oldContent[0].jsonObject["type"]!!.jsonPrimitive.content)
+            tOld.inbound.close()
+            jOld.join()
+
+            // Negotiate 2025-06-18 -> resource_link included
+            val tNew = InMemoryFrameTransport()
+            val aNew = createAdapter(tNew, registry)
+            val jNew = launch { aNew.run() }
+            tNew.sendInbound("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""")
+            tNew.receiveOutboundJson()
+            tNew.sendInbound("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"photo_tool","arguments":{}}}""")
+            val newContent = tNew.receiveOutboundJson()["result"]!!.jsonObject["content"]!!.jsonArray
+            assertEquals(2, newContent.size)
+            assertEquals("resource_link", newContent[1].jsonObject["type"]!!.jsonPrimitive.content)
+            tNew.inbound.close()
+            jNew.join()
+        }
+
+    @Test
+    fun `ToolFailure errorCode is preserved in CallToolResult`() =
+        runTest {
+            val registry = DefaultAgentCapabilityRegistry()
+            registry.registerTool(
+                AgentToolDefinition(
+                    name = "failing_tool",
+                    description = "Fails",
+                    inputSchema = buildJsonObject { put("type", "object") },
+                ),
+            ) {
+                AgentResponse.ToolFailure(message = "Bad input", errorCode = "INVALID_PARAMS")
+            }
+
+            val transport = InMemoryFrameTransport()
+            val adapter = createAdapter(transport, registry)
+            val serverJob = launch { adapter.run() }
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""")
+            transport.receiveOutboundJson()
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"failing_tool"}}""")
+            val result = transport.receiveOutboundJson()["result"]!!.jsonObject
+            assertTrue(result["isError"]!!.jsonPrimitive.boolean)
+            assertEquals("INVALID_PARAMS", result["errorCode"]!!.jsonPrimitive.content)
+
+            transport.inbound.close()
+            serverJob.join()
+        }
+
+    @Test
+    fun `duplicate concurrent request id is rejected with INVALID_REQUEST without cancelling original`() =
+        runTest {
+            val started = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            val registry = DefaultAgentCapabilityRegistry()
+            registry.registerTool(
+                AgentToolDefinition(
+                    name = "slow_echo",
+                    description = "Slow",
+                    inputSchema = buildJsonObject { put("type", "object") },
+                ),
+            ) {
+                started.complete(Unit)
+                gate.await()
+                AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("original-done")))
+            }
+
+            val transport = InMemoryFrameTransport()
+            val adapter = createAdapter(transport, registry)
+            val serverJob = launch { adapter.run() }
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""")
+            transport.receiveOutboundJson()
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":"dup-1","method":"tools/call","params":{"name":"slow_echo"}}""")
+            started.await()
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":"dup-1","method":"ping"}""")
+            val dupErr = transport.receiveOutboundJson()
+            assertEquals("dup-1", dupErr["id"]!!.jsonPrimitive.content)
+            assertEquals(JsonRpcErrorCode.INVALID_REQUEST, dupErr["error"]!!.jsonObject["code"]!!.jsonPrimitive.int)
+
+            gate.complete(Unit)
+            val origResp = transport.receiveOutboundJson()
+            assertEquals("dup-1", origResp["id"]!!.jsonPrimitive.content)
+            assertFalse(origResp["result"]!!.jsonObject["isError"]!!.jsonPrimitive.boolean)
+
+            transport.inbound.close()
+            serverJob.join()
+        }
+
+    @Test
+    fun `inbound admission bound applies backpressure when maxInFlightRequests is saturated`() =
+        runTest {
+            val started = List(2) { CompletableDeferred<Unit>() }
+            val gates = List(2) { CompletableDeferred<Unit>() }
+            val thirdEntered = CompletableDeferred<Unit>()
+
+            val registry = DefaultAgentCapabilityRegistry()
+            registry.registerTool(
+                AgentToolDefinition(
+                    name = "gated_tool",
+                    description = "Gated",
+                    inputSchema = buildJsonObject { put("type", "object") },
+                ),
+            ) { args ->
+                val idx = args["idx"]!!.jsonPrimitive.int
+                if (idx < 2) {
+                    started[idx].complete(Unit)
+                    gates[idx].await()
+                } else {
+                    thirdEntered.complete(Unit)
+                }
+                AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("ok-$idx")))
+            }
+
+            val transport = InMemoryFrameTransport()
+            val adapter =
+                McpProtocolAdapter(
+                    transport = transport,
+                    registry = registry,
+                    backpressureController = BackpressureController(),
+                    maxInFlightRequests = 2,
+                )
+            val serverJob = launch { adapter.run() }
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":0,"method":"initialize","params":{}}""")
+            transport.receiveOutboundJson()
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gated_tool","arguments":{"idx":0}}}""")
+            transport.sendInbound("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"gated_tool","arguments":{"idx":1}}}""")
+            started.forEach { it.await() }
+
+            transport.sendInbound("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gated_tool","arguments":{"idx":2}}}""")
+            testScheduler.runCurrent()
+            assertFalse(thirdEntered.isCompleted)
+
+            gates[0].complete(Unit)
+            thirdEntered.await()
+            gates[1].complete(Unit)
+
+            repeat(3) { transport.receiveOutboundJson() }
+            transport.inbound.close()
             serverJob.join()
         }
 }

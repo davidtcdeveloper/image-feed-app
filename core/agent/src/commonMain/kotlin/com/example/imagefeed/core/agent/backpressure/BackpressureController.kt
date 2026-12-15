@@ -2,12 +2,10 @@ package com.example.imagefeed.core.agent.backpressure
 
 import com.example.imagefeed.core.agent.contract.AgentResponse
 import com.example.imagefeed.core.agent.contract.BackpressurePool
-import com.example.imagefeed.model.AppError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
@@ -47,8 +45,8 @@ class BackpressureController(
 
     private val inboundQueue =
         Channel<QueuedTicket>(
-            capacity = queueCapacity,
-            onBufferOverflow = BufferOverflow.SUSPEND,
+            capacity = Channel.RENDEZVOUS,
+            onUndeliveredElement = { ticket -> ticket.ready.cancel() },
         )
     private val activeSlots = Semaphore(permits = queueCapacity)
 
@@ -59,8 +57,19 @@ class BackpressureController(
     private var cooldownState: CooldownState = CooldownState.Inactive
 
     suspend fun run() {
-        for (ticket in inboundQueue) {
+        while (true) {
             activeSlots.acquire()
+            var ticket: QueuedTicket? = null
+            try {
+                ticket = inboundQueue.receiveCatching().getOrNull()
+            } finally {
+                if (ticket == null) {
+                    activeSlots.release()
+                }
+            }
+            if (ticket == null) {
+                break
+            }
             if (!ticket.ready.complete(Unit)) {
                 activeSlots.release()
             }
@@ -92,33 +101,42 @@ class BackpressureController(
         }
     }
 
-    suspend fun reportAppError(error: AppError) {
-        if (error is AppError.Server &&
-            (
-                error.code == AgentResponse.HTTP_TOO_MANY_REQUESTS ||
-                    error.code == AgentResponse.HTTP_FORBIDDEN
-            )
-        ) {
-            triggerCooldown()
-        }
-    }
-
     suspend fun submit(
         pool: BackpressurePool,
         block: suspend () -> AgentResponse,
     ): AgentResponse {
-        if (isCooldownActive()) {
+        if (pool != BackpressurePool.LOCAL_FAVORITES && isCooldownActive()) {
             return rateLimitedResponse()
         }
 
         val ticket = QueuedTicket(enqueuedAt = timeSource.markNow())
-        inboundQueue.send(ticket)
-
         var slotAcquired = false
         return try {
-            ticket.ready.await()
-            slotAcquired = true
-            executeWithinPool(pool = pool, enqueuedAt = ticket.enqueuedAt, block = block)
+            val sent =
+                withTimeoutOrNull(queueWaitTimeout) {
+                    inboundQueue.send(ticket)
+                    true
+                } ?: false
+            if (!sent) {
+                queueTimeoutResponse()
+            } else {
+                val remainingBeforeReady = queueWaitTimeout - ticket.enqueuedAt.elapsedNow()
+                val ready =
+                    if (remainingBeforeReady > Duration.ZERO) {
+                        withTimeoutOrNull(remainingBeforeReady) {
+                            ticket.ready.await()
+                            slotAcquired = true
+                            true
+                        } ?: false
+                    } else {
+                        false
+                    }
+                if (!ready) {
+                    queueTimeoutResponse()
+                } else {
+                    executeWithinPool(pool = pool, enqueuedAt = ticket.enqueuedAt, block = block)
+                }
+            }
         } finally {
             if (slotAcquired) {
                 activeSlots.release()
@@ -138,34 +156,34 @@ class BackpressureController(
     ): AgentResponse {
         val remainingBeforeAcquire = queueWaitTimeout - enqueuedAt.elapsedNow()
         val semaphore = semaphoreFor(pool)
-        val acquired =
-            if (remainingBeforeAcquire > Duration.ZERO) {
-                withTimeoutOrNull(remainingBeforeAcquire) {
-                    semaphore.acquire()
-                    true
-                } ?: false
-            } else {
-                false
-            }
-
-        return if (!acquired) {
-            queueTimeoutResponse()
-        } else {
-            try {
-                if (enqueuedAt.elapsedNow() >= queueWaitTimeout) {
-                    queueTimeoutResponse()
-                } else if (isCooldownActive()) {
-                    rateLimitedResponse()
+        var permitAcquired = false
+        return try {
+            val acquired =
+                if (remainingBeforeAcquire > Duration.ZERO) {
+                    withTimeoutOrNull(remainingBeforeAcquire) {
+                        semaphore.acquire()
+                        permitAcquired = true
+                        true
+                    } ?: false
                 } else {
-                    val response = block()
-                    if (response is AgentResponse.ToolFailure &&
-                        response.triggersRateLimitCooldown
-                    ) {
-                        triggerCooldown()
-                    }
-                    response
+                    false
                 }
-            } finally {
+
+            if (!acquired || enqueuedAt.elapsedNow() >= queueWaitTimeout) {
+                queueTimeoutResponse()
+            } else if (pool != BackpressurePool.LOCAL_FAVORITES && isCooldownActive()) {
+                rateLimitedResponse()
+            } else {
+                val response = block()
+                if (response is AgentResponse.ToolFailure &&
+                    response.triggersRateLimitCooldown
+                ) {
+                    triggerCooldown()
+                }
+                response
+            }
+        } finally {
+            if (permitAcquired) {
                 semaphore.release()
             }
         }

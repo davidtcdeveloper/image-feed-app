@@ -106,4 +106,77 @@ class AgentInputValidatorTest {
         assertFalse(notFound.triggersRateLimitCooldown)
         assertEquals("NOT_FOUND", notFound.errorCode)
     }
+
+    @Test
+    fun `include_images true without max_images defaults to 1 and respects explicit max_images`() {
+        val includeOnly = buildJsonObject { put("include_images", true) }
+        assertEquals(1, AgentInputValidator.extractMaxImages(includeOnly))
+
+        val includeWithZero =
+            buildJsonObject {
+                put("include_images", true)
+                put("max_images", 0)
+            }
+        assertEquals(0, AgentInputValidator.extractMaxImages(includeWithZero))
+
+        val includeWithClamped =
+            buildJsonObject {
+                put("include_images", true)
+                put("max_images", 10)
+            }
+        assertEquals(3, AgentInputValidator.extractMaxImages(includeWithClamped))
+    }
+
+    @Test
+    fun `enum validators handle absent valid and invalid values`() {
+        val empty = buildJsonObject {}
+        assertIs<OptionalValidationResult.Absent>(AgentInputValidator.validateOrderBy(empty))
+        assertIs<OptionalValidationResult.Absent>(AgentInputValidator.validateColor(empty))
+        assertIs<OptionalValidationResult.Absent>(AgentInputValidator.validateOrientation(empty))
+        assertIs<OptionalValidationResult.Absent>(AgentInputValidator.validateContentFilter(empty))
+
+        val validArgs =
+            buildJsonObject {
+                put("order_by", "latest")
+                put("color", "black_and_white")
+                put("orientation", "LANDSCAPE")
+                put("content_filter", "high")
+            }
+        assertEquals(
+            UnsplashOrderBy.LATEST,
+            assertIs<OptionalValidationResult.Valid<UnsplashOrderBy>>(
+                AgentInputValidator.validateOrderBy(validArgs),
+            ).value,
+        )
+        assertEquals(
+            UnsplashColor.BLACK_AND_WHITE,
+            assertIs<OptionalValidationResult.Valid<UnsplashColor>>(
+                AgentInputValidator.validateColor(validArgs),
+            ).value,
+        )
+        assertEquals(
+            UnsplashOrientation.LANDSCAPE,
+            assertIs<OptionalValidationResult.Valid<UnsplashOrientation>>(
+                AgentInputValidator.validateOrientation(validArgs),
+            ).value,
+        )
+        assertEquals(
+            UnsplashContentFilter.HIGH,
+            assertIs<OptionalValidationResult.Valid<UnsplashContentFilter>>(
+                AgentInputValidator.validateContentFilter(validArgs),
+            ).value,
+        )
+
+        val invalidArgs =
+            buildJsonObject {
+                put("order_by", "popular")
+                put("color", "chartreuse")
+                put("orientation", "diagonal")
+                put("content_filter", "medium")
+            }
+        assertIs<OptionalValidationResult.Invalid>(AgentInputValidator.validateOrderBy(invalidArgs))
+        assertIs<OptionalValidationResult.Invalid>(AgentInputValidator.validateColor(invalidArgs))
+        assertIs<OptionalValidationResult.Invalid>(AgentInputValidator.validateOrientation(invalidArgs))
+        assertIs<OptionalValidationResult.Invalid>(AgentInputValidator.validateContentFilter(invalidArgs))
+    }
 }

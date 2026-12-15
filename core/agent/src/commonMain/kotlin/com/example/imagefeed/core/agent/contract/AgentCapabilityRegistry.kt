@@ -18,10 +18,6 @@ interface AgentResourceHandler {
     suspend fun read(uri: String): AgentResponse
 }
 
-interface AgentCapabilityHandler {
-    suspend fun handle(request: AgentRequest): AgentResponse
-}
-
 sealed interface ToolLookupResult {
     data class Found(
         val handler: AgentToolHandler,

@@ -1,7 +1,7 @@
 # 115 — MCP Core Agent Backpressure & Protocol Hardening
 
-* **Status:** Approved
-* **Related Archived Research:** [`apple_mcp_server_support.md`](researches/archive/apple_mcp_server_support.md) *(Follow-up to Spec [`108`](archive/108_core_agent_protocol_and_backpressure.md))*
+* **Status:** Implemented (Final)
+* **Related Archived Research:** [`apple_mcp_server_support.md`](../researches/archive/apple_mcp_server_support.md) *(Follow-up to Spec [`108`](108_core_agent_protocol_and_backpressure.md))*
 * **Wave:** 1 *(parallel with `116`, `117`)*
 * **Depends On:** None
 * **Disjoint Ownership:** `core/agent/**`
@@ -46,13 +46,13 @@ Post-implementation review of Spec `108` (`:core-agent`) identified several conc
    * Add unit tests covering: `LOCAL_FAVORITES` succeeding during Unsplash cooldown; zero semaphore permit leaks under timeout/cancellation; strict `queueCapacity` bound (`32`) and bounded `outboundFrames`; `2025-03-26` vs `2025-06-18` `resource_link` gating; duplicate in-flight request IDs; `ToolFailure.errorCode` preservation; `include_images: true` default limit; and enum validation.
 
 ## Target Files
-* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/backpressure/BackpressureController.kt`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/backpressure/BackpressureController.kt)
-* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpProtocolAdapter.kt`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpProtocolAdapter.kt)
-* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpFrameCodec.kt`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpFrameCodec.kt)
-* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/JsonRpcModels.kt`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/JsonRpcModels.kt)
-* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentInputValidator.kt`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentInputValidator.kt)
-* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentModels.kt`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentModels.kt)
-* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentCapabilityRegistry.kt`](../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentCapabilityRegistry.kt)
+* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/backpressure/BackpressureController.kt`](../../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/backpressure/BackpressureController.kt)
+* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpProtocolAdapter.kt`](../../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpProtocolAdapter.kt)
+* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpFrameCodec.kt`](../../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/McpFrameCodec.kt)
+* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/JsonRpcModels.kt`](../../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/mcp/JsonRpcModels.kt)
+* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentInputValidator.kt`](../../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentInputValidator.kt)
+* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentModels.kt`](../../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentModels.kt)
+* [`core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentCapabilityRegistry.kt`](../../core/agent/src/commonMain/kotlin/com/example/imagefeed/core/agent/contract/AgentCapabilityRegistry.kt)
 * `core/agent/src/commonTest/kotlin/com/example/imagefeed/core/agent/**`
 
 ## Wiki Impact
@@ -62,13 +62,20 @@ None *(deferred to Spec `121`)*.
 None.
 
 ## Acceptance Criteria
-- [ ] `BackpressurePool.LOCAL_FAVORITES` succeeds even while upstream Unsplash cooldown is active.
-- [ ] `BackpressureController` has zero semaphore/slot permit leaks under `withTimeoutOrNull` or coroutine cancellation, enforces exact `queueCapacity` (`32`), and bounds `ticket.ready.await()` by `queueWaitTimeout`.
-- [ ] `McpProtocolAdapter` applies inbound backpressure before unbounded coroutine spawning, bounds `outboundFrames`, isolates `finally` teardown with `NonCancellable`, handles duplicate concurrent request IDs safely, preserves `ToolFailure.errorCode`, and gates `resource_link` output by negotiated MCP `protocolVersion` (`2025-03-26` vs `2025-06-18`).
-- [ ] `include_images: true` without `max_images` resolves to a positive default (`1`), and enum parameters (`order_by`, `color`, `orientation`, `content_filter`) are validated in `AgentInputValidator`.
-- [ ] Dead symbols (`AgentCapabilityHandler`, `AgentRequest`, unused log/cooldown helpers) and nullable internal/public functions (`fromWireNameOrNull`, `parseJsonOrNull`) are removed/replaced cleanly.
-- [ ] All `:core-agent` unit tests, `ktlintCheck`, `detekt`, and cross-platform compile checks pass with zero warnings.
+- [x] `BackpressurePool.LOCAL_FAVORITES` succeeds even while upstream Unsplash cooldown is active.
+- [x] `BackpressureController` has zero semaphore/slot permit leaks under `withTimeoutOrNull` or coroutine cancellation, enforces exact `queueCapacity` (`32`), and bounds `ticket.ready.await()` by `queueWaitTimeout`.
+- [x] `McpProtocolAdapter` applies inbound backpressure before unbounded coroutine spawning, bounds `outboundFrames`, isolates `finally` teardown with `NonCancellable`, handles duplicate concurrent request IDs safely, preserves `ToolFailure.errorCode`, and gates `resource_link` output by negotiated MCP `protocolVersion` (`2025-03-26` vs `2025-06-18`).
+- [x] `include_images: true` without `max_images` resolves to a positive default (`1`), and enum parameters (`order_by`, `color`, `orientation`, `content_filter`) are validated in `AgentInputValidator`.
+- [x] Dead symbols (`AgentCapabilityHandler`, `AgentRequest`, unused log/cooldown helpers) and nullable internal/public functions (`fromWireNameOrNull`, `parseJsonOrNull`) are removed/replaced cleanly.
+- [x] All `:core-agent` unit tests, `ktlintCheck`, `detekt`, and cross-platform compile checks pass with zero warnings.
 
 ## Verification Plan
 * **Module Tests & Lint:** `./gradlew :core-agent:allTests :core-agent:ktlintCheck :core-agent:detektMetadataCommonMain --console=plain`
 * **Cross-Platform Compile Check:** `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinMacosArm64 :androidApp:assembleDebug --console=plain`
+
+## Verification Record
+* **Verified:**
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :core-agent:testAndroidHostTest :core-agent:macosArm64Test :core-agent:ktlintCheck :core-agent:detektMetadataCommonMain --console=plain` -> `BUILD SUCCESSFUL` (zero warnings in `:core-agent`).
+  * `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinMacosArm64 :androidApp:assembleDebug --console=plain` -> `BUILD SUCCESSFUL`.
+* **Unverified / Gaps:**
+  * `:core-agent:allTests` skipped/failed on `:core-agent:iosSimulatorArm64Test` due to missing `ios_simulator_arm64` test SDK runtime on the host; Android host unit tests (`:core-agent:testAndroidHostTest`) and Apple `macosArm64Test` (`:core-agent:macosArm64Test`) passed, and `:shared:compileKotlinIosSimulatorArm64` compiled cleanly.

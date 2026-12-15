@@ -32,27 +32,36 @@ internal sealed interface ParsedFrame {
 }
 
 internal object McpFrameCodec {
-    fun parseFrame(rawLine: String): ParsedFrame {
-        val element = parseJsonOrNull(rawLine)
-        val obj = element as? JsonObject
-        return when {
-            element == null ->
-                ParsedFrame.Error(JsonNull, JsonRpcErrorCode.PARSE_ERROR, "Parse error")
+    private sealed interface JsonParseResult {
+        data class Success(
+            val element: JsonElement,
+        ) : JsonParseResult
 
-            obj == null ->
-                ParsedFrame.Error(JsonNull, JsonRpcErrorCode.INVALID_REQUEST, "Invalid Request")
-
-            else -> parseObjectFrame(obj)
-        }
+        data object Failure : JsonParseResult
     }
 
-    private fun parseJsonOrNull(rawLine: String): JsonElement? =
+    fun parseFrame(rawLine: String): ParsedFrame =
+        when (val parsed = parseJson(rawLine)) {
+            is JsonParseResult.Failure ->
+                ParsedFrame.Error(JsonNull, JsonRpcErrorCode.PARSE_ERROR, "Parse error")
+
+            is JsonParseResult.Success -> {
+                val obj = parsed.element as? JsonObject
+                if (obj == null) {
+                    ParsedFrame.Error(JsonNull, JsonRpcErrorCode.INVALID_REQUEST, "Invalid Request")
+                } else {
+                    parseObjectFrame(obj)
+                }
+            }
+        }
+
+    private fun parseJson(rawLine: String): JsonParseResult =
         try {
-            JsonRpcWire.json.parseToJsonElement(rawLine)
+            JsonParseResult.Success(JsonRpcWire.json.parseToJsonElement(rawLine))
         } catch (_: SerializationException) {
-            null
+            JsonParseResult.Failure
         } catch (_: IllegalArgumentException) {
-            null
+            JsonParseResult.Failure
         }
 
     private fun parseObjectFrame(obj: JsonObject): ParsedFrame {
@@ -128,34 +137,43 @@ internal object McpFrameCodec {
         }
     }
 
-    fun encodeContentArray(content: List<AgentContent>): JsonArray =
+    fun encodeContentArray(
+        content: List<AgentContent>,
+        includeResourceLinks: Boolean = true,
+    ): JsonArray =
         buildJsonArray {
             content.forEach { item ->
-                add(
-                    when (item) {
-                        is AgentContent.StructuredText ->
+                when (item) {
+                    is AgentContent.StructuredText ->
+                        add(
                             buildJsonObject {
                                 put("type", "text")
                                 put("text", item.text)
-                            }
+                            },
+                        )
 
-                        is AgentContent.InlineImage ->
+                    is AgentContent.InlineImage ->
+                        add(
                             buildJsonObject {
                                 put("type", "image")
                                 put("data", item.base64Data)
                                 put("mimeType", item.mimeType)
-                            }
+                            },
+                        )
 
-                        is AgentContent.ResourceLink ->
-                            buildJsonObject {
-                                put("type", "resource_link")
-                                put("uri", item.uri)
-                                put("name", item.name)
-                                put("description", item.description)
-                                put("mimeType", item.mimeType)
-                            }
-                    },
-                )
+                    is AgentContent.ResourceLink ->
+                        if (includeResourceLinks) {
+                            add(
+                                buildJsonObject {
+                                    put("type", "resource_link")
+                                    put("uri", item.uri)
+                                    put("name", item.name)
+                                    put("description", item.description)
+                                    put("mimeType", item.mimeType)
+                                },
+                            )
+                        }
+                }
             }
         }
 

@@ -80,17 +80,6 @@ sealed interface AgentResourceContent {
     ) : AgentResourceContent
 }
 
-sealed interface AgentRequest {
-    data class ToolCall(
-        val name: String,
-        val arguments: JsonObject = JsonObject(emptyMap()),
-    ) : AgentRequest
-
-    data class ResourceRead(
-        val uri: String,
-    ) : AgentRequest
-}
-
 sealed interface AgentResponse {
     data class ToolSuccess(
         val content: List<AgentContent>,

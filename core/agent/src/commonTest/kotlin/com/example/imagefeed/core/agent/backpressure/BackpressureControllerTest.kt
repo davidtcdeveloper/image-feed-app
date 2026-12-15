@@ -216,9 +216,167 @@ class BackpressureControllerTest {
                 }
             assertIs<AgentResponse.ToolSuccess>(afterCooldown)
 
-            // Also verify explicit reportAppError(403)
-            controller.reportAppError(AppError.Server(403))
+            // Verify 403 also triggers cooldown
+            val forbidden =
+                controller.submit(BackpressurePool.METADATA) {
+                    AgentResponse.fromAppError(AppError.Server(403))
+                }
+            assertIs<AgentResponse.ToolFailure>(forbidden)
             assertTrue(controller.isCooldownActive())
+
+            controller.close()
+            worker.cancelAndJoin()
+        }
+
+    @Test
+    fun `local favorites succeeds even while upstream cooldown is active`() =
+        runTest {
+            val timeSource = TestTimeSource()
+            val controller =
+                BackpressureController(
+                    timeSource = timeSource,
+                    cooldownDuration = 15.seconds,
+                    cooldownDispatcher = StandardTestDispatcher(testScheduler),
+                )
+            val worker = launch { controller.run() }
+
+            controller.triggerCooldown()
+            assertTrue(controller.isCooldownActive())
+
+            val metadataResp =
+                controller.submit(BackpressurePool.METADATA) {
+                    AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("should-not-run")))
+                }
+            assertEquals("RATE_LIMITED", assertIs<AgentResponse.ToolFailure>(metadataResp).errorCode)
+
+            val favResp =
+                controller.submit(BackpressurePool.LOCAL_FAVORITES) {
+                    AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("local-fav")))
+                }
+            assertIs<AgentResponse.ToolSuccess>(favResp)
+
+            controller.close()
+            worker.cancelAndJoin()
+        }
+
+    @Test
+    fun `zero semaphore permit leaks under queue timeout and cancellation`() =
+        runTest {
+            val timeSource = TestTimeSource()
+            val controller =
+                BackpressureController(
+                    timeSource = timeSource,
+                    queueWaitTimeout = 5.seconds,
+                    poolPermits = BackpressurePoolPermits(metadata = 2),
+                    cooldownDispatcher = StandardTestDispatcher(testScheduler),
+                )
+            val worker = launch { controller.run() }
+
+            val gates = List(2) { CompletableDeferred<Unit>() }
+            val started = List(2) { CompletableDeferred<Unit>() }
+            val active =
+                List(2) { idx ->
+                    async {
+                        controller.submit(BackpressurePool.METADATA) {
+                            started[idx].complete(Unit)
+                            gates[idx].await()
+                            AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("ok-$idx")))
+                        }
+                    }
+                }
+            started.awaitAll()
+
+            val timedOut =
+                async {
+                    controller.submit(BackpressurePool.METADATA) {
+                        AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("timed-out")))
+                    }
+                }
+            val cancelled =
+                async {
+                    controller.submit(BackpressurePool.METADATA) {
+                        AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("cancelled")))
+                    }
+                }
+            testScheduler.runCurrent()
+
+            cancelled.cancelAndJoin()
+            timeSource += 5.seconds
+            gates.forEach { it.complete(Unit) }
+            active.awaitAll()
+
+            assertEquals("QUEUE_TIMEOUT", assertIs<AgentResponse.ToolFailure>(timedOut.await()).errorCode)
+
+            // Both METADATA permits must be available again
+            val postGates = List(2) { CompletableDeferred<Unit>() }
+            val postStarted = List(2) { CompletableDeferred<Unit>() }
+            val postActive =
+                List(2) { idx ->
+                    async {
+                        controller.submit(BackpressurePool.METADATA) {
+                            postStarted[idx].complete(Unit)
+                            postGates[idx].await()
+                            AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("post-$idx")))
+                        }
+                    }
+                }
+            postStarted.awaitAll()
+            postGates.forEach { it.complete(Unit) }
+            postActive.awaitAll().forEach { assertIs<AgentResponse.ToolSuccess>(it) }
+
+            controller.close()
+            worker.cancelAndJoin()
+        }
+
+    @Test
+    fun `strict queueCapacity bound rejects excess queued work on timeout without 2x buffering`() =
+        runTest {
+            val timeSource = TestTimeSource()
+            val controller =
+                BackpressureController(
+                    timeSource = timeSource,
+                    queueCapacity = 4,
+                    queueWaitTimeout = 5.seconds,
+                    poolPermits = BackpressurePoolPermits(metadata = 1, imageFetch = 1),
+                    cooldownDispatcher = StandardTestDispatcher(testScheduler),
+                )
+            val worker = launch { controller.run() }
+
+            val gate = CompletableDeferred<Unit>()
+            val firstStarted = CompletableDeferred<Unit>()
+            val admitted =
+                List(4) { idx ->
+                    async {
+                        controller.submit(BackpressurePool.METADATA) {
+                            if (idx == 0) firstStarted.complete(Unit)
+                            gate.await()
+                            AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("admitted-$idx")))
+                        }
+                    }
+                }
+            firstStarted.await()
+            testScheduler.runCurrent()
+
+            // 5th request uses IMAGE_FETCH (which has 1 free permit), so it can only block if all 4 slots are full.
+            val fifthEntered = CompletableDeferred<Unit>()
+            val fifth =
+                async {
+                    controller.submit(BackpressurePool.IMAGE_FETCH) {
+                        fifthEntered.complete(Unit)
+                        AgentResponse.ToolSuccess(listOf(AgentContent.StructuredText("fifth")))
+                    }
+                }
+            testScheduler.runCurrent()
+            assertFalse(fifthEntered.isCompleted)
+
+            // Advance time past queueWaitTimeout -> 5th times out cleanly while waiting for admission.
+            timeSource += 5.seconds
+            val fifthRes = assertIs<AgentResponse.ToolFailure>(fifth.await())
+            assertEquals("QUEUE_TIMEOUT", fifthRes.errorCode)
+            assertFalse(fifthEntered.isCompleted)
+
+            gate.complete(Unit)
+            admitted.awaitAll()
 
             controller.close()
             worker.cancelAndJoin()
