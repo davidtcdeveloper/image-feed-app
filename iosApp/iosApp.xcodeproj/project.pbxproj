@@ -17,6 +17,7 @@
 		0B0A0BFC4A46BC7F419740D0 /* macosAppWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7D5EF6A8501508F0FCF17FF9 /* macosAppWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0BA751FAF3CEBB57E28D2684 /* PosixStdioTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071D14431571CB925B1F3EF3 /* PosixStdioTransport.swift */; };
 		0C30840A6DC34CA70F08CF49 /* WidgetImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9E655D9228462CC5D07244 /* WidgetImageLoader.swift */; };
+		0C6F02F2C9447A18BEE18B14 /* KotlinExportAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4904E50409EE5B1ABDF3AB44 /* KotlinExportAliases.swift */; };
 		0D1B7EFCC6C37A652B2A2BD6 /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1281FD7988A07F5CCC33C4 /* iOSApp.swift */; };
 		0F18DF3FCD6B72DD206EDBC2 /* DeepLinkParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687009F28EDFC57DFCB82F22 /* DeepLinkParserTests.swift */; };
 		119E627E82D9380C7AAF135E /* RefreshDailyPhotoIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F8FD3ED5189A462F68EB412 /* RefreshDailyPhotoIntent.swift */; };
@@ -106,6 +107,7 @@
 		B3A7E3516D02D2FA75BE3F3E /* CollectionsFeedViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FE44F94045C350347FD3DD /* CollectionsFeedViewModel.swift */; };
 		BEE36F1186B3428081AE9AFE /* SurfaceTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 355FA29EB7BFBC3F64328FA0 /* SurfaceTokens.swift */; };
 		C0F7A35D4885F65609C797CF /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1281FD7988A07F5CCC33C4 /* iOSApp.swift */; };
+		C2D0BFE1F2500E18C519F244 /* KotlinExportAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4904E50409EE5B1ABDF3AB44 /* KotlinExportAliases.swift */; };
 		C3F654C06CA5C48964F612B8 /* TabShells.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C6F091D0CA173143DF60C1 /* TabShells.swift */; };
 		CB179CE8A8B4CE82256AF520 /* AdaptiveLayoutHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90B4B3F4E8D6A3DEE40893BA /* AdaptiveLayoutHelper.swift */; };
 		CB5CD3B3E6D4021464338963 /* UIVisualSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DE983CFAE20E2FE08B8ED9 /* UIVisualSnapshotTests.swift */; };
@@ -227,6 +229,7 @@
 		42205C4720F2A2DA1509AE9C /* FeedViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedViewModel.swift; sourceTree = "<group>"; };
 		42713ABAAE39E9D70371B702 /* McpHeadlessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpHeadlessTests.swift; sourceTree = "<group>"; };
 		462EF4B2B65AE79C4422AADF /* iosApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "iosApp-Info.plist"; sourceTree = "<group>"; };
+		4904E50409EE5B1ABDF3AB44 /* KotlinExportAliases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotlinExportAliases.swift; sourceTree = "<group>"; };
 		53EBBE470BD0D2EC2140EB98 /* PlatformToolbarButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformToolbarButton.swift; sourceTree = "<group>"; };
 		56583BC252B5F01ED9DEA19D /* iosAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = iosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		640A8FF986307649F1B014C6 /* PlatformNavigationShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformNavigationShell.swift; sourceTree = "<group>"; };
@@ -356,6 +359,7 @@
 				395C01994C7D9D139F7CA827 /* AppDependencies.swift */,
 				29D3263698045DA87405A951 /* ContentView.swift */,
 				7A1281FD7988A07F5CCC33C4 /* iOSApp.swift */,
+				4904E50409EE5B1ABDF3AB44 /* KotlinExportAliases.swift */,
 				E2602ADC60092CD73AED30B5 /* MacOSContentView.swift */,
 			);
 			path = App;
@@ -745,7 +749,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  USER_JDK=$(find \"$HOME/Library/Java/JavaVirtualMachines\" -maxdepth 4 -name \"Home\" 2>/dev/null | head -n 1)\n  if [ -n \"$USER_JDK\" ] && [ -d \"$USER_JDK\" ]; then\n    export JAVA_HOME=\"$USER_JDK\"\n  elif [ -x \"/usr/libexec/java_home\" ]; then\n    export JAVA_HOME=\"$(/usr/libexec/java_home 2>/dev/null || true)\"\n  fi\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  for BREW_JDK in \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -d \"$BREW_JDK\" ]; then\n      export JAVA_HOME=\"$BREW_JDK\"\n      break\n    fi\n  done\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin\"\nfi\nif [ -z \"$KOTLIN_WIDGET_BUILD_INVOKED\" ]; then\n  export KOTLIN_WIDGET_BUILD_INVOKED=1\n  \"$SRCROOT/../gradlew\" -p \"$SRCROOT/..\" :shared-widget:embedSwiftExportForXcode\nfi\n";
+			shellScript = "\"$SRCROOT/../scripts/xcode-embed-swift-export.sh\" :shared-widget:embedSwiftExportForXcode KOTLIN_WIDGET_BUILD_INVOKED";
 		};
 		73FB7F947713B04AB4166518 /* Compile Kotlin Shared Framework */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -764,7 +768,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  USER_JDK=$(find \"$HOME/Library/Java/JavaVirtualMachines\" -maxdepth 4 -name \"Home\" 2>/dev/null | head -n 1)\n  if [ -n \"$USER_JDK\" ] && [ -d \"$USER_JDK\" ]; then\n    export JAVA_HOME=\"$USER_JDK\"\n  elif [ -x \"/usr/libexec/java_home\" ]; then\n    export JAVA_HOME=\"$(/usr/libexec/java_home 2>/dev/null || true)\"\n  fi\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  for BREW_JDK in \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -d \"$BREW_JDK\" ]; then\n      export JAVA_HOME=\"$BREW_JDK\"\n      break\n    fi\n  done\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin\"\nfi\nif [ -z \"$KOTLIN_BUILD_INVOKED\" ]; then\n  export KOTLIN_BUILD_INVOKED=1\n  \"$SRCROOT/../gradlew\" -p \"$SRCROOT/..\" :shared:embedSwiftExportForXcode\nfi\n";
+			shellScript = "\"$SRCROOT/../scripts/xcode-embed-swift-export.sh\" :shared:embedSwiftExportForXcode KOTLIN_BUILD_INVOKED";
 		};
 		D1AFD359D292987D9A8A880E /* Compile Kotlin Widget Shared Framework */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -783,7 +787,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  USER_JDK=$(find \"$HOME/Library/Java/JavaVirtualMachines\" -maxdepth 4 -name \"Home\" 2>/dev/null | head -n 1)\n  if [ -n \"$USER_JDK\" ] && [ -d \"$USER_JDK\" ]; then\n    export JAVA_HOME=\"$USER_JDK\"\n  elif [ -x \"/usr/libexec/java_home\" ]; then\n    export JAVA_HOME=\"$(/usr/libexec/java_home 2>/dev/null || true)\"\n  fi\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  for BREW_JDK in \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -d \"$BREW_JDK\" ]; then\n      export JAVA_HOME=\"$BREW_JDK\"\n      break\n    fi\n  done\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin\"\nfi\nif [ -z \"$KOTLIN_WIDGET_BUILD_INVOKED\" ]; then\n  export KOTLIN_WIDGET_BUILD_INVOKED=1\n  \"$SRCROOT/../gradlew\" -p \"$SRCROOT/..\" :shared-widget:embedSwiftExportForXcode\nfi\n";
+			shellScript = "\"$SRCROOT/../scripts/xcode-embed-swift-export.sh\" :shared-widget:embedSwiftExportForXcode KOTLIN_WIDGET_BUILD_INVOKED";
 		};
 		FE6189B836B2F5614841F754 /* Compile Kotlin Shared Framework */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -802,7 +806,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  USER_JDK=$(find \"$HOME/Library/Java/JavaVirtualMachines\" -maxdepth 4 -name \"Home\" 2>/dev/null | head -n 1)\n  if [ -n \"$USER_JDK\" ] && [ -d \"$USER_JDK\" ]; then\n    export JAVA_HOME=\"$USER_JDK\"\n  elif [ -x \"/usr/libexec/java_home\" ]; then\n    export JAVA_HOME=\"$(/usr/libexec/java_home 2>/dev/null || true)\"\n  fi\nfi\nif [ -z \"$JAVA_HOME\" ] || [ ! -d \"$JAVA_HOME\" ]; then\n  for BREW_JDK in \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -d \"$BREW_JDK\" ]; then\n      export JAVA_HOME=\"$BREW_JDK\"\n      break\n    fi\n  done\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:$PATH:/opt/homebrew/bin:/usr/local/bin\"\nfi\nif [ -z \"$KOTLIN_BUILD_INVOKED\" ]; then\n  export KOTLIN_BUILD_INVOKED=1\n  \"$SRCROOT/../gradlew\" -p \"$SRCROOT/..\" :shared:embedSwiftExportForXcode\nfi\n";
+			shellScript = "\"$SRCROOT/../scripts/xcode-embed-swift-export.sh\" :shared:embedSwiftExportForXcode KOTLIN_BUILD_INVOKED";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -851,6 +855,7 @@
 				FF1D904FA33F8DF91ACA2F1C /* FloatingTabCapsule.swift in Sources */,
 				3FD793D4B5FB5100FF8A3DC0 /* GlassToastPill.swift in Sources */,
 				86024CFE170EBE4D7AC43456 /* KFImage.swift in Sources */,
+				0C6F02F2C9447A18BEE18B14 /* KotlinExportAliases.swift in Sources */,
 				1C155D8EAB46BAECA0D99EB7 /* MacOSContentView.swift in Sources */,
 				AC0DEFECF74A9ED7F6CF9317 /* MacOSHorizontalScrollBridge.swift in Sources */,
 				0899822A0CFDC9836EAFA9D9 /* McpHeadlessRunner.swift in Sources */,
@@ -934,6 +939,7 @@
 				4D79C0B7C5C726080D6EC20B /* FloatingTabCapsule.swift in Sources */,
 				FBB5EF3BFDE6FD2A0B8763C1 /* GlassToastPill.swift in Sources */,
 				37CB882EECA1C5EF4534D2CC /* KFImage.swift in Sources */,
+				C2D0BFE1F2500E18C519F244 /* KotlinExportAliases.swift in Sources */,
 				55FB042C97875FCBA82841BF /* MacOSContentView.swift in Sources */,
 				2B36F27849A273816F72A49B /* MacOSHorizontalScrollBridge.swift in Sources */,
 				E3E6622737E3FAC6983B976D /* McpHeadlessRunner.swift in Sources */,

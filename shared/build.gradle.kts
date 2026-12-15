@@ -54,6 +54,7 @@ kotlin {
                 configure(project(":core-network"), SwiftExportVisibility.HIDDEN)
                 configure(libs.ktor.client.core, SwiftExportVisibility.HIDDEN)
                 configure(libs.androidx.lifecycle.viewmodel, SwiftExportVisibility.HIDDEN)
+                configure(libs.kotlin.serialization.core, SwiftExportVisibility.HIDDEN)
             }
         }
     }

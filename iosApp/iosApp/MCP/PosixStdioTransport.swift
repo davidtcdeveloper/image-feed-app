@@ -2,9 +2,6 @@ import Darwin
 import Foundation
 import Shared
 
-typealias McpTransportBridge = ExportedKotlinPackages.com.example.imagefeed.agent.McpTransportBridge
-typealias McpInboundFrame = ExportedKotlinPackages.com.example.imagefeed.agent.McpInboundFrame
-
 final class PosixStdioTransport: McpTransportBridge, @unchecked Sendable {
     static let defaultMaxLineBytes = 1048576
 

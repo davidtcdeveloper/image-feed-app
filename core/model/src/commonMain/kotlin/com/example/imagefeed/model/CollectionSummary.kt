@@ -12,7 +12,9 @@ data class CollectionSummary(
     @SerialName("cover_photo") val coverPhoto: Photo? = null,
     val user: User,
     val links: CollectionLinks? = null,
-)
+) {
+    val descriptionText: String? get() = description
+}
 
 @Serializable
 data class CollectionLinks(

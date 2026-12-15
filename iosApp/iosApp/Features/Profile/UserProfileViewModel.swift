@@ -3,8 +3,6 @@ import CoreMvi
 import FeatureProfile
 import SwiftUI
 
-typealias UserStats = ExportedKotlinPackages.com.example.imagefeed.profile.model.UserStats
-
 @MainActor
 @Observable
 final class UserProfileViewModel {

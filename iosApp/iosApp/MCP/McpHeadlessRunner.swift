@@ -2,8 +2,6 @@ import Darwin
 import Foundation
 import Shared
 
-private typealias McpServerBridge = ExportedKotlinPackages.com.example.imagefeed.agent.McpServerBridge
-
 enum McpHeadlessRunner {
     static func run() -> Int32 {
         _ = Darwin.signal(SIGPIPE, SIG_IGN)

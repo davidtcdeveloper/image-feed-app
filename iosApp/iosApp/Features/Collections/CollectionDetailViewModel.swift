@@ -3,11 +3,6 @@ import CoreMvi
 import FeatureCollections
 import SwiftUI
 
-typealias SharedCollectionDetailViewModel = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailViewModel
-private typealias CollectionDetailState = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailState
-private typealias CollectionDetailEffect = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailEffect
-private typealias CollectionDetailIntent = ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailIntent
-
 @MainActor
 @Observable
 final class CollectionDetailViewModel {

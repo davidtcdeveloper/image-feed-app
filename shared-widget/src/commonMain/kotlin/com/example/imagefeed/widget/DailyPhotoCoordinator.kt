@@ -37,7 +37,7 @@ internal fun decodePhotoJson(
     }
 }
 
-class DailyPhotoCoordinator internal constructor(
+internal class DailyPhotoCoordinator internal constructor(
     private val randomPhotoApi: RandomPhotoApi,
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val forceRefreshCooldown: Duration = 10.seconds,

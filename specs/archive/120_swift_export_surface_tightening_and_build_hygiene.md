@@ -1,7 +1,7 @@
 # 120 — Swift Export Surface Tightening & Build Hygiene
 
-* **Status:** Approved
-* **Related Archived Research:** [`swift_export_migration_plan.md`](researches/archive/swift_export_migration_plan.md) *(Follow-up to Specs [`111`](archive/111_kotlin_2_5_toolchain_and_apple_deployment_targets.md)–[`114`](archive/114_swift_async_sequence_and_interop_cleanup.md))*
+* **Status:** Implemented (Final)
+* **Related Archived Research:** [`swift_export_migration_plan.md`](../researches/archive/swift_export_migration_plan.md) *(Follow-up to Specs [`111`](111_kotlin_2_5_toolchain_and_apple_deployment_targets.md)–[`114`](114_swift_async_sequence_and_interop_cleanup.md))*
 * **Wave:** 3
 * **Depends On:** `116`, `118`, `119`
 * **Disjoint Ownership:** `core/model/src/commonMain/kotlin/com/example/imagefeed/model/{CollectionSummary,Topic}.kt`, `shared/build.gradle.kts`, `shared-widget/**`, `iosApp/WidgetExtension/**`, `iosApp/iosApp/App/AppDependencies.swift`, `iosApp/iosApp/App/KotlinExportAliases.swift` *(new)*, `ExportedKotlinPackages` typealias cleanup in Swift ViewModels/MCP/`UIVisualSnapshotTests.swift`, `iosApp/project.yml`, `scripts/xcode-embed-swift-export.sh` *(new)*, `androidApp/**/baseline-prof.txt`, `androidApp/**/startup-prof.txt`
@@ -38,26 +38,26 @@ Inspection of generated Swift Export outputs (`shared-widget/build/SwiftExport/m
    * Execute `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` on KSP `2.3.15` and record the exact result in the Verification Record for Spec `121` to update `wiki/issue-log.md`.
 
 ## Target Files
-* [`core/model/src/commonMain/kotlin/com/example/imagefeed/model/CollectionSummary.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/CollectionSummary.kt)
-* [`core/model/src/commonMain/kotlin/com/example/imagefeed/model/Topic.kt`](../core/model/src/commonMain/kotlin/com/example/imagefeed/model/Topic.kt)
-* [`shared/build.gradle.kts`](../shared/build.gradle.kts)
-* [`shared-widget/build.gradle.kts`](../shared-widget/build.gradle.kts)
+* [`core/model/src/commonMain/kotlin/com/example/imagefeed/model/CollectionSummary.kt`](../../core/model/src/commonMain/kotlin/com/example/imagefeed/model/CollectionSummary.kt)
+* [`core/model/src/commonMain/kotlin/com/example/imagefeed/model/Topic.kt`](../../core/model/src/commonMain/kotlin/com/example/imagefeed/model/Topic.kt)
+* [`shared/build.gradle.kts`](../../shared/build.gradle.kts)
+* [`shared-widget/build.gradle.kts`](../../shared-widget/build.gradle.kts)
 * `shared-widget/src/commonMain/kotlin/com/example/imagefeed/widget/**`
 * `iosApp/WidgetExtension/**`
 * `iosApp/iosApp/App/KotlinExportAliases.swift` *(new)*
-* [`iosApp/iosApp/App/AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift)
-* [`iosApp/iosApp/Features/Details/PhotoDetailsViewModel.swift`](../iosApp/iosApp/Features/Details/PhotoDetailsViewModel.swift)
-* [`iosApp/iosApp/Features/Profile/UserProfileViewModel.swift`](../iosApp/iosApp/Features/Profile/UserProfileViewModel.swift)
-* [`iosApp/iosApp/Features/Feed/FeedViewModel.swift`](../iosApp/iosApp/Features/Feed/FeedViewModel.swift)
-* [`iosApp/iosApp/Features/Collections/CollectionDetailViewModel.swift`](../iosApp/iosApp/Features/Collections/CollectionDetailViewModel.swift)
-* [`iosApp/iosApp/MCP/PosixStdioTransport.swift`](../iosApp/iosApp/MCP/PosixStdioTransport.swift)
-* [`iosApp/iosApp/MCP/McpHeadlessRunner.swift`](../iosApp/iosApp/MCP/McpHeadlessRunner.swift)
-* [`iosApp/iosAppTests/UIVisualSnapshotTests.swift`](../iosApp/iosAppTests/UIVisualSnapshotTests.swift)
-* [`iosApp/project.yml`](../iosApp/project.yml)
+* [`iosApp/iosApp/App/AppDependencies.swift`](../../iosApp/iosApp/App/AppDependencies.swift)
+* [`iosApp/iosApp/Features/Details/PhotoDetailsViewModel.swift`](../../iosApp/iosApp/Features/Details/PhotoDetailsViewModel.swift)
+* [`iosApp/iosApp/Features/Profile/UserProfileViewModel.swift`](../../iosApp/iosApp/Features/Profile/UserProfileViewModel.swift)
+* [`iosApp/iosApp/Features/Feed/FeedViewModel.swift`](../../iosApp/iosApp/Features/Feed/FeedViewModel.swift)
+* [`iosApp/iosApp/Features/Collections/CollectionDetailViewModel.swift`](../../iosApp/iosApp/Features/Collections/CollectionDetailViewModel.swift)
+* [`iosApp/iosApp/MCP/PosixStdioTransport.swift`](../../iosApp/iosApp/MCP/PosixStdioTransport.swift)
+* [`iosApp/iosApp/MCP/McpHeadlessRunner.swift`](../../iosApp/iosApp/MCP/McpHeadlessRunner.swift)
+* [`iosApp/iosAppTests/UIVisualSnapshotTests.swift`](../../iosApp/iosAppTests/UIVisualSnapshotTests.swift)
+* [`iosApp/project.yml`](../../iosApp/project.yml)
 * `scripts/xcode-embed-swift-export.sh` *(new)*
-* [`androidApp/src/main/baseline-prof.txt`](../androidApp/src/main/baseline-prof.txt)
-* [`androidApp/src/release/generated/baselineProfiles/baseline-prof.txt`](../androidApp/src/release/generated/baselineProfiles/baseline-prof.txt)
-* [`androidApp/src/release/generated/baselineProfiles/startup-prof.txt`](../androidApp/src/release/generated/baselineProfiles/startup-prof.txt)
+* [`androidApp/src/main/baseline-prof.txt`](../../androidApp/src/main/baseline-prof.txt)
+* [`androidApp/src/release/generated/baselineProfiles/baseline-prof.txt`](../../androidApp/src/release/generated/baselineProfiles/baseline-prof.txt)
+* [`androidApp/src/release/generated/baselineProfiles/startup-prof.txt`](../../androidApp/src/release/generated/baselineProfiles/startup-prof.txt)
 
 ## Wiki Impact
 None *(deferred to Spec `121`)*.
@@ -66,12 +66,25 @@ None *(deferred to Spec `121`)*.
 None *(deferred to Spec `121`)*.
 
 ## Acceptance Criteria
-- [ ] `CollectionSummary` and `Topic` expose `descriptionText` in generated `CoreModel.swift`.
-- [ ] Generated `:shared` and `:shared-widget` Swift Export headers are inspected and tightened (`DailyPhotoCoordinator`/`WidgetScope` `internal`, `WidgetMetroHelper` flattened, and `kotlinx-serialization-core` hidden or empirically verified).
-- [ ] Scattered `ExportedKotlinPackages.*` aliases are consolidated/eliminated via `KotlinExportAliases.swift` and `rootPackage` tuning.
-- [ ] `iosApp/project.yml` invokes `scripts/xcode-embed-swift-export.sh` across all 4 targets with zero duplicated shell logic.
-- [ ] Stale `CommonFlow` entries are removed from all 3 Android baseline/startup profile files, and `ISS-006` (`-Dorg.gradle.unsafe.isolated-projects=true`) is empirically checked on KSP `2.3.15`.
-- [ ] Full cross-platform build, test, format, and lint checks pass (`./gradlew check`, `build-logic :convention:test`, `iosApp` + `macosApp` + WidgetExtensions, `swiftformat`, `swiftlint` including `iosApp/WidgetExtension`).
+- [x] `CollectionSummary` and `Topic` expose `descriptionText` in generated `CoreModel.swift`.
+- [x] Generated `:shared` and `:shared-widget` Swift Export headers are inspected and tightened (`DailyPhotoCoordinator`/`WidgetScope` `internal`, `WidgetMetroHelper` flattened, and `kotlinx-serialization-core` hidden or empirically verified).
+- [x] Scattered `ExportedKotlinPackages.*` aliases are consolidated/eliminated via `KotlinExportAliases.swift` and `rootPackage` tuning.
+- [x] `iosApp/project.yml` invokes `scripts/xcode-embed-swift-export.sh` across all 4 targets with zero duplicated shell logic.
+- [x] Stale `CommonFlow` entries are removed from all 3 Android baseline/startup profile files, and `ISS-006` (`-Dorg.gradle.unsafe.isolated-projects=true`) is empirically checked on KSP `2.3.15`.
+- [x] Full cross-platform build, test, format, and lint checks pass (`./gradlew check`, `build-logic :convention:test`, `iosApp` + `macosApp` + WidgetExtensions, `swiftformat`, `swiftlint` including `iosApp/WidgetExtension`).
+
+## Verification Record
+- **Verified:**
+  - `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true` — `BUILD SUCCESSFUL in 58s` (208 actionable tasks; confirms `ISS-006` passes on KSP `2.3.15`).
+  - `./gradlew ktlintFormat && ./gradlew check && ./gradlew -p build-logic :convention:test` — `BUILD SUCCESSFUL` (788 tasks + 7 convention tasks).
+  - `./scripts/ui-snapshot.sh xcodegen` — regenerated `iosApp.xcodeproj`.
+  - `swiftformat --lint iosApp/iosApp iosApp/iosAppTests iosApp/WidgetExtension` — `0/57 files require formatting`.
+  - `swiftlint lint iosApp/iosApp iosApp/iosAppTests iosApp/WidgetExtension` — `35 warnings, 0 serious` (0 in modified files or `WidgetExtension`).
+  - `xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp -destination 'platform=macOS,arch=arm64' test CODE_SIGNING_ALLOWED=NO` — `** TEST SUCCEEDED **`.
+  - `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,id=1AD999B0-C062-4743-B69C-851B255C1FCC' test CODE_SIGNING_ALLOWED=NO` — `** TEST SUCCEEDED **`.
+  - Inspected generated `CoreModel.swift` (`CollectionSummary.descriptionText`, `Topic.descriptionText`), `WidgetShared.swift` (`WidgetMetroHelper` at root, no `DailyPhotoCoordinator`/`WidgetScope`/`di`), and `OrgJetbrainsKotlinxKotlinxSerializationCore.swift` (reduced from 4,484 lines to 61 `KSerializer`-only lines via `SwiftExportVisibility.HIDDEN`).
+- **Unverified / Gaps:**
+  - None.
 
 ## Verification Plan
 * **Gradle & Convention:** `./gradlew check`, `./gradlew -p build-logic :convention:test`, and `./gradlew :androidApp:assembleDebug -Dorg.gradle.unsafe.isolated-projects=true`

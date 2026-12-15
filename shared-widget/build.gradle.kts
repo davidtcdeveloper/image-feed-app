@@ -23,6 +23,7 @@ kotlin {
                     rootPackage = "com.example.imagefeed.model"
                 }
                 configure(project(":core-network"), SwiftExportVisibility.HIDDEN)
+                configure(libs.kotlin.serialization.core, SwiftExportVisibility.HIDDEN)
             }
         }
     }

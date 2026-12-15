@@ -33,7 +33,7 @@ struct DailyPhotoTimelineProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (DailyPhotoEntry) -> Void) {
         if context.isPreview {
             if let cached = DailyPhotoUserDefaultsStore.standard.loadCache() {
-                switch di.WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson).sealedType() {
+                switch WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson).sealedType() {
                 case .success(let decoded):
                     completion(DailyPhotoEntry(date: Date(), content: .photoOnly(photo: decoded.value.photo)))
                     return
@@ -79,7 +79,7 @@ struct DailyPhotoTimelineProvider: TimelineProvider {
             displayScale: currentDisplayScale())
 
         do {
-            let result = try await di.WidgetMetroHelper.shared.resolveDailyPhoto(
+            let result = try await WidgetMetroHelper.shared.resolveDailyPhoto(
                 localDateKey: dateKey,
                 cache: cache,
                 forceRefresh: false)
@@ -102,7 +102,7 @@ struct DailyPhotoTimelineProvider: TimelineProvider {
             }
         } catch {
             if let cached = store.loadCache() {
-                switch di.WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson).sealedType() {
+                switch WidgetMetroHelper.shared.decodeCachedPhoto(cachedJson: cached.photoJson).sealedType() {
                 case .success(let decoded):
                     let entry = DailyPhotoEntry(date: date, content: .photoOnly(photo: decoded.value.photo))
                     return (entry, DailyPhotoDateHelper.errorRetryDate(after: date))

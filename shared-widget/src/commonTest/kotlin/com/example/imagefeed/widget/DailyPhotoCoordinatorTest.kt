@@ -8,7 +8,7 @@ import com.example.imagefeed.model.PhotoUrls
 import com.example.imagefeed.model.ProfileImage
 import com.example.imagefeed.model.User
 import com.example.imagefeed.model.UserLinks
-import com.example.imagefeed.widget.di.WidgetMetroHelper
+import com.example.imagefeed.widget.WidgetMetroHelper
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi

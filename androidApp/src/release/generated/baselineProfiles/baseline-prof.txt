@@ -22686,8 +22686,6 @@ SPLcom/example/imagefeed/presentation/feed/FeedViewModel$loadTopics$2;->invokeSu
 Lcom/example/imagefeed/presentation/feed/FeedViewModel$loadTopics$2$$ExternalSyntheticLambda0;
 SPLcom/example/imagefeed/presentation/feed/FeedViewModel$loadTopics$2$$ExternalSyntheticLambda0;-><init>(Ljava/util/List;)V
 SPLcom/example/imagefeed/presentation/feed/FeedViewModel$loadTopics$2$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
-Lcom/example/imagefeed/presentation/mvi/CommonFlow;
-SPLcom/example/imagefeed/presentation/mvi/CommonFlow;-><init>(Lkotlinx/coroutines/flow/Flow;)V
 Lcom/example/imagefeed/presentation/mvi/MviViewModel;
 SPLcom/example/imagefeed/presentation/mvi/MviViewModel;-><init>(Lcom/example/imagefeed/presentation/mvi/UiState;)V
 SPLcom/example/imagefeed/presentation/mvi/MviViewModel;->getEffects()Lkotlinx/coroutines/flow/Flow;

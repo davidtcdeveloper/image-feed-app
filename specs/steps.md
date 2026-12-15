@@ -133,6 +133,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **117** | Apple iOS 18 / macOS 15 Availability & Dead Code Cleanup | Final | [`117_apple_ios18_macos15_availability_cleanup.md`](archive/117_apple_ios18_macos15_availability_cleanup.md) | — *(deferred to Spec 121)* |
 | **118** | MCP Shared Handlers, Image Pipeline & Modularization Hardening | Final | [`118_mcp_shared_handlers_image_pipeline_and_modularization.md`](archive/118_mcp_shared_handlers_image_pipeline_and_modularization.md) | — *(deferred to Spec 121)* |
 | **119** | Apple MCP POSIX Transport, Runner & CLI Wrapper Hardening | Final | [`119_apple_mcp_posix_transport_runner_and_cli_hardening.md`](archive/119_apple_mcp_posix_transport_runner_and_cli_hardening.md) | — *(deferred to Spec 121)* |
+| **120** | Swift Export Surface Tightening & Build Hygiene | Final | [`120_swift_export_surface_tightening_and_build_hygiene.md`](archive/120_swift_export_surface_tightening_and_build_hygiene.md) | — *(deferred to Spec 121)* |
 
 ---
 

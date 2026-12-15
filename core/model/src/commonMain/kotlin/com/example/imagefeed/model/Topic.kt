@@ -15,4 +15,6 @@ data class Topic(
     val status: String? = null,
     @SerialName("cover_photo") val coverPhoto: Photo? = null,
     val owners: List<User>? = null,
-)
+) {
+    val descriptionText: String? get() = description
+}

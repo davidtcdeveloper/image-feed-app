@@ -10,9 +10,9 @@ import SwiftUI
 
 struct AppDependencies: @unchecked Sendable {
     let makeFeedViewModel: @MainActor () -> FeatureFeed.FeedViewModel
-    let makeRandomPhotoViewModel: @MainActor () -> ExportedKotlinPackages.com.example.imagefeed.presentation.random.RandomPhotoViewModel
+    let makeRandomPhotoViewModel: @MainActor () -> RandomPhotoViewModel
     let makeCollectionsFeedViewModel: @MainActor () -> FeatureCollections.CollectionsFeedViewModel
-    let makeCollectionDetailViewModel: @MainActor (String) -> ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailViewModel
+    let makeCollectionDetailViewModel: @MainActor (String) -> SharedCollectionDetailViewModel
     let makeFavoritesViewModel: @MainActor () -> FeatureFavorites.FavoritesViewModel
     let makeSearchViewModel: @MainActor () -> FeatureSearch.UnifiedSearchViewModel
     let makePhotoDetailsViewModel: @MainActor (String) -> FeatureDetails.PhotoDetailsViewModel

@@ -3,9 +3,6 @@ import CoreMvi
 import FeatureFeed
 import SwiftUI
 
-typealias RandomPhotoViewModel = ExportedKotlinPackages.com.example.imagefeed.presentation.random.RandomPhotoViewModel
-typealias RandomPhotoState = ExportedKotlinPackages.com.example.imagefeed.presentation.random.RandomPhotoState
-
 @MainActor
 @Observable
 final class FeedViewModel {

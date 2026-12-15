@@ -62,7 +62,7 @@ import coil3.toBitmap
 import com.example.imagefeed.android.R
 import com.example.imagefeed.android.preview.CorePreviewFixtures
 import com.example.imagefeed.model.Photo
-import com.example.imagefeed.widget.di.WidgetMetroHelper
+import com.example.imagefeed.widget.WidgetMetroHelper
 
 private val SMALL_WIDGET_SIZE = DpSize(120.dp, 120.dp)
 private val MEDIUM_WIDGET_SIZE = DpSize(240.dp, 120.dp)

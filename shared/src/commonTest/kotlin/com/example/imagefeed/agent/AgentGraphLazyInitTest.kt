@@ -189,8 +189,9 @@ class AgentGraphLazyInitTest {
                             }
                         }
 
-                        override fun writeFrame(line: String) {
+                        override fun writeFrame(line: String): Boolean {
                             outbound += line
+                            return true
                         }
                     }
 

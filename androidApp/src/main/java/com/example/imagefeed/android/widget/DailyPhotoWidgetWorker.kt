@@ -11,7 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.imagefeed.widget.DailyPhotoCache
 import com.example.imagefeed.widget.DailyPhotoResult
-import com.example.imagefeed.widget.di.WidgetMetroHelper
+import com.example.imagefeed.widget.WidgetMetroHelper
 import java.time.LocalDate
 
 internal class DailyPhotoWidgetWorker(

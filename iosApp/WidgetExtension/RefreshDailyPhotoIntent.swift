@@ -17,7 +17,7 @@ struct RefreshDailyPhotoIntent: AppIntent {
             DailyPhotoCache.Empty.shared
         }
 
-        let result = try await di.WidgetMetroHelper.shared.resolveDailyPhoto(
+        let result = try await WidgetMetroHelper.shared.resolveDailyPhoto(
             localDateKey: dateKey,
             cache: cache,
             forceRefresh: true)

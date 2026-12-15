@@ -3,10 +3,6 @@ import CoreMvi
 import FeatureDetails
 import SwiftUI
 
-typealias PhotoStats = ExportedKotlinPackages.com.example.imagefeed.details.model.PhotoStats
-typealias PhotoColorEngine = ExportedKotlinPackages.com.example.imagefeed.model.color.PhotoColorEngine
-typealias PhotoTonalSwatch = ExportedKotlinPackages.com.example.imagefeed.model.color.PhotoTonalSwatch
-
 @MainActor
 @Observable
 final class PhotoDetailsViewModel {
