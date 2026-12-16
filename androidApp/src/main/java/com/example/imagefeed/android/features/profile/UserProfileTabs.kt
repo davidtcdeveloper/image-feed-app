@@ -1,46 +1,30 @@
 package com.example.imagefeed.android.features.profile
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
+import android.icu.text.NumberFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.LocalPlatformContext
@@ -49,12 +33,16 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.example.imagefeed.android.R
 import com.example.imagefeed.android.adaptive.calculateCollectionMosaicCardWidthPx
+import com.example.imagefeed.android.components.PillTabBadge
+import com.example.imagefeed.android.components.PillTabItem
+import com.example.imagefeed.android.components.PillTabRow
 import com.example.imagefeed.android.util.BLURHASH_PLACEHOLDER_WIDTH
 import com.example.imagefeed.android.util.bounceClick
 import com.example.imagefeed.android.util.rememberBlurHashPlaceholder
 import com.example.imagefeed.model.PhotoCollection
 import com.example.imagefeed.model.User
 import com.example.imagefeed.presentation.profile.ProfileTab
+import java.util.Locale
 import com.example.imagefeed.android.core.ui.R as CoreUiR
 
 @Composable
@@ -62,122 +50,79 @@ fun ProfileTabSelector(
     activeTab: ProfileTab,
     user: User,
     onTabSelect: (ProfileTab) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
 ) {
-    val listState = rememberLazyListState()
+    val locale = LocalLocale.current.platformLocale
+    val photosLabel = stringResource(R.string.profile_tab_photos)
+    val likesLabel = stringResource(R.string.profile_tab_likes)
+    val collectionsLabel = stringResource(R.string.profile_tab_collections)
+    val insightsLabel = stringResource(R.string.profile_tab_insights)
 
-    LaunchedEffect(activeTab) {
-        val index = ProfileTab.entries.indexOf(activeTab)
-        if (index >= 0) {
-            listState.animateScrollToItem(index)
+    val photosBadge = profileTabBadge(count = user.totalPhotos?.let(PillTabBadge::Count) ?: PillTabBadge.None, locale = locale)
+    val likesBadge = profileTabBadge(count = user.totalLikes?.let(PillTabBadge::Count) ?: PillTabBadge.None, locale = locale)
+    val collectionsBadge =
+        profileTabBadge(count = user.totalCollections?.let(PillTabBadge::Count) ?: PillTabBadge.None, locale = locale)
+
+    val tabs =
+        remember(
+            photosLabel,
+            likesLabel,
+            collectionsLabel,
+            insightsLabel,
+            photosBadge,
+            likesBadge,
+            collectionsBadge,
+        ) {
+            listOf(
+                PillTabItem(
+                    id = ProfileTab.PORTFOLIO,
+                    label = photosLabel,
+                    badge = photosBadge,
+                ),
+                PillTabItem(
+                    id = ProfileTab.LIKES,
+                    label = likesLabel,
+                    badge = likesBadge,
+                ),
+                PillTabItem(
+                    id = ProfileTab.COLLECTIONS,
+                    label = collectionsLabel,
+                    badge = collectionsBadge,
+                ),
+                PillTabItem(
+                    id = ProfileTab.INSIGHTS,
+                    label = insightsLabel,
+                ),
+            )
         }
-    }
 
-    LazyRow(
-        state = listState,
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-    ) {
-        items(
-            items = ProfileTab.entries,
-            key = { it.name },
-        ) { tab ->
-            val isSelected = activeTab == tab
-            val (label, count) =
-                when (tab) {
-                    ProfileTab.PORTFOLIO -> stringResource(R.string.profile_tab_photos) to (user.totalPhotos ?: 0)
-                    ProfileTab.LIKES -> stringResource(R.string.profile_tab_likes) to (user.totalLikes ?: 0)
-                    ProfileTab.COLLECTIONS -> stringResource(R.string.profile_tab_collections) to (user.totalCollections ?: 0)
-                    ProfileTab.INSIGHTS -> stringResource(R.string.profile_tab_insights) to null
-                }
-
-            val cornerRadius by animateDpAsState(
-                targetValue = if (isSelected) 16.dp else 28.dp,
-                label = "tabCornerRadius",
-            )
-            val containerColor by animateColorAsState(
-                targetValue =
-                    if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                label = "tabContainerColor",
-            )
-            val contentColor by animateColorAsState(
-                targetValue =
-                    if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                label = "tabContentColor",
-            )
-
-            Surface(
-                onClick = { onTabSelect(tab) },
-                shape = RoundedCornerShape(cornerRadius),
-                color = containerColor,
-                contentColor = contentColor,
-                border =
-                    if (!isSelected) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    } else {
-                        null
-                    },
-                modifier =
-                    Modifier.semantics {
-                        role = Role.Tab
-                        selected = isSelected
-                    },
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (count != null) {
-                        val badgeContainerColor by animateColorAsState(
-                            targetValue =
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                },
-                            label = "tabBadgeContainerColor",
-                        )
-                        val badgeContentColor by animateColorAsState(
-                            targetValue =
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            label = "tabBadgeContentColor",
-                        )
-                        Badge(
-                            containerColor = badgeContainerColor,
-                            contentColor = badgeContentColor,
-                        ) {
-                            Text(
-                                text = count.toString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    PillTabRow(
+        tabs = tabs,
+        selectedTab = activeTab,
+        onTabSelect = onTabSelect,
+        modifier = modifier,
+        contentPadding = contentPadding,
+    )
 }
+
+@Composable
+private fun profileTabBadge(
+    count: PillTabBadge,
+    locale: Locale,
+): PillTabBadge =
+    when (count) {
+        PillTabBadge.None -> PillTabBadge.None
+        is PillTabBadge.Count -> {
+            val safeCount = count.value.coerceAtLeast(0)
+            val formattedCount = remember(safeCount, locale) { NumberFormat.getIntegerInstance(locale).format(safeCount) }
+            val accessibilityText = pluralStringResource(R.plurals.profile_tab_count_accessibility, safeCount, formattedCount)
+            PillTabBadge.Count(
+                value = safeCount,
+                contentDescription = accessibilityText,
+            )
+        }
+    }
 
 @Composable
 fun CollectionRowLayout(

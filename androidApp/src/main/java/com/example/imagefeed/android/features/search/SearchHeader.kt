@@ -42,8 +42,11 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.circle
 import com.example.imagefeed.android.R
+import com.example.imagefeed.android.components.PillTabItem
+import com.example.imagefeed.android.components.PillTabRow
 import com.example.imagefeed.android.theme.ExpressiveShapeTokens
 import com.example.imagefeed.android.theme.MorphPolygonShape
+import com.example.imagefeed.presentation.search.SearchTab
 
 private val SwatchMorph =
     Morph(
@@ -78,7 +81,7 @@ fun SearchColorDial(
 
     LazyRow(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -189,4 +192,31 @@ fun SearchColorDial(
             }
         }
     }
+}
+
+@Composable
+fun SearchTabSelector(
+    activeTab: SearchTab,
+    onTabSelect: (SearchTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val photosLabel = stringResource(R.string.search_tab_photos)
+    val collectionsLabel = stringResource(R.string.search_tab_collections)
+    val usersLabel = stringResource(R.string.search_tab_users)
+    val tabs =
+        remember(photosLabel, collectionsLabel, usersLabel) {
+            listOf(
+                PillTabItem(id = SearchTab.PHOTOS, label = photosLabel),
+                PillTabItem(id = SearchTab.COLLECTIONS, label = collectionsLabel),
+                PillTabItem(id = SearchTab.USERS, label = usersLabel),
+            )
+        }
+
+    PillTabRow(
+        tabs = tabs,
+        selectedTab = activeTab,
+        onTabSelect = onTabSelect,
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 4.dp),
+    )
 }

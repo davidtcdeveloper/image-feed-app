@@ -136,6 +136,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **120** | Swift Export Surface Tightening & Build Hygiene | Final | [`120_swift_export_surface_tightening_and_build_hygiene.md`](archive/120_swift_export_surface_tightening_and_build_hygiene.md) | — *(deferred to Spec 121)* |
 | **121** | Wiki, ADR, Skills & README Post-MCP / Swift Export Sync | Final | [`121_wiki_adr_skills_and_readme_post_mcp_swift_export_sync.md`](archive/121_wiki_adr_skills_and_readme_post_mcp_swift_export_sync.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md), [ADR Index](../wiki/adr-index.md), [Design & Nav](../wiki/design-systems-and-navigation.md), [Performance](../wiki/performance-and-memory.md), [Issue Log](../wiki/issue-log.md) |
 | **122** | Project Harness Quality Gates, Automated Guardrails & Lifecycle Hardening | Final | [`122_project_harness_quality_gates_and_lifecycle_hardening.md`](archive/122_project_harness_quality_gates_and_lifecycle_hardening.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md), [Verification Skill](../.agents/skills/verification-and-linting/SKILL.md) |
+| **123** | Android Pill Tab Row Unification (Search & Profile) & Old-Tab Cleanup | Final | [`123_android_pill_tab_row_unification.md`](archive/123_android_pill_tab_row_unification.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Issue Log](../wiki/issue-log.md) |
 
 ---
 

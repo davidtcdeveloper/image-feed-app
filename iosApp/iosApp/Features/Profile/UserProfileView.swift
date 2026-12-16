@@ -293,7 +293,6 @@ struct ProfileTabPicker: View {
     let user: User
     let onSelect: (ProfileTab) -> Void
     @Namespace private var tabIndicatorNamespace
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     var body: some View {

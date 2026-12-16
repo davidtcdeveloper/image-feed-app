@@ -22,21 +22,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ExpandedDockedSearchBar
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -57,7 +51,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -70,7 +63,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -465,6 +457,8 @@ fun SearchScreenContent(
                     Column(
                         modifier =
                             Modifier
+                                .widthIn(max = SEARCH_BAR_MAX_WIDTH)
+                                .fillMaxWidth()
                                 .clipToBounds()
                                 .layout { measurable, constraints ->
                                     // Quick-return via layout-phase reads (no recomposition).
@@ -486,58 +480,10 @@ fun SearchScreenContent(
                         )
 
                         // Search Category Tabs
-                        PrimaryTabRow(
-                            selectedTabIndex = state.activeTab.ordinal,
-                            containerColor = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.primary,
-                            indicator = {
-                                TabRowDefaults.PrimaryIndicator(
-                                    modifier =
-                                        Modifier.tabIndicatorOffset(
-                                            selectedTabIndex = state.activeTab.ordinal,
-                                            matchContentSize = true,
-                                        ),
-                                    width = Dp.Unspecified,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            divider = {},
-                        ) {
-                            SearchTab.entries.forEach { tab ->
-                                val (tabLabel, tabIcon) =
-                                    when (tab) {
-                                        SearchTab.PHOTOS ->
-                                            stringResource(R.string.search_tab_photos) to Icons.Filled.PhotoLibrary
-                                        SearchTab.COLLECTIONS ->
-                                            stringResource(R.string.search_tab_collections) to
-                                                Icons.Filled.CollectionsBookmark
-                                        SearchTab.USERS ->
-                                            stringResource(R.string.search_tab_users) to Icons.Filled.People
-                                    }
-                                LeadingIconTab(
-                                    selected = state.activeTab == tab,
-                                    onClick = { onSelectSearchType(tab) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = tabIcon,
-                                            contentDescription = null,
-                                            modifier = Modifier.padding(end = 2.dp),
-                                        )
-                                    },
-                                    text = {
-                                        Text(
-                                            text = tabLabel,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        SearchTabSelector(
+                            activeTab = state.activeTab,
+                            onTabSelect = onSelectSearchType,
+                        )
                     }
                 }
             }
@@ -780,6 +726,34 @@ fun SearchResultsScreenPreview() {
     PreviewScaffold(widthDp = 412, heightDp = 892, darkTheme = false) { _, _ ->
         SearchScreenContent(
             state = com.example.imagefeed.android.preview.FeaturePreviewFixtures.searchResultsState,
+            onQueryChange = {},
+            onSearchSubmit = {},
+            onSetSearchActive = {},
+            onSelectColor = {},
+            onSelectSearchType = {},
+            onApplyFilters = {},
+            onRefresh = {},
+            onLoadMore = {},
+            onRemoveHistoryEntry = {},
+            onClearHistory = {},
+            onBack = {},
+            onPhotoClick = {},
+            onUserClick = {},
+            onCollectionClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 800, fontScale = 1.5f, name = "Search - Compact Large Font")
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun SearchScreenLargeFontPreview() {
+    PreviewScaffold(widthDp = 360, heightDp = 800, darkTheme = false) { _, _ ->
+        SearchScreenContent(
+            state =
+                com.example.imagefeed.android.preview.FeaturePreviewFixtures.searchResultsState.copy(
+                    activeTab = SearchTab.COLLECTIONS,
+                ),
             onQueryChange = {},
             onSearchSubmit = {},
             onSetSearchActive = {},

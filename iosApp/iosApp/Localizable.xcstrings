@@ -2678,17 +2678,6 @@
         }
       }
     },
-    "Tab" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tab"
-          }
-        }
-      }
-    },
     "Teal" : {
       "extractionState" : "manual",
       "localizations" : {

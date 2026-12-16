@@ -39,6 +39,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -285,16 +286,38 @@ fun UserProfileContent(
             ProfileHeaderSection(user = user)
         }
 
-        // Custom Navigation Tab Row
+        // Profile Category Tabs
         item(span = StaggeredGridItemSpan.FullLine, key = "profile_tabs", contentType = "tabs") {
-            Column {
-                Spacer(modifier = Modifier.height(8.dp))
+            Column(
+                modifier =
+                    Modifier.layout { measurable, constraints ->
+                        val bleedPx = 8.dp.roundToPx()
+                        val expandedWidth =
+                            if (constraints.hasBoundedWidth) {
+                                constraints.maxWidth + bleedPx * 2
+                            } else {
+                                constraints.maxWidth
+                            }
+                        val placeable =
+                            measurable.measure(
+                                constraints.copy(
+                                    minWidth = (constraints.minWidth + bleedPx * 2).coerceAtMost(expandedWidth),
+                                    maxWidth = expandedWidth,
+                                ),
+                            )
+                        val layoutWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else placeable.width
+                        layout(layoutWidth, placeable.height) {
+                            placeable.placeRelative(-bleedPx, 0)
+                        }
+                    },
+            ) {
+                Spacer(modifier = Modifier.height(4.dp))
                 ProfileTabSelector(
                     activeTab = state.activeTab,
                     user = user,
                     onTabSelect = onTabSelect,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
 

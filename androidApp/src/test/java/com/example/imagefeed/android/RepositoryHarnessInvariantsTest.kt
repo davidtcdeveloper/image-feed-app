@@ -100,7 +100,17 @@ class RepositoryHarnessInvariantsTest {
                 File(repoRoot, "androidApp/src/release/generated/baselineProfiles/baseline-prof.txt"),
                 File(repoRoot, "androidApp/src/release/generated/baselineProfiles/startup-prof.txt"),
             )
-        val bannedSymbols = listOf("Lcom/example/imagefeed/presentation/mvi/CommonFlow")
+        val bannedSymbols =
+            listOf(
+                "Lcom/example/imagefeed/presentation/mvi/CommonFlow",
+                "TabRowKt",
+                "Landroidx/compose/material3/TabRow",
+                "Landroidx/compose/material3/TabKt",
+                "Landroidx/compose/material3/TabPosition",
+                "Landroidx/compose/material3/TabIndicator",
+                "TabIndicatorScope",
+                "PrimaryNavigationTabTokens",
+            )
 
         val violations = mutableListOf<String>()
         for (file in profileFiles) {

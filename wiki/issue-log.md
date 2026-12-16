@@ -20,7 +20,11 @@ This file captures systemic issues, documentation drift, skill gaps, build/tooli
 
 ## Open Issues
 
-*(None)*
+### [OPEN] ISS-016: Apple `ProfileTabPicker` Uses Legacy Raw-Material `glassBackground` Overload & Omits Selection Haptics
+- **Date / Context**: 2026-12-16 (Spec 123 repository-wide tab audit)
+- **Category**: `code-inconsistency`
+- **Symptom & Evidence**: [`ProfileTabPicker`](../iosApp/iosApp/Features/Profile/UserProfileView.swift) is the sole external caller of the legacy raw-material `View.glassBackground(material:shape:showBorder:hasShadow:)` overload in [`SurfaceTokens.swift`](../iosApp/iosApp/DesignSystem/SurfaceTokens.swift), duplicates pill styling inline instead of reusing [`CategoryTabButton`](../iosApp/iosApp/DesignSystem/CategoryTabButton.swift), and omits `.sensoryFeedback(.selection, trigger:)` (and macOS horizontal scroll chevrons) compared to `SearchTabBar` and `FeedCategoryBar`.
+- **Suggested Layer**: `specs/`
 
 ---
 
