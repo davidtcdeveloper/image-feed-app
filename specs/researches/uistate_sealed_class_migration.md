@@ -1,10 +1,17 @@
 # UiState Sealed Class Migration — Architectural Evaluation & Phased Rollout Blueprint
 
-* **Status:** Accepted
+* **Status:** Decomposed
 * **Date:** 2026-12-26
 * **Source:** Internal architectural evaluation (`/swarm`)
 * **Scope:** `:core-mvi`, all 6 `:feature-*` modules (8 `UiState` subclasses + `SearchFilters` non-nullable enums), `:shared` Swift Export, `build-logic` (`config/compose/stability.conf`), `androidApp`, `:android-core-ui`, `:android-feature-details`, `iosApp`, `macosApp`, living wiki & agent skills
-* **Child Specs:** Pending
+* **Child Specs:**
+  * Wave 0 — [`124_mvi_sealed_state_foundation.md`](../124_mvi_sealed_state_foundation.md) (`Depends On: None`)
+  * Wave 1 — [`125_sealed_uistate_canaries_favorites_random.md`](../125_sealed_uistate_canaries_favorites_random.md) (`Depends On: 124`)
+  * Wave 2 — [`126_sealed_uistate_paginated_feeds.md`](../126_sealed_uistate_paginated_feeds.md) (`Depends On: 125`)
+  * Wave 3 — [`127_sealed_uistate_details_and_collection_detail.md`](../127_sealed_uistate_details_and_collection_detail.md) (`Depends On: 126`)
+  * Wave 4 — [`128_sealed_uistate_multitab_and_search_filters.md`](../128_sealed_uistate_multitab_and_search_filters.md) (`Depends On: 127`)
+  * Wave 5 — [`129_android_compose_stability_configuration.md`](../129_android_compose_stability_configuration.md) (`Depends On: 128`)
+  * Wave 6 — [`130_sealed_uistate_finalization_and_adr.md`](../130_sealed_uistate_finalization_and_adr.md) (`Depends On: 129`)
 
 ---
 
@@ -980,22 +987,22 @@ flowchart TD
 
 ---
 
-## 7. Proposed Child-Spec Decomposition Blueprint (Sequential 7-Spec Chain)
+## 7. Child-Spec Decomposition (Sequential 7-Spec Chain)
 
 > [!IMPORTANT]
-> This research is **`Status: Accepted`** with **`Child Specs: Pending`**. Collision-safe spec IDs (`NN`) will be allocated against `main` via [`spec-author`](../../.agents/skills/spec-author/SKILL.md) during decomposition (`Accepted` → `Decomposed`).
+> This research is **`Status: Decomposed`** into 7 collision-safe `Approved` child specs (`124`–`130`) verified against `main` (`max = 123`) and ready for sequential execution via [`spec-execute`](../../.agents/skills/spec-execute/SKILL.md).
 
-All 7 child specs execute **strictly sequentially** in a single linear dependency chain (`Wave 0 → Wave 1 → Wave 2 → Wave 3 → Wave 4 → Wave 5 → Wave 6`), with **every spec explicitly declaring `Depends On`** pointing to its immediate predecessor:
+All 7 child specs execute **strictly sequentially** in a single linear dependency chain (`124 → 125 → 126 → 127 → 128 → 129 → 130`), with **every spec explicitly declaring `Depends On`** pointing to its immediate predecessor:
 
-| Wave | Proposed Child Spec Slug | Depends On | Scope / File Ownership | Wiki & Skill Impact |
+| Wave | Child Spec | Depends On | Scope / File Ownership | Wiki & Skill Impact |
 | :---: | :--- | :--- | :--- | :--- |
-| **0** | `NN_mvi_sealed_state_foundation` | `None` | `core/mvi/**` (`PaginationState`, `updateStateIf` / `updateStateRaw`, `MviViewModelTest`) | `wiki/architecture-and-modules.md` (add 0/8 tracker + MVI/Swift rules), `kmp-architecture/SKILL.md`, `kmp-testing/SKILL.md`, `specs/steps.md` |
-| **1** | `NN_sealed_uistate_canaries_favorites_random` | `Wave 0` | `:feature-favorites` (3-branch `FavoritesState` + snackbar `UiEffect`), `feature/feed/.../random/**`, `FavoritesScreen.kt`, `MainActivity.kt` (random), `FeaturePreviewFixtures.kt`, `FavoritesViewModel.swift`, `FeedViewModel.swift` (random), `KotlinExportAliases.swift`, `PlatformNavigationShellTests.swift` (random) | `wiki/architecture-and-modules.md` (tracker → 2/8), `specs/steps.md` |
-| **2** | `NN_sealed_uistate_paginated_feeds` | `Wave 1` | `feature/feed/.../feed/**`, `feature/collections/.../collections/**`, `FeedScreen.kt`, `CollectionsFeedScreen.kt`, `FeaturePreviewFixtures.kt`, `FeedViewModel.swift` (`applyState`), `CollectionsFeedViewModel.swift`, `CollectionsFeedView.swift` | `wiki/architecture-and-modules.md` (tracker → 4/8), `wiki/business-rules.md` (§3), `specs/steps.md` |
-| **3** | `NN_sealed_uistate_details_and_collection_detail` | `Wave 2` | `:feature-details`, `feature/collections/.../collection/**`, `:android-feature-details` (`PhotoDetailsScreen.kt`, `DetailsPreviewFixtures.kt`, `PhotoDetailsImmersiveTest.kt`), `CollectionDetailScreen.kt` (inline retryable header error), `FeaturePreviewFixtures.kt`, `PhotoDetailsViewModel.swift`, `CollectionDetailViewModel.swift`, `CollectionDetailView.swift` (inline retryable header error), `KotlinExportAliases.swift` | `wiki/architecture-and-modules.md` (tracker → 6/8 + aliases), `wiki/performance-and-memory.md` (§2 Frame-0), `wiki/business-rules.md` (§3), `specs/steps.md` |
-| **4** | `NN_sealed_uistate_multitab_and_search_filters` | `Wave 3` | `:feature-profile`, `:feature-search` (`SearchState.kt`, `UnifiedSearchIntent.kt`, `UnifiedSearchViewModel.kt`, tests), `UserProfileScreen.kt`, `SearchScreen.kt`, `SearchHeader.kt`, `SearchFiltersSheet.kt`, `FeaturePreviewFixtures.kt`, `SearchScreenInsetsTest.kt`, `UserProfileViewModel.swift`, `SearchViewModel.swift`, `SearchView.swift`, `UIPreviewFixtures.swift`, `PlatformNavigationShellTests.swift` (search) | `wiki/architecture-and-modules.md` (tracker → 8/8 + native Swift enum note), `wiki/business-rules.md` (§3 & §4 retention + `SearchFilters` enums), `specs/steps.md` |
-| **5** | `NN_android_compose_stability_configuration` | `Wave 4` | `config/compose/stability.conf` (new), `build-logic/convention/**` (`ComposeStabilityConfig.kt`, `AndroidApplicationConventionPlugin.kt`, `AndroidComposeLibraryConventionPlugin.kt`, `ConventionPluginsTest.kt`) — zero Apple files | `wiki/performance-and-memory.md` (§3 Compose stability + safe-scope rules + `-PcomposeCompilerReports=true`), `wiki/architecture-and-modules.md` (§5 Build Infrastructure), `specs/steps.md` |
-| **6** *(Final)* | `NN_sealed_uistate_finalization_and_adr` | `Wave 5` | Docs, skills, ADR, and research archival only (zero production code edits) | Remove transitional tracker in `wiki/architecture-and-modules.md`, finalize `kmp-architecture` & `kmp-testing` skills, add **ADR-16** & annotate **ADR-04** in `wiki/adr-index.md`, sync `wiki/issue-log.md`, archive research & update `specs/steps.md` |
+| **0** | [`124_mvi_sealed_state_foundation.md`](../124_mvi_sealed_state_foundation.md) | `None` | `core/mvi/**` (`PaginationState`, `updateStateIf` / `updateStateRaw`, `MviViewModelTest`) | `wiki/architecture-and-modules.md` (add 0/8 tracker + MVI/Swift rules), `kmp-architecture/SKILL.md`, `kmp-testing/SKILL.md`, `specs/steps.md` |
+| **1** | [`125_sealed_uistate_canaries_favorites_random.md`](../125_sealed_uistate_canaries_favorites_random.md) | `124` | `:feature-favorites` (3-branch `FavoritesState` + snackbar `UiEffect`), `feature/feed/.../random/**`, `FavoritesScreen.kt`, `MainActivity.kt` (random), `FeaturePreviewFixtures.kt`, `FavoritesViewModel.swift`, `FeedViewModel.swift` (random), `KotlinExportAliases.swift`, `PlatformNavigationShellTests.swift` (random) | `wiki/architecture-and-modules.md` (tracker → 2/8), `specs/steps.md` |
+| **2** | [`126_sealed_uistate_paginated_feeds.md`](../126_sealed_uistate_paginated_feeds.md) | `125` | `feature/feed/.../feed/**`, `feature/collections/.../collections/**`, `FeedScreen.kt`, `CollectionsFeedScreen.kt`, `FeaturePreviewFixtures.kt`, `FeedViewModel.swift` (`applyState`), `CollectionsFeedViewModel.swift`, `CollectionsFeedView.swift` | `wiki/architecture-and-modules.md` (tracker → 4/8), `wiki/business-rules.md` (§3), `specs/steps.md` |
+| **3** | [`127_sealed_uistate_details_and_collection_detail.md`](../127_sealed_uistate_details_and_collection_detail.md) | `126` | `:feature-details`, `feature/collections/.../collection/**`, `:android-feature-details` (`PhotoDetailsScreen.kt`, `DetailsPreviewFixtures.kt`, `PhotoDetailsImmersiveTest.kt`), `CollectionDetailScreen.kt` (inline retryable header error), `FeaturePreviewFixtures.kt`, `PhotoDetailsViewModel.swift`, `CollectionDetailViewModel.swift`, `CollectionDetailView.swift` (inline retryable header error), `KotlinExportAliases.swift` | `wiki/architecture-and-modules.md` (tracker → 6/8 + aliases), `wiki/performance-and-memory.md` (§2 Frame-0), `wiki/business-rules.md` (§3), `specs/steps.md` |
+| **4** | [`128_sealed_uistate_multitab_and_search_filters.md`](../128_sealed_uistate_multitab_and_search_filters.md) | `127` | `:feature-profile`, `:feature-search` (`SearchState.kt`, `UnifiedSearchIntent.kt`, `UnifiedSearchViewModel.kt`, tests), `UserProfileScreen.kt`, `SearchScreen.kt`, `SearchHeader.kt`, `SearchFiltersSheet.kt`, `FeaturePreviewFixtures.kt`, `SearchScreenInsetsTest.kt`, `UserProfileViewModel.swift`, `SearchViewModel.swift`, `SearchView.swift`, `UIPreviewFixtures.swift`, `PlatformNavigationShellTests.swift` (search) | `wiki/architecture-and-modules.md` (tracker → 8/8 + native Swift enum note), `wiki/business-rules.md` (§3 & §4 retention + `SearchFilters` enums), `specs/steps.md` |
+| **5** | [`129_android_compose_stability_configuration.md`](../129_android_compose_stability_configuration.md) | `128` | `config/compose/stability.conf` (new), `build-logic/convention/**` (`ComposeStabilityConfig.kt`, `AndroidApplicationConventionPlugin.kt`, `AndroidComposeLibraryConventionPlugin.kt`, `ConventionPluginsTest.kt`) — zero Apple files | `wiki/performance-and-memory.md` (§3 Compose stability + safe-scope rules + `-PcomposeCompilerReports=true`), `wiki/architecture-and-modules.md` (§5 Build Infrastructure), `specs/steps.md` |
+| **6** *(Final)* | [`130_sealed_uistate_finalization_and_adr.md`](../130_sealed_uistate_finalization_and_adr.md) | `129` | Docs, skills, ADR, and research archival only (zero production code edits) | Remove transitional tracker in `wiki/architecture-and-modules.md`, finalize `kmp-architecture` & `kmp-testing` skills, add **ADR-16** & annotate **ADR-04** in `wiki/adr-index.md`, sync `wiki/issue-log.md`, archive research & update `specs/steps.md` |
 
 *(Sequential execution completely avoids merge conflicts on shared files—`FeaturePreviewFixtures.kt`, `PlatformNavigationShellTests.swift`, `KotlinExportAliases.swift`, and `wiki/architecture-and-modules.md`—and guarantees Wave 5 writes `config/compose/stability.conf` once against frozen FQNs before Wave 6 archives the steady state.)*
 
@@ -1016,7 +1023,7 @@ All 7 child specs execute **strictly sequentially** in a single linear dependenc
 
 ## 9. Resolved Architectural Decisions
 
-All four architectural review decisions have been resolved by the user and locked into this approved blueprint (**`Status: Accepted`**, **`Child Specs: Pending`**, ready for decomposition into the 7 sequential child specs):
+All four architectural review decisions have been resolved by the user and locked into this blueprint (**`Status: Decomposed`**, child specs `124`–`130` approved in `specs/`):
 
 1. **`FavoritesState` Locked to 3 Branches (Wave 1)**: `FavoritesState` uses strictly 3 branches (`Loading | Empty | Content(photos)`), preserving today's Room read-error snackbar `UiEffect` without adding an inline `Error` branch.
 2. **Sequential 7-Spec Execution with Explicit Dependencies**: Specs execute strictly sequentially (`Wave 0 → Wave 1 → Wave 2 → Wave 3 → Wave 4 → Wave 5 → Wave 6 Finalization`) with no parallel `3a`/`3b` or `4a`/`4b` split; **every spec explicitly declares `Depends On`** pointing to its immediate predecessor.
