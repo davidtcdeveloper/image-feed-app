@@ -129,6 +129,7 @@ See **[Business Rules & API Compliance](wiki/business-rules.md)** for credential
 - **Android Studio** (latest with KMP support)
 - **Xcode 16+** (Xcode 26+ for iOS 26 Liquid Glass SDK) and **XcodeGen** (`brew install xcodegen`)
 - **Node.js 22.6+** (`brew install node`) — executes the zero-dependency TypeScript lifecycle hooks ([`.agents/hooks.json`](.agents/hooks.json), [`.claude/settings.json`](.claude/settings.json), [`.codex/hooks.json`](.codex/hooks.json) / `scripts/hooks/*.ts`) via native type-stripping (no `npm install` required)
+- **`android` CLI** *(optional)* — renders Jetpack Compose previews and installs the [Recommended Official Android CLI Skills](#recommended-official-android-cli-skills)
 
 ### Build & Run
 
@@ -203,6 +204,30 @@ flowchart LR
 4. **Spec Complete & Knowledge Evolution** — Finalized specs sync [`wiki/`](wiki/README.md), move to immutable [`specs/archive/`](specs/archive), and register in [`specs/steps.md`](specs/steps.md) via [`spec-complete`](.agents/skills/spec-complete/SKILL.md). Systemic friction is logged to [`wiki/issue-log.md`](wiki/issue-log.md) and triaged on demand.
 
 Key entry points: [`AGENTS.md`](AGENTS.md) · [`.agents/hooks.json`](.agents/hooks.json) · [`.claude/settings.json`](.claude/settings.json) · [`.codex/hooks.json`](.codex/hooks.json) · [`specs/README.md`](specs/README.md) · [`specs/steps.md`](specs/steps.md) · [`.agents/skills/`](.agents/skills)
+
+### Recommended Official Android CLI Skills
+
+Alongside repository-local skills in [`.agents/skills/`](.agents/skills), contributors using AI coding agents are encouraged to install the **15** official Google Android CLI skills relevant to this codebase:
+
+| Focus Area | Skill IDs |
+| :--- | :--- |
+| **Compose UI, Navigation & Adaptive** | `adaptive`, `edge-to-edge`, `jetpack-compose-performance`, `navigation-3`, `navigation-event` |
+| **Glance Home Screen Widgets** | `glance-appwidget-updates-and-memory`, `glance-canonical-layouts` |
+| **Performance, Memory & R8** | `android-profiler`, `anr-audit-and-fix`, `bitmap-memory-analyzer`, `r8-analyzer` |
+| **Tooling, Testing & Security** | `android-cli`, `testing-setup`, `android-intent-security`, `appfunctions` |
+
+```bash
+for skill in \
+  adaptive android-cli android-intent-security android-profiler \
+  anr-audit-and-fix appfunctions bitmap-memory-analyzer edge-to-edge \
+  glance-appwidget-updates-and-memory glance-canonical-layouts \
+  jetpack-compose-performance navigation-3 navigation-event \
+  r8-analyzer testing-setup; do
+  android skills add "$skill"
+done
+```
+
+Pass `--agent=<agent>` (for example, `--agent=gemini`) to scope installation to a single agent, and run `android skills update --all` to keep installed skills current.
 
 ---
 

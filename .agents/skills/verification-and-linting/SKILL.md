@@ -51,6 +51,11 @@ Prefer the auto-approvable [`scripts/verify.sh`](../../../scripts/verify.sh) ent
 - **Swift**: `swiftformat .` | `swiftformat --lint iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` | `swiftlint lint --strict iosApp/iosApp iosApp/iosAppTests iosApp/iosAppUITests iosApp/WidgetExtension` (`.swiftformat` owns brace wrapping and trailing commas; `.swiftlint.yml` checks static rules).
 - **Automated Guards**: [`config/detekt/detekt.yml`](../../../config/detekt/detekt.yml) and [`.swiftlint.yml`](../../../.swiftlint.yml) enforce banned APIs/imports (`ForbiddenImport`, `custom_rules`), while [`.agents/hooks.json`](../../../.agents/hooks.json), [`.claude/settings.json`](../../../.claude/settings.json), and [`.codex/hooks.json`](../../../.codex/hooks.json) enforce lifecycle guards (`SessionStart`, `PreToolUse`, `Stop`) via `scripts/hooks/*.ts`.
 
+### Android Performance, Memory, ANR & R8 Audits
+- **R8 Keep-Rule Analysis (`r8-analyzer`)**: On AGP 9.3+, run `./gradlew :androidApp:analyzeReleaseR8Config` (generates `androidApp/build/reports/r8/r8-config-analyzer-release.pb`) and invoke `r8-analyzer` when modifying [`androidApp/proguard-rules.pro`](../../../androidApp/proguard-rules.pro) or release minification; never disable R8 full mode (`android.enableR8.fullMode=false`).
+- **Bitmap Memory Audits (`bitmap-memory-analyzer`)**: Invoke `bitmap-memory-analyzer` when changing Coil configuration, `onTrimMemory`, or image-heavy grids; API 34–37 delivers only `TRIM_MEMORY_UI_HIDDEN` (L20) and `TRIM_MEMORY_BACKGROUND` (L40), so place eviction there, never run synchronous disk I/O in `onTrimMemory`, and check for oversized decodes or `RGB_565` banding.
+- **ANR & Runtime Profiling (`anr-audit-and-fix`, `android-profiler`)**: Invoke `anr-audit-and-fix` for static main-thread blocking audits (Room, Ktor, widget receivers) or ANR trace triage, and `android-profiler` for Perfetto trace recording/analysis (startup, jank/FrameTimeline, Java/native heap, LeakCanary).
+
 ## 4. Verification Policies & Hygiene
 
 ### Platform Build Policy

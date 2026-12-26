@@ -16,7 +16,7 @@ Senior collaborator rules for this KMP image-feed app. Keep responses concise, c
 * [Verification & Linting](.agents/skills/verification-and-linting/SKILL.md) — Build, test, lint, and formatting commands.
 * [UI Visual Review](.agents/skills/ui-visual-review/SKILL.md) — Ephemeral Before/After UI captures and review gate.
 * [KMP Testing Strategy](.agents/skills/kmp-testing/SKILL.md) — Shared MVI ViewModel tests and fake repositories.
-* [Android Material 3 & Navigation 3](.agents/skills/android-m3-design/SKILL.md) — Compose M3 tokens, Navigation 3, predictive back, adaptive panes.
+* [Android Material 3 & Navigation 3](.agents/skills/android-m3-design/SKILL.md) — Compose M3 tokens, Navigation 3, predictive back, adaptive panes, Glance widgets.
 * [Apple Glass Design & HIG](.agents/skills/ios-glass-design/SKILL.md) — SwiftUI DesignSystem tokens, materials, detents, sensory feedback.
 * [Localization](.agents/skills/localization/SKILL.md) — String tables, `AppError` mapping, native formatters, RTL safety.
 
