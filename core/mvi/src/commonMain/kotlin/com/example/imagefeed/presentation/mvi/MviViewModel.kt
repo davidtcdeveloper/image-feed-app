@@ -41,6 +41,25 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(
         _state.update(transform)
     }
 
+    @PublishedApi
+    internal fun updateStateRaw(transform: (S) -> S) {
+        _state.update(transform)
+    }
+
+    /**
+     * Atomically updates the current UI state only when it is an instance of [T], leaving
+     * other branches unchanged.
+     *
+     * **Guardrail:** Never use [updateStateIf] for orthogonal reactive streams (such as
+     * `PhotoDetailsViewModel.observeFavoriteStatus()`) that must still apply when the screen
+     * transitions out of a specific branch, as non-matching updates are silently dropped.
+     */
+    protected inline fun <reified T : S> updateStateIf(crossinline transform: (T) -> S) {
+        updateStateRaw { current ->
+            if (current is T) transform(current) else current
+        }
+    }
+
     /**
      * Emits a one-off side effect into the buffered effect channel.
      */

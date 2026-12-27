@@ -3,7 +3,7 @@
 * **Status:** Approved
 * **Parent Research:** [`uistate_sealed_class_migration.md`](researches/uistate_sealed_class_migration.md)
 * **Wave:** 1 (Sequential)
-* **Depends On:** `124` ([`124_mvi_sealed_state_foundation.md`](124_mvi_sealed_state_foundation.md))
+* **Depends On:** `124` ([`archive/124_mvi_sealed_state_foundation.md`](archive/124_mvi_sealed_state_foundation.md))
 * **Disjoint Ownership:** `feature/favorites/**`, `feature/feed/src/**/random/**`, `androidApp/.../features/favorites/FavoritesScreen.kt`, `androidApp/.../MainActivity.kt` *(random-photo slices)*, `androidApp/.../preview/FeaturePreviewFixtures.kt` *(favorites slice)*, `iosApp/iosApp/Features/Favorites/FavoritesViewModel.swift`, `iosApp/iosApp/Features/Feed/FeedViewModel.swift` *(random-photo observation slice)*, `iosApp/iosApp/App/KotlinExportAliases.swift` *(random alias check)*, `iosApp/iosAppTests/PlatformNavigationShellTests.swift` *(random tests)*, `wiki/architecture-and-modules.md`
 
 ## Overview / Problem

@@ -82,13 +82,29 @@ graph TD
 ## 3. Shared MVI / UDF & Coroutine Lifecycle
 
 * **Base Class**: [`MviViewModel<S : UiState, I : UiIntent, E : UiEffect>`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/MviViewModel.kt) extends `androidx.lifecycle.ViewModel`.
-* **Streams**:
+* **Streams & Primitives**:
   * `state: StateFlow<S>` and `effects: Flow<E>` (backed by `Channel<E>(Channel.BUFFERED)` for one-off navigation/haptic/toast events).
-  * `dispatch(intent: I)` processes all UI events and mutates state atomically via `updateState { ... }`.
+  * `dispatch(intent: I)` processes all UI events and mutates state atomically via `updateState { ... }` or `updateStateIf<reified T : S> { ... }` (backed by `@PublishedApi internal updateStateRaw`). Never use `updateStateIf` for orthogonal reactive streams (e.g., `PhotoDetailsViewModel.observeFavoriteStatus()`) that must still apply outside a specific branch, and never add a nullable `currentStateAs<T>(): T?` helper (inspect branches via `when (val s = state.value)` or `updateStateIf<T>`).
+  * [`PaginationState`](../core/mvi/src/commonMain/kotlin/com/example/imagefeed/presentation/mvi/PaginationState.kt) (`Idle | Loading | EndReached`) is a non-generic sealed interface in `:core-mvi` (zero `:core-model` dependency); transient pagination errors stay on `UiEffect` and reset pagination to `Idle`.
 * **Lifecycle & Deterministic Teardown**:
   * All async coroutines launch in `viewModelScope` and rethrow `CancellationException` cleanly.
   * **Android**: Navigation 3 entries in [`NavigationSections.kt`](../androidApp/src/main/java/com/example/imagefeed/android/navigation/NavigationSections.kt) and [`MainActivity.kt`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) own all `MetroHelper` ViewModel factory and preview-seeding calls, scoping ViewModels via `viewModel(key = ...) { MetroHelper.get...() }` inside `rememberViewModelStoreNavEntryDecorator()`. Feature screens under `features/**` have zero `MetroHelper` references.
-  * **Apple (`iosApp` / `macosApp`)**: [`AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift) and [`AppNavigationDestinations.swift`](../iosApp/iosApp/Navigation/AppNavigationDestinations.swift) own all `MetroHelper.shared` factory and preview-seeding calls, injecting factory closures and `@Environment(\.previewSeeder)` into `Features/*` and `DesignSystem/`. Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class`, observing `viewModel.state.asAsyncSequence()` and `viewModel.effects.asAsyncSequence()` inside `@MainActor` `Task` loops with `@ObservationIgnored private nonisolated(unsafe) var ...Task: Task<Void, Never>?`, cancelling tasks and invoking `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
+  * **Apple (`iosApp` / `macosApp`)**: [`AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift) and [`AppNavigationDestinations.swift`](../iosApp/iosApp/Navigation/AppNavigationDestinations.swift) own all `MetroHelper.shared` factory and preview-seeding calls, injecting factory closures and `@Environment(\.previewSeeder)` into `Features/*` and `DesignSystem/`. Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class`, attaching [`MviObservation.swift`](../iosApp/iosApp/Features/Common/MviObservation.swift) which owns `stateTask`/`effectsTask` (with `cancel()` in `deinit`) wrapping `viewModel.state.asAsyncSequence()` and `viewModel.effects.asAsyncSequence()`, while wrappers apply updates granularly via `setIfChanged` and invoke `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
+
+### UiState Sealed Migration Status (Transitive — 0/8 Complete)
+
+| State | Module | Target Pattern | Current Status |
+| :--- | :--- | :--- | :--- |
+| `FavoritesState` | `:feature-favorites` | Pure Top-Level Sealed (`Loading \| Empty \| Content`) | Flat (Pending Wave 1) |
+| `RandomPhotoState` | `:feature-feed` | Pure Top-Level Sealed (`Idle \| Loading \| Loaded \| Error`) | Flat (Pending Wave 1) |
+| `CollectionsFeedState` | `:feature-collections` | Pure Top-Level Sealed (+ `PaginationState`) | Flat (Pending Wave 2) |
+| `FeedState` | `:feature-feed` | Hybrid (shell + sealed `topics` & `feed`) | Flat (Pending Wave 2) |
+| `PhotoDetailsState` | `:feature-details` | Hybrid (`isFavorite` shell + sealed `content`/`detailsSync`/`stats`) | Flat (Pending Wave 3) |
+| `CollectionDetailState` | `:feature-collections` | Hybrid (shell + sealed `header` & `photos`) | Flat (Pending Wave 3) |
+| `UserProfileState` | `:feature-profile` | Hybrid (sealed profile gate + concrete per-tab sub-states) | Flat (Pending Wave 4) |
+| `UnifiedSearchState` (`SearchState`) | `:feature-search` | Hybrid (persistent chrome shell + concrete per-tab sub-states + non-nullable `SearchFilters` enums) | Flat (Pending Wave 4) |
+
+* **Active Mid-Migration Rule**: Never introduce generic sealed sub-states (Kotlin 2.5.0 Swift Export erases generic type parameters), and omit redundant `initialValue` in Android `collectAsStateWithLifecycle()` calls on migrated screens.
 
 ---
 
@@ -96,6 +112,7 @@ graph TD
 
 * `iosApp` and `macosApp` targets in [`iosApp/project.yml`](../iosApp/project.yml) share the same `iosApp/iosApp` Swift source tree, invoke [`scripts/xcode-embed-swift-export.sh`](../scripts/xcode-embed-swift-export.sh), and import explicit Swift Export modules (`Shared`, `CoreModel`, `CoreMvi`, `Feature*`, `WidgetShared`) instead of a single umbrella module.
 * Sealed hierarchies use nested Swift types and exhaustive `.sealedType()` switches (e.g., `effect.sealedType()`, `error.sealedType()`).
+* **Concrete Non-Generic Sealed Export**: Kotlin 2.5.0 Swift Export requires all exported `UiState` and sub-state hierarchies to be concrete, non-generic `sealed interface` types (1–2 nesting levels max); centralize out-of-`rootPackage` sub-state aliases in [`KotlinExportAliases.swift`](../iosApp/iosApp/App/KotlinExportAliases.swift) and unpack `.sealedType()` granularly into `@Observable` properties via `setIfChanged`.
 * **`descriptionText` & Centralized Package Aliases**: `Photo`, `PhotoCollection`, `CollectionSummary`, and `Topic` expose `val descriptionText: String? get() = description` because Swift Export drops `val description: String?` on `NSObject`-backed classes. Remaining `ExportedKotlinPackages.*` aliases are centralized in [`KotlinExportAliases.swift`](../iosApp/iosApp/App/KotlinExportAliases.swift), while the 5 `:feature-*` `@BindingContainer` modules retain `@HiddenFromObjC`.
 * **Headless `--mcp` Entry**: [`AppleAppEntryPoint.main()`](../iosApp/iosApp/App/iOSApp.swift) intercepts `--mcp` before SwiftUI/UIKit/AppKit initialization, isolates `STDOUT_FILENO` via [`PosixStdioTransport`](../iosApp/iosApp/MCP/PosixStdioTransport.swift) (`dup`/`dup2` + `FD_CLOEXEC`, `Darwin.poll()` + wakeup self-pipe, 1 MiB line cap), and runs [`McpHeadlessRunner`](../iosApp/iosApp/MCP/McpHeadlessRunner.swift) against `McpServerBridge.shared.run(transport:)` (invoked via `./scripts/mcp-server.sh macos` or `ios-sim`).
 * Kotlin declarations invoked only from Swift require `@Suppress("unused") // Invoked on Swift code`.

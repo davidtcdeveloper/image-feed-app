@@ -25,6 +25,7 @@ Follow [`FeedViewModelTest.kt`](../../../feature/feed/src/commonTest/kotlin/com/
 ## 3. High-Value Coverage & Commands
 
 Prioritize end-to-end ViewModel flows: initial load & non-duplicating pagination, topic/filter switching, pull-to-refresh state & error clearing, network error recovery/retry, search debouncing & multi-facet switching, and `viewModel.clear()` cancellation.
+- On migrated screens (see [`wiki/architecture-and-modules.md`](../../../wiki/architecture-and-modules.md) for transitional status), assert sealed branches via `assertIs<...>` / exhaustive `when` and cover `updateStateIf` branch-guard behavior.
 
 ```bash
 ./gradlew allTests                    # Full shared KMP suite (or :feature-<name>:allTests)
