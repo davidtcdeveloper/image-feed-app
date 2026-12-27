@@ -51,22 +51,54 @@ final class CollectionsFeedViewModel {
         }
     }
 
-    private func applyState(_ state: CollectionsFeedState) {
-        if collections != state.collections {
-            collections = state.collections
+    private func setCollectionsIfChanged(_ newCollections: [PhotoCollection]) {
+        if collections != newCollections {
+            collections = newCollections
             cachedBuckets.removeAll()
         }
-        setIfChanged(\.isLoading, to: state.isLoading)
-        setIfChanged(\.isRefreshing, to: state.isRefreshing)
-        setIfChanged(\.error, to: state.error?.localizedMessage)
-        setIfChanged(\.hasReachedEnd, to: state.hasReachedEnd)
+    }
+
+    private func applyState(_ state: CollectionsFeedState) {
+        switch state.sealedType() {
+        case .loading:
+            setCollectionsIfChanged([])
+            setIfChanged(\.isLoading, to: true)
+            setIfChanged(\.isRefreshing, to: false)
+            setIfChanged(\.error, to: nil)
+            setIfChanged(\.hasReachedEnd, to: false)
+        case .empty:
+            setCollectionsIfChanged([])
+            setIfChanged(\.isLoading, to: false)
+            setIfChanged(\.isRefreshing, to: false)
+            setIfChanged(\.error, to: nil)
+            setIfChanged(\.hasReachedEnd, to: true)
+        case .error(let errorState):
+            setCollectionsIfChanged([])
+            setIfChanged(\.isLoading, to: false)
+            setIfChanged(\.isRefreshing, to: false)
+            setIfChanged(\.error, to: errorState.value.error.localizedMessage)
+            setIfChanged(\.hasReachedEnd, to: false)
+        case .content(let content):
+            setCollectionsIfChanged(content.value.collections)
+            setIfChanged(\.isRefreshing, to: content.value.isRefreshing)
+            setIfChanged(\.error, to: nil)
+            switch content.value.pagination.sealedType() {
+            case .idle:
+                setIfChanged(\.isLoading, to: false)
+                setIfChanged(\.hasReachedEnd, to: false)
+            case .loading:
+                setIfChanged(\.isLoading, to: true)
+                setIfChanged(\.hasReachedEnd, to: false)
+            case .endReached:
+                setIfChanged(\.isLoading, to: false)
+                setIfChanged(\.hasReachedEnd, to: true)
+            }
+        }
     }
 
     private func handleEffect(_ effect: CollectionsFeedEffect) {
         switch effect.sealedType() {
-        case .showError(let showError):
-            error = showError.value.error.localizedMessage
-        case .scrollToTop:
+        case .showError, .scrollToTop:
             break
         }
     }

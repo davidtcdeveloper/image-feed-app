@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.LocalPlatformContext
@@ -79,10 +81,13 @@ import com.example.imagefeed.android.util.localizedMessage
 import com.example.imagefeed.android.util.rememberBlurHashPlaceholder
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.User
+import com.example.imagefeed.presentation.feed.FeedContentState
 import com.example.imagefeed.presentation.feed.FeedEffect
 import com.example.imagefeed.presentation.feed.FeedIntent
 import com.example.imagefeed.presentation.feed.FeedState
 import com.example.imagefeed.presentation.feed.FeedViewModel
+import com.example.imagefeed.presentation.feed.TopicsState
+import com.example.imagefeed.presentation.mvi.PaginationState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -100,7 +105,7 @@ fun FeedScreen(
     onUserClick: (User) -> Unit,
     onRandomClick: () -> Unit,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle(initialValue = FeedState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyStaggeredGridState()
 
     LaunchedEffect(viewModel) {
@@ -159,8 +164,11 @@ fun FeedScreenContent(
     }
 
     // Infinite scrolling logic
-    val currentLoading by rememberUpdatedState(state.isLoading)
-    val currentHasReachedEnd by rememberUpdatedState(state.hasReachedEnd)
+    val canLoadMore by rememberUpdatedState(
+        (state.feed as? FeedContentState.Content)?.let {
+            !it.isRefreshing && it.pagination == PaginationState.Idle
+        } == true,
+    )
     val currentOnLoadNextPage by rememberUpdatedState(onLoadNextPage)
 
     LaunchedEffect(listState) {
@@ -170,7 +178,7 @@ fun FeedScreenContent(
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             totalItems > 0 && lastVisible >= totalItems - PAGINATION_THRESHOLD
         }.distinctUntilChanged()
-            .filter { shouldLoad -> shouldLoad && !currentLoading && !currentHasReachedEnd }
+            .filter { shouldLoad -> shouldLoad && canLoadMore }
             .collect {
                 currentOnLoadNextPage()
             }
@@ -204,54 +212,17 @@ fun FeedScreenContent(
                     scrollBehavior = scrollBehavior,
                 )
 
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clipToBounds()
-                            .layout { measurable, constraints ->
-                                // Quick-return via layout-phase reads (no recomposition).
-                                val placeable = measurable.measure(constraints)
-                                val visibleHeight =
-                                    (placeable.height + scrollBehavior.state.heightOffset)
-                                        .roundToInt()
-                                        .coerceIn(0, placeable.height)
-                                layout(placeable.width, visibleHeight) {
-                                    placeable.place(0, visibleHeight - placeable.height)
-                                }
-                            }.padding(vertical = 8.dp),
-                ) {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth().selectableGroup(),
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        item(key = "topic_editorial") {
-                            TopicCapsuleCard(
-                                title = stringResource(R.string.feed_editorial_tab),
-                                coverPhoto = null,
-                                isSelected = state.selectedTopicSlug == "editorial",
-                                onClick = { onSelectTopic("editorial") },
-                            )
-                        }
-                        items(
-                            items = state.topics,
-                            key = { it.id },
-                        ) { topic ->
-                            TopicCapsuleCard(
-                                title = topic.title,
-                                coverPhoto = topic.coverPhoto,
-                                isSelected = state.selectedTopicSlug == topic.slug,
-                                onClick = { onSelectTopic(topic.slug) },
-                            )
-                        }
-                    }
-                }
+                FeedTopicBar(
+                    topics = state.topics,
+                    selectedTopicSlug = state.selectedTopicSlug,
+                    onSelectTopic = onSelectTopic,
+                    scrollBehavior = scrollBehavior,
+                )
             }
         },
     ) { paddingValues ->
         SatinPullToRefreshBox(
-            isRefreshing = state.isRefreshing,
+            isRefreshing = (state.feed as? FeedContentState.Content)?.isRefreshing == true,
             onRefresh = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onRefresh()
@@ -262,69 +233,147 @@ fun FeedScreenContent(
                     .fillMaxSize()
                     .padding(bottom = paddingValues.calculateBottomPadding()),
         ) {
-            if (state.photos.isEmpty() && state.isLoading) {
-                Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
-                    PhotoGridSkeleton()
+            when (val feed = state.feed) {
+                FeedContentState.Loading -> {
+                    Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
+                        PhotoGridSkeleton()
+                    }
                 }
-            } else if (state.photos.isEmpty() && state.error != null) {
-                Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
-                    ErrorView(error = state.error?.localizedMessage() ?: stringResource(R.string.feed_error_unknown), onRetry = onRefresh)
+                FeedContentState.Empty -> {
+                    Box(modifier = Modifier.fillMaxSize())
                 }
-            } else {
-                // Main content: Photo Feed
-                val itemWidthPx = calculatePhotoItemWidthPx()
-                // UI-element transition state: gates Modifier.sharedElement so idle lazy items avoid tracking overhead during flings.
-                // Does not represent business selection; ViewModel remains the SSOT for feed data.
-                var selectedPhotoId by rememberSaveable { mutableStateOf<String?>(null) }
+                is FeedContentState.Error -> {
+                    Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
+                        ErrorView(error = feed.error.localizedMessage(), onRetry = onRefresh)
+                    }
+                }
+                is FeedContentState.Content -> {
+                    FeedPhotoGrid(
+                        feed = feed,
+                        listState = listState,
+                        topPadding = paddingValues.calculateTopPadding(),
+                        onPhotoClick = onPhotoClick,
+                        onUserClick = onUserClick,
+                    )
+                }
+            }
+        }
+    }
+}
 
-                LazyVerticalStaggeredGrid(
-                    columns = calculateGridColumns(),
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            start = 8.dp,
-                            top = paddingValues.calculateTopPadding() + 8.dp,
-                            end = 8.dp,
-                            bottom = calculateBottomContentPadding(8.dp),
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalItemSpacing = 8.dp,
+@Composable
+private fun FeedTopicBar(
+    topics: TopicsState,
+    selectedTopicSlug: String,
+    onSelectTopic: (String) -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior,
+) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clipToBounds()
+                .layout { measurable, constraints ->
+                    // Quick-return via layout-phase reads (no recomposition).
+                    val placeable = measurable.measure(constraints)
+                    val visibleHeight =
+                        (placeable.height + scrollBehavior.state.heightOffset)
+                            .roundToInt()
+                            .coerceIn(0, placeable.height)
+                    layout(placeable.width, visibleHeight) {
+                        placeable.place(0, visibleHeight - placeable.height)
+                    }
+                }.padding(vertical = 8.dp),
+    ) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "topic_editorial") {
+                TopicCapsuleCard(
+                    title = stringResource(R.string.feed_editorial_tab),
+                    coverPhoto = null,
+                    isSelected = selectedTopicSlug == "editorial",
+                    onClick = { onSelectTopic("editorial") },
+                )
+            }
+            if (topics is TopicsState.Loaded) {
+                items(
+                    items = topics.topics,
+                    key = { it.id },
+                ) { topic ->
+                    TopicCapsuleCard(
+                        title = topic.title,
+                        coverPhoto = topic.coverPhoto,
+                        isSelected = selectedTopicSlug == topic.slug,
+                        onClick = { onSelectTopic(topic.slug) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun FeedPhotoGrid(
+    feed: FeedContentState.Content,
+    listState: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState,
+    topPadding: Dp,
+    onPhotoClick: (Photo) -> Unit,
+    onUserClick: (User) -> Unit,
+) {
+    val itemWidthPx = calculatePhotoItemWidthPx()
+    // UI-element transition state: gates Modifier.sharedElement so idle lazy items avoid tracking overhead during flings.
+    // Does not represent business selection; ViewModel remains the SSOT for feed data.
+    var selectedPhotoId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LazyVerticalStaggeredGrid(
+        columns = calculateGridColumns(),
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                start = 8.dp,
+                top = topPadding + 8.dp,
+                end = 8.dp,
+                bottom = calculateBottomContentPadding(8.dp),
+            ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalItemSpacing = 8.dp,
+    ) {
+        itemsIndexed(
+            feed.photos,
+            key = { _, photo -> photo.id },
+            contentType = { _, _ -> "photo_card" },
+        ) { index, photo ->
+            PhotoCard(
+                index = index,
+                photo = photo,
+                itemWidthPx = itemWidthPx,
+                isTransitionSource = photo.id == selectedPhotoId,
+                onClick = {
+                    selectedPhotoId = photo.id
+                    onPhotoClick(photo)
+                },
+                onUserClick = {
+                    selectedPhotoId = photo.id
+                    onUserClick(photo.user)
+                },
+            )
+        }
+
+        if (feed.pagination == PaginationState.Loading) {
+            item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    itemsIndexed(
-                        state.photos,
-                        key = { _, photo -> photo.id },
-                        contentType = { _, _ -> "photo_card" },
-                    ) { index, photo ->
-                        PhotoCard(
-                            index = index,
-                            photo = photo,
-                            itemWidthPx = itemWidthPx,
-                            isTransitionSource = photo.id == selectedPhotoId,
-                            onClick = {
-                                selectedPhotoId = photo.id
-                                onPhotoClick(photo)
-                            },
-                            onUserClick = {
-                                selectedPhotoId = photo.id
-                                onUserClick(photo.user)
-                            },
-                        )
-                    }
-
-                    if (state.isLoading) {
-                        item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                ExpressiveWavyProgressIndicator()
-                            }
-                        }
-                    }
+                    ExpressiveWavyProgressIndicator()
                 }
             }
         }

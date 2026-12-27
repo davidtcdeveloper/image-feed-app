@@ -81,6 +81,17 @@ struct CollectionsFeedView: View {
                         if containerWidth <= 0 {
                             Color.clear
                                 .frame(maxWidth: .infinity, minHeight: 1)
+                        } else if viewModel.collections.isEmpty {
+                            VStack(spacing: 12) {
+                                Image(systemName: "rectangle.stack")
+                                    .font(.largeTitle)
+                                    .glassVibrancy(.secondary)
+                                Text("No collections found.")
+                                    .font(.subheadline)
+                                    .glassVibrancy(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 80)
                         } else if columnCount > 1 {
                             let chunks = AdaptiveLayoutHelper.chunkItems(
                                 from: viewModel.collections,

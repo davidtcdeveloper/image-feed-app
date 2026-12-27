@@ -72,21 +72,58 @@ final class FeedViewModel {
     }
 
     private func applyState(_ state: FeedState) {
-        setIfChanged(\.photos, to: state.photos)
-        setIfChanged(\.topics, to: state.topics)
         setIfChanged(\.selectedTopicSlug, to: state.selectedTopicSlug)
-        setIfChanged(\.isLoading, to: state.isLoading)
-        setIfChanged(\.isLoadingTopics, to: state.isLoadingTopics)
-        setIfChanged(\.isRefreshing, to: state.isRefreshing)
-        setIfChanged(\.error, to: state.error?.localizedMessage)
-        setIfChanged(\.hasReachedEnd, to: state.hasReachedEnd)
+
+        switch state.topics.sealedType() {
+        case .loading:
+            setIfChanged(\.isLoadingTopics, to: true)
+        case .loaded(let loaded):
+            setIfChanged(\.topics, to: loaded.value.topics)
+            setIfChanged(\.isLoadingTopics, to: false)
+        case .error:
+            setIfChanged(\.isLoadingTopics, to: false)
+        }
+
+        switch state.feed.sealedType() {
+        case .loading:
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoading, to: true)
+            setIfChanged(\.isRefreshing, to: false)
+            setIfChanged(\.error, to: nil)
+            setIfChanged(\.hasReachedEnd, to: false)
+        case .empty:
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoading, to: false)
+            setIfChanged(\.isRefreshing, to: false)
+            setIfChanged(\.error, to: nil)
+            setIfChanged(\.hasReachedEnd, to: true)
+        case .error(let errorState):
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoading, to: false)
+            setIfChanged(\.isRefreshing, to: false)
+            setIfChanged(\.error, to: errorState.value.error.localizedMessage)
+            setIfChanged(\.hasReachedEnd, to: false)
+        case .content(let content):
+            setIfChanged(\.photos, to: content.value.photos)
+            setIfChanged(\.isRefreshing, to: content.value.isRefreshing)
+            setIfChanged(\.error, to: nil)
+            switch content.value.pagination.sealedType() {
+            case .idle:
+                setIfChanged(\.isLoading, to: false)
+                setIfChanged(\.hasReachedEnd, to: false)
+            case .loading:
+                setIfChanged(\.isLoading, to: true)
+                setIfChanged(\.hasReachedEnd, to: false)
+            case .endReached:
+                setIfChanged(\.isLoading, to: false)
+                setIfChanged(\.hasReachedEnd, to: true)
+            }
+        }
     }
 
     private func handleEffect(_ effect: FeedEffect) {
         switch effect.sealedType() {
-        case .showToast(let toast):
-            error = toast.value.error.localizedMessage
-        case .scrollToTop:
+        case .showToast, .scrollToTop:
             break
         }
     }

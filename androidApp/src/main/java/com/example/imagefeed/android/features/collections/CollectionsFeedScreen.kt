@@ -61,6 +61,7 @@ import com.example.imagefeed.presentation.collections.CollectionsFeedEffect
 import com.example.imagefeed.presentation.collections.CollectionsFeedIntent
 import com.example.imagefeed.presentation.collections.CollectionsFeedState
 import com.example.imagefeed.presentation.collections.CollectionsFeedViewModel
+import com.example.imagefeed.presentation.mvi.PaginationState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -77,7 +78,7 @@ fun CollectionsFeedScreen(
     onSearchClick: () -> Unit,
     onUserClick: (User) -> Unit = {},
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle(initialValue = CollectionsFeedState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyStaggeredGridState()
 
     LaunchedEffect(viewModel) {
@@ -134,8 +135,11 @@ fun CollectionsFeedScreenContent(
     }
 
     // Infinite scrolling logic
-    val currentLoading by rememberUpdatedState(state.isLoading)
-    val currentHasReachedEnd by rememberUpdatedState(state.hasReachedEnd)
+    val canLoadMore by rememberUpdatedState(
+        (state as? CollectionsFeedState.Content)?.let {
+            !it.isRefreshing && it.pagination == PaginationState.Idle
+        } == true,
+    )
     val currentOnLoadNextPage by rememberUpdatedState(onLoadNextPage)
 
     LaunchedEffect(listState) {
@@ -145,7 +149,7 @@ fun CollectionsFeedScreenContent(
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             totalItems > 0 && lastVisible >= totalItems - 4
         }.distinctUntilChanged()
-            .filter { shouldLoad -> shouldLoad && !currentLoading && !currentHasReachedEnd }
+            .filter { shouldLoad -> shouldLoad && canLoadMore }
             .collect {
                 currentOnLoadNextPage()
             }
@@ -185,7 +189,7 @@ fun CollectionsFeedScreenContent(
         },
     ) { paddingValues ->
         SatinPullToRefreshBox(
-            isRefreshing = state.isRefreshing,
+            isRefreshing = (state as? CollectionsFeedState.Content)?.isRefreshing == true,
             onRefresh = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onRefresh()
@@ -197,78 +201,85 @@ fun CollectionsFeedScreenContent(
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(bottom = paddingValues.calculateBottomPadding()),
         ) {
-            if (state.collections.isEmpty() && state.isLoading) {
-                LazyVerticalStaggeredGrid(
-                    columns = calculateCollectionGridColumns(),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            start = 12.dp,
-                            top = paddingValues.calculateTopPadding() + 12.dp,
-                            end = 12.dp,
-                            bottom = calculateBottomContentPadding(12.dp),
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalItemSpacing = 16.dp,
-                ) {
-                    items(6, contentType = { "collection_skeleton" }) {
-                        CollectionMosaicCardSkeleton()
+            when (state) {
+                CollectionsFeedState.Loading -> {
+                    LazyVerticalStaggeredGrid(
+                        columns = calculateCollectionGridColumns(),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            PaddingValues(
+                                start = 12.dp,
+                                top = paddingValues.calculateTopPadding() + 12.dp,
+                                end = 12.dp,
+                                bottom = calculateBottomContentPadding(12.dp),
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalItemSpacing = 16.dp,
+                    ) {
+                        items(6, contentType = { "collection_skeleton" }) {
+                            CollectionMosaicCardSkeleton()
+                        }
                     }
                 }
-            } else if (state.collections.isEmpty() && state.error != null) {
-                Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
-                    ErrorView(error = state.error!!.localizedMessage(), onRetry = onRefresh)
+                CollectionsFeedState.Empty -> {
+                    Box(modifier = Modifier.fillMaxSize())
                 }
-            } else {
-                val cardWidthPx = calculateCollectionMosaicCardWidthPx()
-                val sideWidthPx = remember(cardWidthPx) { cardWidthPx / 3 }
-                // UI-element transition state: gates Modifier.sharedBounds so idle lazy items avoid tracking overhead during flings.
-                // Does not represent business selection; ViewModel remains the SSOT for collections data.
-                var selectedCollectionId by rememberSaveable { mutableStateOf<String?>(null) }
-
-                LazyVerticalStaggeredGrid(
-                    columns = calculateCollectionGridColumns(),
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            start = 12.dp,
-                            top = paddingValues.calculateTopPadding() + 12.dp,
-                            end = 12.dp,
-                            bottom = calculateBottomContentPadding(12.dp),
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalItemSpacing = 16.dp,
-                ) {
-                    itemsIndexed(
-                        state.collections,
-                        key = { _, collection -> collection.id },
-                        contentType = { _, _ -> "collection_card" },
-                    ) { index, collection ->
-                        CollectionMosaicCard(
-                            index = index,
-                            collection = collection,
-                            cardWidthPx = cardWidthPx,
-                            sideWidthPx = sideWidthPx,
-                            isTransitionSource = collection.id == selectedCollectionId,
-                            onClick = {
-                                selectedCollectionId = collection.id
-                                onCollectionClick(collection)
-                            },
-                            onUserClick = onUserClick,
-                        )
+                is CollectionsFeedState.Error -> {
+                    Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
+                        ErrorView(error = state.error.localizedMessage(), onRetry = onRefresh)
                     }
+                }
+                is CollectionsFeedState.Content -> {
+                    val cardWidthPx = calculateCollectionMosaicCardWidthPx()
+                    val sideWidthPx = remember(cardWidthPx) { cardWidthPx / 3 }
+                    // UI-element transition state: gates Modifier.sharedBounds so idle lazy items avoid tracking overhead during flings.
+                    // Does not represent business selection; ViewModel remains the SSOT for collections data.
+                    var selectedCollectionId by rememberSaveable { mutableStateOf<String?>(null) }
 
-                    if (state.isLoading) {
-                        item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                ExpressiveWavyProgressIndicator()
+                    LazyVerticalStaggeredGrid(
+                        columns = calculateCollectionGridColumns(),
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            PaddingValues(
+                                start = 12.dp,
+                                top = paddingValues.calculateTopPadding() + 12.dp,
+                                end = 12.dp,
+                                bottom = calculateBottomContentPadding(12.dp),
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalItemSpacing = 16.dp,
+                    ) {
+                        itemsIndexed(
+                            state.collections,
+                            key = { _, collection -> collection.id },
+                            contentType = { _, _ -> "collection_card" },
+                        ) { index, collection ->
+                            CollectionMosaicCard(
+                                index = index,
+                                collection = collection,
+                                cardWidthPx = cardWidthPx,
+                                sideWidthPx = sideWidthPx,
+                                isTransitionSource = collection.id == selectedCollectionId,
+                                onClick = {
+                                    selectedCollectionId = collection.id
+                                    onCollectionClick(collection)
+                                },
+                                onUserClick = onUserClick,
+                            )
+                        }
+
+                        if (state.pagination == PaginationState.Loading) {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    ExpressiveWavyProgressIndicator()
+                                }
                             }
                         }
                     }

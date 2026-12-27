@@ -3,17 +3,18 @@ package com.example.imagefeed.android.preview
 import com.example.imagefeed.presentation.collection.CollectionDetailState
 import com.example.imagefeed.presentation.collections.CollectionsFeedState
 import com.example.imagefeed.presentation.favorites.FavoritesState
+import com.example.imagefeed.presentation.feed.FeedContentState
 import com.example.imagefeed.presentation.feed.FeedState
+import com.example.imagefeed.presentation.feed.TopicsState
 import com.example.imagefeed.presentation.profile.UserProfileState
 import com.example.imagefeed.presentation.search.SearchState
 
 object FeaturePreviewFixtures {
     val feedState =
         FeedState(
-            photos = CorePreviewFixtures.samplePhotos,
-            topics = CorePreviewFixtures.sampleTopics,
             selectedTopicSlug = "editorial",
-            isLoading = false,
+            topics = TopicsState.Loaded(CorePreviewFixtures.sampleTopics),
+            feed = FeedContentState.Content(photos = CorePreviewFixtures.samplePhotos, page = 1),
         )
 
     val favoritesState =
@@ -37,9 +38,9 @@ object FeaturePreviewFixtures {
         )
 
     val collectionsFeedState =
-        CollectionsFeedState(
+        CollectionsFeedState.Content(
             collections = CorePreviewFixtures.sampleCollections,
-            isLoading = false,
+            page = 1,
         )
 
     val searchDiscoveryState =

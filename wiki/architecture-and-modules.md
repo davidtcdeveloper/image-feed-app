@@ -91,20 +91,21 @@ graph TD
   * **Android**: Navigation 3 entries in [`NavigationSections.kt`](../androidApp/src/main/java/com/example/imagefeed/android/navigation/NavigationSections.kt) and [`MainActivity.kt`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) own all `MetroHelper` ViewModel factory and preview-seeding calls, scoping ViewModels via `viewModel(key = ...) { MetroHelper.get...() }` inside `rememberViewModelStoreNavEntryDecorator()`. Feature screens under `features/**` have zero `MetroHelper` references.
   * **Apple (`iosApp` / `macosApp`)**: [`AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift) and [`AppNavigationDestinations.swift`](../iosApp/iosApp/Navigation/AppNavigationDestinations.swift) own all `MetroHelper.shared` factory and preview-seeding calls, injecting factory closures and `@Environment(\.previewSeeder)` into `Features/*` and `DesignSystem/`. Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class`, attaching [`MviObservation.swift`](../iosApp/iosApp/Features/Common/MviObservation.swift) which owns `stateTask`/`effectsTask` (with `cancel()` in `deinit`) wrapping `viewModel.state.asAsyncSequence()` and `viewModel.effects.asAsyncSequence()`, while wrappers apply updates granularly via `setIfChanged` and invoke `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
 
-### UiState Sealed Migration Status (Transitive — 2/8 Complete)
+### UiState Sealed Migration Status (Transitive — 4/8 Complete)
 
 | State | Module | Target Pattern | Current Status |
 | :--- | :--- | :--- | :--- |
 | [`FavoritesState`](../feature/favorites/src/commonMain/kotlin/com/example/imagefeed/presentation/favorites/FavoritesState.kt) | `:feature-favorites` | Pure Top-Level Sealed (`Loading \| Empty \| Content`) | Sealed (Pure — Wave 1) |
 | [`RandomPhotoState`](../feature/feed/src/commonMain/kotlin/com/example/imagefeed/presentation/random/RandomPhotoState.kt) | `:feature-feed` | Pure Top-Level Sealed (`Idle \| Loading \| Loaded \| Error`) | Sealed (Pure — Wave 1) |
-| `CollectionsFeedState` | `:feature-collections` | Pure Top-Level Sealed (+ `PaginationState`) | Flat (Pending Wave 2) |
-| `FeedState` | `:feature-feed` | Hybrid (shell + sealed `topics` & `feed`) | Flat (Pending Wave 2) |
+| [`CollectionsFeedState`](../feature/collections/src/commonMain/kotlin/com/example/imagefeed/presentation/collections/CollectionsFeedState.kt) | `:feature-collections` | Pure Top-Level Sealed (+ `PaginationState`) | Sealed (Pure + `PaginationState` — Wave 2) |
+| [`FeedState`](../feature/feed/src/commonMain/kotlin/com/example/imagefeed/presentation/feed/FeedState.kt) | `:feature-feed` | Hybrid (shell + sealed `topics` & `feed`) | Sealed (Hybrid — Wave 2) |
 | `PhotoDetailsState` | `:feature-details` | Hybrid (`isFavorite` shell + sealed `content`/`detailsSync`/`stats`) | Flat (Pending Wave 3) |
 | `CollectionDetailState` | `:feature-collections` | Hybrid (shell + sealed `header` & `photos`) | Flat (Pending Wave 3) |
 | `UserProfileState` | `:feature-profile` | Hybrid (sealed profile gate + concrete per-tab sub-states) | Flat (Pending Wave 4) |
 | `UnifiedSearchState` (`SearchState`) | `:feature-search` | Hybrid (persistent chrome shell + concrete per-tab sub-states + non-nullable `SearchFilters` enums) | Flat (Pending Wave 4) |
 
 * **Active Mid-Migration Rule**: Never introduce generic sealed sub-states (Kotlin 2.5.0 Swift Export erases generic type parameters), and omit redundant `initialValue` in Android `collectAsStateWithLifecycle()` calls on migrated screens.
+* **Hybrid Exemplar**: [`FeedState`](../feature/feed/src/commonMain/kotlin/com/example/imagefeed/presentation/feed/FeedState.kt) is the Hybrid exemplar—persistent shell fields (`selectedTopicSlug`) sit alongside sealed sub-states (`TopicsState`, `FeedContentState`), with `isRefreshing` and `pagination` kept inside `Content`.
 
 ---
 

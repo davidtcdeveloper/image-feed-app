@@ -7,6 +7,7 @@ import com.example.imagefeed.core.network.toAppError
 import com.example.imagefeed.feed.data.FeedRepository
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.presentation.mvi.MviViewModel
+import com.example.imagefeed.presentation.mvi.PaginationState
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -18,6 +19,7 @@ class FeedViewModel(
     private val downloadTracker: PhotoDownloadTracker,
 ) : MviViewModel<FeedState, FeedIntent, FeedEffect>(FeedState()) {
     private var pageJob: Job? = null
+    private var refreshJob: Job? = null
     private var topicsJob: Job? = null
 
     init {
@@ -36,142 +38,217 @@ class FeedViewModel(
     }
 
     private fun loadTopics() {
-        if (state.value.isLoadingTopics) return
-        topicsJob?.cancel()
-        updateState { it.copy(isLoadingTopics = true) }
+        if (topicsJob?.isActive == true) return
+        updateState { it.copy(topics = TopicsState.Loading) }
         topicsJob =
             viewModelScope.launch {
                 try {
-                    val list = repository.getTopics(page = 1, perPage = 25)
-                    updateState {
-                        it.copy(
-                            topics = list,
-                            isLoadingTopics = false,
-                        )
-                    }
+                    val list = repository.getTopics(page = 1, perPage = TOPICS_PAGE_SIZE)
+                    updateState { it.copy(topics = TopicsState.Loaded(list)) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     val appError = e.toAppError()
-                    updateState {
-                        it.copy(
-                            isLoadingTopics = false,
-                            error = appError,
-                        )
-                    }
+                    updateState { it.copy(topics = TopicsState.Error(appError)) }
                     sendEffect(FeedEffect.ShowToast(appError))
                 }
             }
     }
 
     private fun selectTopic(slug: String) {
-        val current = state.value
-        if (current.selectedTopicSlug == slug) return
+        if (state.value.selectedTopicSlug == slug) return
 
         pageJob?.cancel()
-
+        refreshJob?.cancel()
         updateState {
             it.copy(
                 selectedTopicSlug = slug,
-                photos = emptyList(),
-                page = 1,
-                hasReachedEnd = false,
-                isLoading = false,
-                error = null,
+                feed = FeedContentState.Loading,
             )
         }
-
-        loadNextPage()
+        loadInitialFeed(slug = slug, emitScrollToTop = false)
     }
 
     private fun refresh() {
-        if (state.value.isRefreshing) return
+        val current = state.value
+        val slug = current.selectedTopicSlug
+        when (val feed = current.feed) {
+            is FeedContentState.Content -> refreshContent(slug = slug, content = feed)
+            is FeedContentState.Error, FeedContentState.Empty -> loadInitialFeed(slug = slug, emitScrollToTop = true)
+            FeedContentState.Loading -> {
+                if (pageJob?.isActive != true && refreshJob?.isActive != true) {
+                    loadInitialFeed(slug = slug, emitScrollToTop = true)
+                }
+            }
+        }
+    }
 
+    private fun loadInitialFeed(
+        slug: String,
+        emitScrollToTop: Boolean,
+    ) {
         pageJob?.cancel()
-        updateState { it.copy(isRefreshing = true, error = null) }
+        refreshJob?.cancel()
+        updateStateForSlug(slug) { it.copy(feed = FeedContentState.Loading) }
 
         pageJob =
             viewModelScope.launch {
                 try {
-                    val slug = state.value.selectedTopicSlug
-                    val freshPhotos =
-                        if (slug == "editorial") {
-                            repository.getPhotos(page = 1, perPage = 15)
-                        } else {
-                            repository.getTopicPhotos(slug, page = 1, perPage = 15)
-                        }
-
-                    updateState { current ->
-                        if (current.selectedTopicSlug != slug) return@updateState current
-                        val distinctPhotos = freshPhotos.distinctBy { photo -> photo.id }
-                        current.copy(
-                            photos = distinctPhotos,
-                            isLoading = false,
-                            isRefreshing = false,
-                            page = 1,
-                            hasReachedEnd = freshPhotos.size < 15,
-                            error = null,
-                        )
+                    val freshPhotos = fetchPhotos(slug = slug, page = 1)
+                    val nextFeed = buildInitialFeedState(freshPhotos)
+                    var shouldScroll = false
+                    updateStateForSlug(slug) { current ->
+                        shouldScroll = emitScrollToTop && nextFeed is FeedContentState.Content
+                        current.copy(feed = nextFeed)
                     }
-                    sendEffect(FeedEffect.ScrollToTop)
+                    if (shouldScroll) sendEffect(FeedEffect.ScrollToTop)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     val appError = e.toAppError()
-                    updateState {
-                        it.copy(
-                            isRefreshing = false,
-                            error = appError,
-                        )
+                    var emitted = false
+                    updateStateForSlug(slug) { current ->
+                        emitted = true
+                        current.copy(feed = FeedContentState.Error(appError))
                     }
-                    sendEffect(FeedEffect.ShowToast(appError))
+                    if (emitted) sendEffect(FeedEffect.ShowToast(appError))
+                }
+            }
+    }
+
+    private fun refreshContent(
+        slug: String,
+        content: FeedContentState.Content,
+    ) {
+        if (content.isRefreshing) return
+
+        pageJob?.cancel()
+        updateFeedContentIf(slug) { c ->
+            c.copy(
+                isRefreshing = true,
+                pagination = if (c.pagination == PaginationState.Loading) PaginationState.Idle else c.pagination,
+            )
+        }
+
+        refreshJob =
+            viewModelScope.launch {
+                try {
+                    val freshPhotos = fetchPhotos(slug = slug, page = 1)
+                    val nextFeed = buildInitialFeedState(freshPhotos)
+                    var shouldScroll = false
+                    updateStateForSlug(slug) { current ->
+                        shouldScroll = nextFeed is FeedContentState.Content
+                        current.copy(feed = nextFeed)
+                    }
+                    if (shouldScroll) sendEffect(FeedEffect.ScrollToTop)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val appError = e.toAppError()
+                    var emitted = false
+                    updateFeedContentIf(slug) { c ->
+                        emitted = true
+                        c.copy(isRefreshing = false)
+                    }
+                    if (emitted) sendEffect(FeedEffect.ShowToast(appError))
                 }
             }
     }
 
     private fun loadNextPage() {
-        val currentState = state.value
-        if (currentState.isLoading || currentState.isRefreshing || currentState.hasReachedEnd) return
+        val current = state.value
+        val slug = current.selectedTopicSlug
+        when (val feed = current.feed) {
+            FeedContentState.Loading -> {
+                if (pageJob?.isActive != true && refreshJob?.isActive != true) {
+                    loadInitialFeed(slug = slug, emitScrollToTop = false)
+                }
+            }
+            is FeedContentState.Content -> loadNextContentPage(slug = slug, content = feed)
+            FeedContentState.Empty, is FeedContentState.Error -> Unit
+        }
+    }
 
-        updateState { it.copy(isLoading = true, error = null) }
+    private fun loadNextContentPage(
+        slug: String,
+        content: FeedContentState.Content,
+    ) {
+        if (content.isRefreshing || content.pagination != PaginationState.Idle) return
+
+        updateFeedContentIf(slug) { c -> c.copy(pagination = PaginationState.Loading) }
+        val nextPage = content.page + 1
 
         pageJob =
             viewModelScope.launch {
                 try {
-                    val slug = currentState.selectedTopicSlug
-                    val nextPage = if (currentState.photos.isEmpty()) 1 else currentState.page + 1
-
-                    val newPhotos =
-                        if (slug == "editorial") {
-                            repository.getPhotos(page = nextPage, perPage = 15)
-                        } else {
-                            repository.getTopicPhotos(slug, page = nextPage, perPage = 15)
-                        }
-
-                    updateState { current ->
-                        if (current.selectedTopicSlug != slug) return@updateState current
-                        val uniqueNewPhotos = newPhotos.filterDistinctAgainst(current.photos) { photo -> photo.id }
-                        current.copy(
-                            photos = current.photos + uniqueNewPhotos,
-                            isLoading = false,
+                    val newPhotos = fetchPhotos(slug = slug, page = nextPage)
+                    updateFeedContentIf(slug) { c ->
+                        val uniqueNew = newPhotos.filterDistinctAgainst(c.photos) { photo -> photo.id }
+                        val endReached =
+                            newPhotos.size < PAGE_SIZE ||
+                                (newPhotos.isNotEmpty() && uniqueNew.isEmpty())
+                        c.copy(
+                            photos = c.photos + uniqueNew,
                             page = nextPage,
-                            hasReachedEnd = newPhotos.size < 15 || (newPhotos.isNotEmpty() && uniqueNewPhotos.isEmpty()),
-                            error = null,
+                            pagination = if (endReached) PaginationState.EndReached else PaginationState.Idle,
                         )
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     val appError = e.toAppError()
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            error = appError,
-                        )
+                    var emitted = false
+                    updateFeedContentIf(slug) { c ->
+                        emitted = true
+                        c.copy(pagination = PaginationState.Idle)
                     }
-                    sendEffect(FeedEffect.ShowToast(appError))
+                    if (emitted) sendEffect(FeedEffect.ShowToast(appError))
                 }
             }
+    }
+
+    private suspend fun fetchPhotos(
+        slug: String,
+        page: Int,
+    ): List<Photo> =
+        if (slug == EDITORIAL_SLUG) {
+            repository.getPhotos(page = page, perPage = PAGE_SIZE)
+        } else {
+            repository.getTopicPhotos(slug, page = page, perPage = PAGE_SIZE)
+        }
+
+    private fun buildInitialFeedState(freshPhotos: List<Photo>): FeedContentState {
+        val distinct = freshPhotos.distinctBy { photo -> photo.id }
+        return if (distinct.isEmpty()) {
+            FeedContentState.Empty
+        } else {
+            FeedContentState.Content(
+                photos = distinct,
+                page = 1,
+                isRefreshing = false,
+                pagination = if (freshPhotos.size < PAGE_SIZE) PaginationState.EndReached else PaginationState.Idle,
+            )
+        }
+    }
+
+    private inline fun updateStateForSlug(
+        slug: String,
+        crossinline transform: (FeedState) -> FeedState,
+    ) {
+        updateState { current ->
+            if (current.selectedTopicSlug == slug) transform(current) else current
+        }
+    }
+
+    private inline fun updateFeedContentIf(
+        slug: String,
+        crossinline transform: (FeedContentState.Content) -> FeedContentState.Content,
+    ) {
+        updateState { current ->
+            if (current.selectedTopicSlug != slug) return@updateState current
+            val content = current.feed as? FeedContentState.Content ?: return@updateState current
+            current.copy(feed = transform(content))
+        }
     }
 
     private fun trackDownload(photo: Photo) {
@@ -183,6 +260,13 @@ class FeedViewModel(
     override fun teardown() {
         super.teardown()
         pageJob?.cancel()
+        refreshJob?.cancel()
         topicsJob?.cancel()
+    }
+
+    private companion object {
+        const val EDITORIAL_SLUG = "editorial"
+        const val PAGE_SIZE = 15
+        const val TOPICS_PAGE_SIZE = 25
     }
 }
