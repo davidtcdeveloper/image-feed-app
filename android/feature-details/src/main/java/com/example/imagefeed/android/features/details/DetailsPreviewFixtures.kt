@@ -22,7 +22,10 @@ import com.example.imagefeed.details.model.PhotoStats
 import com.example.imagefeed.model.HistoricalStats
 import com.example.imagefeed.model.StatMetric
 import com.example.imagefeed.model.StatsValue
+import com.example.imagefeed.presentation.details.DetailsSyncState
+import com.example.imagefeed.presentation.details.PhotoDetailsContent
 import com.example.imagefeed.presentation.details.PhotoDetailsState
+import com.example.imagefeed.presentation.details.PhotoStatsState
 
 @Suppress("MagicNumber")
 object DetailsPreviewFixtures {
@@ -55,10 +58,13 @@ object DetailsPreviewFixtures {
 
     val photoDetailsState =
         PhotoDetailsState(
-            photo = CorePreviewFixtures.samplePhoto,
-            stats = samplePhotoStats,
             isFavorite = true,
-            isLoading = false,
+            content =
+                PhotoDetailsContent.Ready(
+                    photo = CorePreviewFixtures.samplePhoto,
+                    detailsSync = DetailsSyncState.Idle,
+                    stats = PhotoStatsState.Loaded(samplePhotoStats),
+                ),
         )
 }
 

@@ -11,7 +11,9 @@ final class CollectionDetailViewModel {
     var related: [PhotoCollection] = []
     var isLoadingPhotos = false
     var isHeaderLoading = false
-    var error: String?
+    var isRefreshing = false
+    var headerError: String?
+    var photosError: String?
     var hasReachedEnd = false
 
     @ObservationIgnored private nonisolated(unsafe) let viewModel: SharedCollectionDetailViewModel?
@@ -24,6 +26,9 @@ final class CollectionDetailViewModel {
         previewRelated: [PhotoCollection] = [],
         isLoadingPhotos: Bool = false,
         isHeaderLoading: Bool = false,
+        isRefreshing: Bool = false,
+        headerError: String? = nil,
+        photosError: String? = nil,
         error: String? = nil)
     {
         self.viewModel = nil
@@ -32,7 +37,9 @@ final class CollectionDetailViewModel {
         self.related = previewRelated
         self.isLoadingPhotos = isLoadingPhotos
         self.isHeaderLoading = isHeaderLoading
-        self.error = error
+        self.isRefreshing = isRefreshing
+        self.headerError = headerError ?? error
+        self.photosError = photosError
     }
     #endif
 
@@ -59,22 +66,68 @@ final class CollectionDetailViewModel {
     }
 
     private func applyState(_ state: CollectionDetailState) {
-        setIfChanged(\.collection, to: state.collection)
-        setIfChanged(\.photos, to: state.photos)
-        setIfChanged(\.related, to: state.related)
-        setIfChanged(\.isLoadingPhotos, to: state.isLoadingPhotos)
-        setIfChanged(\.isHeaderLoading, to: state.isHeaderLoading)
-        setIfChanged(\.error, to: state.error?.localizedMessage)
-        setIfChanged(\.hasReachedEnd, to: state.hasReachedEnd)
+        setIfChanged(\.isRefreshing, to: state.isRefreshing)
+
+        switch state.header.sealedType() {
+        case .loading:
+            setIfChanged(\.collection, to: nil)
+            setIfChanged(\.related, to: [])
+            setIfChanged(\.isHeaderLoading, to: true)
+            setIfChanged(\.headerError, to: nil)
+        case .loaded(let loaded):
+            setIfChanged(\.collection, to: loaded.value.collection)
+            setIfChanged(\.related, to: loaded.value.related)
+            setIfChanged(\.isHeaderLoading, to: loaded.value.isLoadingRelated)
+            setIfChanged(\.headerError, to: nil)
+        case .error(let headerErr):
+            setIfChanged(\.collection, to: nil)
+            setIfChanged(\.related, to: [])
+            setIfChanged(\.isHeaderLoading, to: false)
+            setIfChanged(\.headerError, to: headerErr.value.error.localizedMessage)
+        }
+
+        switch state.photos.sealedType() {
+        case .loading:
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoadingPhotos, to: true)
+            setIfChanged(\.photosError, to: nil)
+            setIfChanged(\.hasReachedEnd, to: false)
+        case .empty:
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoadingPhotos, to: false)
+            setIfChanged(\.photosError, to: nil)
+            setIfChanged(\.hasReachedEnd, to: true)
+        case .error(let photosErr):
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoadingPhotos, to: false)
+            setIfChanged(\.photosError, to: photosErr.value.error.localizedMessage)
+            setIfChanged(\.hasReachedEnd, to: false)
+        case .content(let content):
+            setIfChanged(\.photos, to: content.value.photos)
+            setIfChanged(\.photosError, to: nil)
+            switch content.value.pagination.sealedType() {
+            case .idle:
+                setIfChanged(\.isLoadingPhotos, to: false)
+                setIfChanged(\.hasReachedEnd, to: false)
+            case .loading:
+                setIfChanged(\.isLoadingPhotos, to: true)
+                setIfChanged(\.hasReachedEnd, to: false)
+            case .endReached:
+                setIfChanged(\.isLoadingPhotos, to: false)
+                setIfChanged(\.hasReachedEnd, to: true)
+            }
+        }
     }
 
     private func handleEffect(_ effect: CollectionDetailEffect) {
         switch effect.sealedType() {
-        case .showError(let showError):
-            error = showError.value.error.localizedMessage
-        case .navigateBack:
+        case .showError, .navigateBack:
             break
         }
+    }
+
+    func retryHeader() {
+        viewModel?.dispatch(intent: CollectionDetailIntent.LoadCollection.shared)
     }
 
     func loadNextPhotosPage() {

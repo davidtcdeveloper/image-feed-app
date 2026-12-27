@@ -32,8 +32,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -80,13 +79,12 @@ class PhotoDetailsViewModelTest {
             advanceUntilIdle()
 
             val state = viewModel.state.value
-            assertNotNull(state.photo)
-            assertEquals("p-detail-1", state.photo.id)
-            assertNotNull(state.stats)
-            assertEquals(42, state.stats.downloads.total)
+            val ready = assertIs<PhotoDetailsContent.Ready>(state.content)
+            assertEquals("p-detail-1", ready.photo.id)
+            assertEquals(DetailsSyncState.Idle, ready.detailsSync)
+            val stats = assertIs<PhotoStatsState.Loaded>(ready.stats)
+            assertEquals(42, stats.stats.downloads.total)
             assertFalse(state.isFavorite)
-            assertEquals(false, state.isLoading)
-            assertNull(state.error)
             viewModel.clear()
         }
 
@@ -149,10 +147,13 @@ class PhotoDetailsViewModelTest {
             advanceUntilIdle()
 
             val state = viewModel.state.value
-            assertEquals(savedPhoto, state.photo)
+            val ready = assertIs<PhotoDetailsContent.Ready>(state.content)
+            assertEquals(savedPhoto, ready.photo)
             assertTrue(state.isFavorite)
-            assertFalse(state.isLoading)
-            assertEquals(AppError.Network, state.error)
+            val syncFailed = assertIs<DetailsSyncState.Failed>(ready.detailsSync)
+            assertEquals(AppError.Network, syncFailed.error)
+            val statsFailed = assertIs<PhotoStatsState.Failed>(ready.stats)
+            assertEquals(AppError.Network, statsFailed.error)
 
             viewModel.clear()
         }
@@ -206,7 +207,7 @@ class PhotoDetailsViewModelTest {
 
             val viewModel = PhotoDetailsViewModel("p-inflight-1", repository, downloadTracker, favoritesRepository)
             testScheduler.advanceTimeBy(100L)
-            assertNull(viewModel.state.value.photo)
+            assertIs<PhotoDetailsContent.Loading>(viewModel.state.value.content)
 
             viewModel.dispatch(PhotoDetailsIntent.ToggleFavorite(fallbackPhoto = testPhoto))
             testScheduler.advanceTimeBy(50L)
@@ -232,7 +233,7 @@ class PhotoDetailsViewModelTest {
 
             val viewModel = PhotoDetailsViewModel("p-remove-null-1", repository, downloadTracker, favoritesRepository)
             testScheduler.advanceTimeBy(100L)
-            assertNull(viewModel.state.value.photo)
+            assertIs<PhotoDetailsContent.Loading>(viewModel.state.value.content)
             assertTrue(viewModel.state.value.isFavorite)
 
             viewModel.dispatch(PhotoDetailsIntent.ToggleFavorite())
@@ -320,9 +321,8 @@ class PhotoDetailsViewModelTest {
             advanceUntilIdle()
 
             val state = viewModel.state.value
-            assertEquals(false, state.isLoading)
-            assertNull(state.photo)
-            assertEquals(AppError.Network, state.error)
+            val errorContent = assertIs<PhotoDetailsContent.Error>(state.content)
+            assertEquals(AppError.Network, errorContent.error)
 
             val effect = viewModel.effects.first()
             assertTrue(effect is PhotoDetailsEffect.ShowErrorSnackbar)
@@ -359,16 +359,18 @@ class PhotoDetailsViewModelTest {
                 )
 
             advanceUntilIdle()
-            assertEquals(AppError.Network, viewModel.state.value.error)
+            val initialError = assertIs<PhotoDetailsContent.Error>(viewModel.state.value.content)
+            assertEquals(AppError.Network, initialError.error)
 
             repository.shouldFail = false
             viewModel.dispatch(PhotoDetailsIntent.Retry)
             advanceUntilIdle()
 
             val state = viewModel.state.value
-            assertNotNull(state.photo)
-            assertEquals("p-retry-1", state.photo.id)
-            assertNull(state.error)
+            val ready = assertIs<PhotoDetailsContent.Ready>(state.content)
+            assertEquals("p-retry-1", ready.photo.id)
+            assertEquals(DetailsSyncState.Idle, ready.detailsSync)
+            assertIs<PhotoStatsState.Loaded>(ready.stats)
             viewModel.clear()
         }
 
@@ -425,15 +427,15 @@ class PhotoDetailsViewModelTest {
             val viewModel = PhotoDetailsViewModel("p-concurrent-1", repository, downloadTracker, favoritesRepository)
 
             testScheduler.advanceTimeBy(100L)
-            assertTrue(viewModel.state.value.isLoading)
+            assertIs<PhotoDetailsContent.Loading>(viewModel.state.value.content)
 
             viewModel.dispatch(PhotoDetailsIntent.Retry)
             advanceUntilIdle()
 
-            val state = viewModel.state.value
-            assertEquals(false, state.isLoading)
-            assertNull(state.error)
-            assertEquals("p-concurrent-1", state.photo?.id)
+            val ready = assertIs<PhotoDetailsContent.Ready>(viewModel.state.value.content)
+            assertEquals(DetailsSyncState.Idle, ready.detailsSync)
+            assertIs<PhotoStatsState.Loaded>(ready.stats)
+            assertEquals("p-concurrent-1", ready.photo.id)
             viewModel.clear()
         }
 
@@ -457,13 +459,12 @@ class PhotoDetailsViewModelTest {
 
             val viewModel = PhotoDetailsViewModel("p-clear-2", repository, downloadTracker, favoritesRepository)
             testScheduler.advanceTimeBy(100L)
-            assertTrue(viewModel.state.value.isLoading)
+            assertIs<PhotoDetailsContent.Loading>(viewModel.state.value.content)
 
             viewModel.clear()
             advanceUntilIdle()
 
-            assertNull(viewModel.state.value.photo)
-            assertNull(viewModel.state.value.error)
+            assertIs<PhotoDetailsContent.Loading>(viewModel.state.value.content)
         }
 
     @Test
@@ -526,14 +527,17 @@ class PhotoDetailsViewModelTest {
                 )
 
             // Synchronous Frame-0 assertion before advancing the coroutine scheduler
-            assertEquals(previewPhoto, viewModel.state.value.photo)
-            assertTrue(viewModel.state.value.isLoading)
+            val frameZero = assertIs<PhotoDetailsContent.Ready>(viewModel.state.value.content)
+            assertEquals(previewPhoto, frameZero.photo)
+            assertEquals(DetailsSyncState.Loading, frameZero.detailsSync)
+            assertEquals(PhotoStatsState.Loading, frameZero.stats)
 
             advanceUntilIdle()
 
-            assertEquals(fullPhoto, viewModel.state.value.photo)
-            assertEquals(testStats, viewModel.state.value.stats)
-            assertFalse(viewModel.state.value.isLoading)
+            val ready = assertIs<PhotoDetailsContent.Ready>(viewModel.state.value.content)
+            assertEquals(fullPhoto, ready.photo)
+            assertEquals(DetailsSyncState.Idle, ready.detailsSync)
+            assertEquals(PhotoStatsState.Loaded(testStats), ready.stats)
             viewModel.clear()
         }
 
@@ -562,18 +566,19 @@ class PhotoDetailsViewModelTest {
             testScheduler.runCurrent()
 
             // Details are visible immediately without blocking on slower stats
-            assertEquals(testPhoto, viewModel.state.value.photo)
-            assertNull(viewModel.state.value.stats)
-            assertTrue(viewModel.state.value.isLoading)
+            val midReady = assertIs<PhotoDetailsContent.Ready>(viewModel.state.value.content)
+            assertEquals(testPhoto, midReady.photo)
+            assertEquals(DetailsSyncState.Idle, midReady.detailsSync)
+            assertEquals(PhotoStatsState.Loading, midReady.stats)
 
             // Total elapsed time 550ms (< 600ms sequential sum) proves concurrent execution
             testScheduler.advanceTimeBy(400L)
             testScheduler.runCurrent()
 
-            assertEquals(testPhoto, viewModel.state.value.photo)
-            assertEquals(testStats, viewModel.state.value.stats)
-            assertFalse(viewModel.state.value.isLoading)
-            assertNull(viewModel.state.value.error)
+            val finalReady = assertIs<PhotoDetailsContent.Ready>(viewModel.state.value.content)
+            assertEquals(testPhoto, finalReady.photo)
+            assertEquals(DetailsSyncState.Idle, finalReady.detailsSync)
+            assertEquals(PhotoStatsState.Loaded(testStats), finalReady.stats)
             viewModel.clear()
         }
 
@@ -602,11 +607,42 @@ class PhotoDetailsViewModelTest {
             advanceUntilIdle()
 
             val state = viewModel.state.value
-            assertEquals(testPhoto, state.photo)
-            assertNull(state.stats)
-            assertFalse(state.isLoading)
-            assertEquals(AppError.Network, state.error)
+            val ready = assertIs<PhotoDetailsContent.Ready>(state.content)
+            assertEquals(testPhoto, ready.photo)
+            assertEquals(DetailsSyncState.Idle, ready.detailsSync)
+            val statsFailed = assertIs<PhotoStatsState.Failed>(ready.stats)
+            assertEquals(AppError.Network, statsFailed.error)
             assertEquals(PhotoDetailsEffect.ShowErrorSnackbar(AppError.Network), viewModel.effects.first())
+            viewModel.clear()
+        }
+
+    @Test
+    fun appliesStatsWhenStatsFinishBeforeDetails() =
+        runTest(testDispatcher) {
+            val testPhoto = photo("p-stats-first-1")
+            val testStats = PhotoStats("p-stats-first-1", StatMetric(15, HistoricalStats()), StatMetric(45, HistoricalStats()))
+            val repository =
+                FakePhotoDetailsRepository(testPhoto, testStats).apply {
+                    detailsDelayMs = 300L
+                    statsDelayMs = 50L
+                }
+            val downloadTracker = FakePhotoDownloadTracker()
+            val favoritesRepository = FakeFavoritesRepository()
+
+            val viewModel =
+                PhotoDetailsViewModel(
+                    photoId = "p-stats-first-1",
+                    repository = repository,
+                    downloadTracker = downloadTracker,
+                    favoritesRepository = favoritesRepository,
+                )
+
+            advanceUntilIdle()
+
+            val ready = assertIs<PhotoDetailsContent.Ready>(viewModel.state.value.content)
+            assertEquals(testPhoto, ready.photo)
+            assertEquals(DetailsSyncState.Idle, ready.detailsSync)
+            assertEquals(PhotoStatsState.Loaded(testStats), ready.stats)
             viewModel.clear()
         }
 

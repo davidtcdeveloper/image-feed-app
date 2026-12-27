@@ -82,6 +82,7 @@ import com.example.imagefeed.model.Tag
 import com.example.imagefeed.model.User
 import com.example.imagefeed.model.UserLinks
 import com.example.imagefeed.model.color.PhotoColorEngine
+import com.example.imagefeed.presentation.details.PhotoDetailsContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -578,7 +579,10 @@ class PhotoDetailsImmersiveTest {
         composeTestRule.onNodeWithTag(PHOTO_DETAILS_DETACH_ORB_TAG).assertIsDisplayed()
         composeTestRule.onNodeWithTag(PHOTO_DETAILS_DETACH_ORB_TAG).performClick()
         composeTestRule.runOnIdle {
-            assertEquals(DetailsPreviewFixtures.photoDetailsState.photo?.id, detachedPhotoId)
+            assertEquals(
+                (DetailsPreviewFixtures.photoDetailsState.content as PhotoDetailsContent.Ready).photo.id,
+                detachedPhotoId,
+            )
         }
 
         composeTestRule.runOnIdle { isInDetachedWindow = true }

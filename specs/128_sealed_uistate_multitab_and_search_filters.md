@@ -3,7 +3,7 @@
 * **Status:** Approved
 * **Parent Research:** [`uistate_sealed_class_migration.md`](researches/uistate_sealed_class_migration.md)
 * **Wave:** 4 (Sequential)
-* **Depends On:** `127` ([`127_sealed_uistate_details_and_collection_detail.md`](127_sealed_uistate_details_and_collection_detail.md))
+* **Depends On:** `127` ([`127_sealed_uistate_details_and_collection_detail.md`](archive/127_sealed_uistate_details_and_collection_detail.md))
 * **Disjoint Ownership:** `feature/profile/**`, `feature/search/**`, `androidApp/.../features/profile/UserProfileScreen.kt`, `androidApp/.../features/search/SearchScreen.kt`, `androidApp/.../features/search/SearchHeader.kt`, `androidApp/.../features/search/SearchFiltersSheet.kt`, `androidApp/.../preview/FeaturePreviewFixtures.kt` *(profile/search slices)*, `androidApp/src/androidTest/.../SearchScreenInsetsTest.kt`, `iosApp/iosApp/Features/Profile/UserProfileViewModel.swift`, `iosApp/iosApp/Features/Search/SearchViewModel.swift`, `iosApp/iosApp/Features/Search/SearchView.swift`, `iosApp/iosApp/Preview/UIPreviewFixtures.swift`, `iosApp/iosAppTests/PlatformNavigationShellTests.swift` *(search slice)*, `wiki/architecture-and-modules.md`, `wiki/business-rules.md`
 
 ## Overview / Problem

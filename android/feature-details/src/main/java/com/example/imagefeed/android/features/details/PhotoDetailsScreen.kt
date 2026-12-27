@@ -58,10 +58,13 @@ import com.example.imagefeed.android.util.rememberBlurHashPlaceholder
 import com.example.imagefeed.details.model.PhotoStats
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.User
+import com.example.imagefeed.presentation.details.DetailsSyncState
+import com.example.imagefeed.presentation.details.PhotoDetailsContent
 import com.example.imagefeed.presentation.details.PhotoDetailsEffect
 import com.example.imagefeed.presentation.details.PhotoDetailsIntent
 import com.example.imagefeed.presentation.details.PhotoDetailsState
 import com.example.imagefeed.presentation.details.PhotoDetailsViewModel
+import com.example.imagefeed.presentation.details.PhotoStatsState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.example.imagefeed.android.core.ui.R as CoreUiR
@@ -90,7 +93,7 @@ fun PhotoDetailsScreen(
     isInDetachedWindow: Boolean = false,
     onDetach: ((Photo) -> Unit)? = null,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle(initialValue = PhotoDetailsState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalPlatformContext.current
 
@@ -129,7 +132,8 @@ fun PhotoDetailsScreen(
         onToggleFavorite = { viewModel.dispatch(PhotoDetailsIntent.ToggleFavorite()) },
         onBack = onBack,
         onUserClick = { username ->
-            state.photo
+            (state.content as? PhotoDetailsContent.Ready)
+                ?.photo
                 ?.user
                 ?.takeIf { it.username == username }
                 ?.let(onUserClick)
@@ -200,13 +204,15 @@ internal fun PhotoDetailsScreenContent(
     val bottomInsetPadding = systemBarsPadding.calculateBottomPadding()
     val topOrbClearance = statusBarTopPadding + TOP_ORB_ROW_CLEARANCE
 
+    val readyPhoto = (state.content as? PhotoDetailsContent.Ready)?.photo
+
     val dynamicScheme =
-        remember(state.photo?.color, isDark) {
-            generatePhotoColorScheme(state.photo?.color, isDark)
+        remember(readyPhoto?.color, isDark) {
+            generatePhotoColorScheme(readyPhoto?.color, isDark)
         }
     val ambientTint =
-        remember(state.photo?.color, isDark) {
-            derivePhotoAmbientTint(state.photo?.color, isDark)
+        remember(readyPhoto?.color, isDark) {
+            derivePhotoAmbientTint(readyPhoto?.color, isDark)
         }
 
     MaterialTheme(colorScheme = dynamicScheme) {
@@ -235,30 +241,44 @@ internal fun PhotoDetailsScreenContent(
                     .background(ambientBackdropBrush),
         ) {
             val isDualPane = adaptiveLayoutInfo.useDualPaneDetails && maxWidth >= DUAL_PANE_MIN_WIDTH_DP
-            val isSinglePaneSheetMode = !isDualPane && posture !is DevicePosture.TableTop && state.photo != null
+            val isSinglePaneSheetMode = !isDualPane && posture !is DevicePosture.TableTop && readyPhoto != null
             val showDetachButton =
                 adaptiveLayoutInfo.isInMultiWindowMode &&
                     !isInDetachedWindow &&
-                    state.photo != null &&
+                    readyPhoto != null &&
                     onDetach != null
 
-            if (state.isLoading && state.photo == null) {
-                PhotoDetailsLoadingState(topPadding = topOrbClearance)
-            } else if (state.error != null && state.photo == null) {
-                PhotoDetailsErrorState(
-                    errorMessage = state.error?.localizedMessage() ?: "",
-                    topPadding = topOrbClearance,
-                    onRetry = onRetry,
-                )
-            } else {
-                state.photo?.let { photo ->
+            when (val content = state.content) {
+                is PhotoDetailsContent.Loading -> {
+                    PhotoDetailsLoadingState(topPadding = topOrbClearance)
+                }
+                is PhotoDetailsContent.Error -> {
+                    PhotoDetailsErrorState(
+                        errorMessage = content.error.localizedMessage(),
+                        topPadding = topOrbClearance,
+                        onRetry = onRetry,
+                    )
+                }
+                is PhotoDetailsContent.Ready -> {
+                    when (content.detailsSync) {
+                        is DetailsSyncState.Idle,
+                        is DetailsSyncState.Loading,
+                        is DetailsSyncState.Failed,
+                        -> Unit
+                    }
+                    val stats =
+                        when (val statsState = content.stats) {
+                            is PhotoStatsState.Loading -> null
+                            is PhotoStatsState.Loaded -> statsState.stats
+                            is PhotoStatsState.Failed -> null
+                        }
                     PhotoDetailsContent(
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
-                        photo = photo,
-                        stats = state.stats,
+                        photo = content.photo,
+                        stats = stats,
                         isFavorite = state.isFavorite,
-                        onTrackDownload = { onTrackDownload(photo) },
+                        onTrackDownload = { onTrackDownload(content.photo) },
                         onToggleFavorite = onToggleFavorite,
                         onUserClick = onUserClick,
                         onTagClick = onTagClick,
@@ -278,7 +298,7 @@ internal fun PhotoDetailsScreenContent(
             FloatingTopOrbs(
                 modifier = Modifier.align(Alignment.TopCenter),
                 statusBarTopPadding = statusBarTopPadding,
-                photo = state.photo,
+                photo = readyPhoto,
                 showInspectToggle = isSinglePaneSheetMode,
                 isInspectorVisible = bottomSheetState.targetValue != SheetValue.Hidden,
                 showDetachButton = showDetachButton,
@@ -311,7 +331,7 @@ internal fun PhotoDetailsScreenContent(
                         .padding(
                             bottom =
                                 bottomInsetPadding +
-                                    if (state.photo != null) FLOATING_TOOLBAR_SNACKBAR_CLEARANCE else 0.dp,
+                                    if (readyPhoto != null) FLOATING_TOOLBAR_SNACKBAR_CLEARANCE else 0.dp,
                         ),
             )
         }

@@ -1,11 +1,14 @@
 package com.example.imagefeed.android.preview
 
 import com.example.imagefeed.presentation.collection.CollectionDetailState
+import com.example.imagefeed.presentation.collection.CollectionHeaderState
+import com.example.imagefeed.presentation.collection.CollectionPhotosState
 import com.example.imagefeed.presentation.collections.CollectionsFeedState
 import com.example.imagefeed.presentation.favorites.FavoritesState
 import com.example.imagefeed.presentation.feed.FeedContentState
 import com.example.imagefeed.presentation.feed.FeedState
 import com.example.imagefeed.presentation.feed.TopicsState
+import com.example.imagefeed.presentation.mvi.PaginationState
 import com.example.imagefeed.presentation.profile.UserProfileState
 import com.example.imagefeed.presentation.search.SearchState
 
@@ -24,10 +27,17 @@ object FeaturePreviewFixtures {
 
     val collectionDetailState =
         CollectionDetailState(
-            collection = CorePreviewFixtures.sampleCollections.first(),
-            photos = CorePreviewFixtures.samplePhotos,
-            related = CorePreviewFixtures.sampleCollections.drop(1),
-            hasReachedEnd = true,
+            header =
+                CollectionHeaderState.Loaded(
+                    collection = CorePreviewFixtures.sampleCollections.first(),
+                    related = CorePreviewFixtures.sampleCollections.drop(1),
+                ),
+            photos =
+                CollectionPhotosState.Content(
+                    photos = CorePreviewFixtures.samplePhotos,
+                    page = 1,
+                    pagination = PaginationState.EndReached,
+                ),
         )
 
     val userProfileState =

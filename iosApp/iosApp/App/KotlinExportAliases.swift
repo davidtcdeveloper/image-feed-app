@@ -19,6 +19,10 @@ typealias SharedCollectionDetailViewModel =
     ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailViewModel
 typealias CollectionDetailState =
     ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailState
+typealias CollectionHeaderState =
+    ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionHeaderState
+typealias CollectionPhotosState =
+    ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionPhotosState
 typealias CollectionDetailEffect =
     ExportedKotlinPackages.com.example.imagefeed.presentation.collection.CollectionDetailEffect
 typealias CollectionDetailIntent =

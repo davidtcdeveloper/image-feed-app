@@ -59,11 +59,39 @@ final class PhotoDetailsViewModel {
     }
 
     private func applyState(_ state: PhotoDetailsState) {
-        setIfChanged(\.photo, to: state.photo)
-        setIfChanged(\.stats, to: state.stats)
         setIfChanged(\.isFavorite, to: state.isFavorite)
-        setIfChanged(\.isLoading, to: state.isLoading)
-        setIfChanged(\.error, to: state.error?.localizedMessage)
+        switch state.content.sealedType() {
+        case .loading:
+            setIfChanged(\.photo, to: nil)
+            setIfChanged(\.stats, to: nil)
+            setIfChanged(\.isLoading, to: true)
+            setIfChanged(\.error, to: nil)
+        case .error(let err):
+            setIfChanged(\.photo, to: nil)
+            setIfChanged(\.stats, to: nil)
+            setIfChanged(\.isLoading, to: false)
+            setIfChanged(\.error, to: err.value.error.localizedMessage)
+        case .ready(let ready):
+            let readyValue = ready.value
+            setIfChanged(\.photo, to: readyValue.photo)
+            switch readyValue.detailsSync.sealedType() {
+            case .idle:
+                setIfChanged(\.isLoading, to: false)
+                setIfChanged(\.error, to: nil)
+            case .loading:
+                setIfChanged(\.isLoading, to: true)
+                setIfChanged(\.error, to: nil)
+            case .failed(let failed):
+                setIfChanged(\.isLoading, to: false)
+                setIfChanged(\.error, to: failed.value.error.localizedMessage)
+            }
+            switch readyValue.stats.sealedType() {
+            case .loading, .failed:
+                setIfChanged(\.stats, to: nil)
+            case .loaded(let statsLoaded):
+                setIfChanged(\.stats, to: statsLoaded.value.stats)
+            }
+        }
     }
 
     private func handleEffect(_ effect: PhotoDetailsEffect) {

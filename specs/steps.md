@@ -140,6 +140,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **124** | Core MVI Sealed State Foundation & Interop Guardrails | Final | [`124_mvi_sealed_state_foundation.md`](archive/124_mvi_sealed_state_foundation.md) | [Architecture](../wiki/architecture-and-modules.md), [KMP Architecture Skill](../.agents/skills/kmp-architecture/SKILL.md), [KMP Testing Skill](../.agents/skills/kmp-testing/SKILL.md) |
 | **125** | Pure-Sealed UiState Canaries (`FavoritesState` & `RandomPhotoState`) | Final | [`125_sealed_uistate_canaries_favorites_random.md`](archive/125_sealed_uistate_canaries_favorites_random.md) | [Architecture](../wiki/architecture-and-modules.md) |
 | **126** | Paginated Feed Sealed States (`CollectionsFeedState` & `FeedState`) | Final | [`126_sealed_uistate_paginated_feeds.md`](archive/126_sealed_uistate_paginated_feeds.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md) |
+| **127** | Detail & Multi-Stream Sealed States (`PhotoDetailsState` & `CollectionDetailState`) | Final | [`127_sealed_uistate_details_and_collection_detail.md`](archive/127_sealed_uistate_details_and_collection_detail.md) | [Architecture](../wiki/architecture-and-modules.md), [Performance](../wiki/performance-and-memory.md), [Business Rules](../wiki/business-rules.md) |
 
 ---
 

@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -71,6 +72,7 @@ import coil3.request.crossfade
 import com.example.imagefeed.android.R
 import com.example.imagefeed.android.adaptive.calculateGridColumns
 import com.example.imagefeed.android.adaptive.calculatePhotoItemWidthPx
+import com.example.imagefeed.android.components.ErrorView
 import com.example.imagefeed.android.components.PhotoCard
 import com.example.imagefeed.android.designsystem.LocalAppSharedTransition
 import com.example.imagefeed.android.designsystem.PreviewScaffold
@@ -79,6 +81,7 @@ import com.example.imagefeed.android.preview.FeaturePreviewFixtures
 import com.example.imagefeed.android.theme.ExpressiveLoadingIndicator
 import com.example.imagefeed.android.theme.ExpressiveWavyProgressIndicator
 import com.example.imagefeed.android.util.bounceClick
+import com.example.imagefeed.android.util.localizedMessage
 import com.example.imagefeed.android.util.rememberBlurHashPlaceholder
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.PhotoCollection
@@ -87,6 +90,9 @@ import com.example.imagefeed.presentation.collection.CollectionDetailEffect
 import com.example.imagefeed.presentation.collection.CollectionDetailIntent
 import com.example.imagefeed.presentation.collection.CollectionDetailState
 import com.example.imagefeed.presentation.collection.CollectionDetailViewModel
+import com.example.imagefeed.presentation.collection.CollectionHeaderState
+import com.example.imagefeed.presentation.collection.CollectionPhotosState
+import com.example.imagefeed.presentation.mvi.PaginationState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import com.example.imagefeed.android.core.ui.R as CoreUiR
@@ -100,7 +106,7 @@ fun CollectionDetailScreen(
     onCollectionClick: (String) -> Unit,
     onUserClick: (User) -> Unit = {},
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle(initialValue = CollectionDetailState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -114,8 +120,11 @@ fun CollectionDetailScreen(
     val gridState = rememberLazyStaggeredGridState()
 
     // Determine when to trigger infinite pre-fetching
-    val currentLoading by rememberUpdatedState(state.isLoadingPhotos)
-    val currentHasReachedEnd by rememberUpdatedState(state.hasReachedEnd)
+    val canLoadMore by rememberUpdatedState(
+        (state.photos as? CollectionPhotosState.Content)?.let {
+            !state.isRefreshing && it.pagination == PaginationState.Idle
+        } == true,
+    )
 
     LaunchedEffect(gridState) {
         snapshotFlow {
@@ -124,7 +133,7 @@ fun CollectionDetailScreen(
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             totalItems > 0 && lastVisible >= totalItems - 5
         }.distinctUntilChanged()
-            .filter { shouldLoad -> shouldLoad && !currentLoading && !currentHasReachedEnd }
+            .filter { shouldLoad -> shouldLoad && canLoadMore }
             .collect {
                 viewModel.dispatch(CollectionDetailIntent.LoadNextPage)
             }
@@ -137,6 +146,8 @@ fun CollectionDetailScreen(
         onPhotoClick = onPhotoClick,
         onCollectionClick = onCollectionClick,
         onUserClick = onUserClick,
+        onRetryHeader = { viewModel.dispatch(CollectionDetailIntent.LoadCollection) },
+        onRetryPhotos = { viewModel.dispatch(CollectionDetailIntent.Refresh) },
     )
 }
 
@@ -147,8 +158,11 @@ fun CollectionDetailScreenContent(
     onPhotoClick: (Photo) -> Unit,
     onCollectionClick: (String) -> Unit,
     onUserClick: (User) -> Unit = {},
+    onRetryHeader: () -> Unit = {},
+    onRetryPhotos: () -> Unit = {},
     gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
 ) {
+    val loadedHeader = state.header as? CollectionHeaderState.Loaded
     // Scroll-linked header feathering: 0f at rest, 1f once the cover has scrolled away (read in draw/layer phases only).
     val collapseProgress: () -> Float = {
         if (gridState.firstVisibleItemIndex > 0) {
@@ -178,7 +192,7 @@ fun CollectionDetailScreenContent(
                         modifier = Modifier.graphicsLayer { alpha = collapseProgress() },
                     ) {
                         Text(
-                            text = state.collection?.title ?: stringResource(R.string.collection_detail_title_fallback),
+                            text = loadedHeader?.collection?.title ?: stringResource(R.string.collection_detail_title_fallback),
                             style =
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
@@ -188,7 +202,7 @@ fun CollectionDetailScreenContent(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.widthIn(max = 200.dp),
                         )
-                        state.collection?.let {
+                        loadedHeader?.collection?.let {
                             Text(
                                 text = pluralStringResource(CoreUiR.plurals.collections_photos_count, it.totalPhotos, it.totalPhotos),
                                 style = MaterialTheme.typography.labelSmall,
@@ -210,7 +224,7 @@ fun CollectionDetailScreenContent(
                         containerColor = Color.Transparent,
                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                         navigationIconContentColor =
-                            if (showCollapsedTitle.value) {
+                            if (showCollapsedTitle.value || state.header is CollectionHeaderState.Error) {
                                 MaterialTheme.colorScheme.onSurface
                             } else {
                                 Color.White
@@ -226,7 +240,7 @@ fun CollectionDetailScreenContent(
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(bottom = paddingValues.calculateBottomPadding()), // cover header draws edge-to-edge behind the Satin bar
         ) {
-            if (state.photos.isEmpty() && state.isLoadingPhotos && state.isHeaderLoading) {
+            if (state.header is CollectionHeaderState.Loading && state.photos is CollectionPhotosState.Loading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     ExpressiveLoadingIndicator()
                 }
@@ -244,70 +258,132 @@ fun CollectionDetailScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalItemSpacing = 8.dp,
                 ) {
-                    // Header Item: Spans full width
-                    item(span = StaggeredGridItemSpan.FullLine, contentType = "header") {
-                        CollectionDetailHeader(
-                            collection = state.collection,
-                            onUserClick = onUserClick,
-                        )
-                    }
-
-                    // Related Collections Carousel: Spans full width
-                    if (state.related.isNotEmpty()) {
-                        item(span = StaggeredGridItemSpan.FullLine, contentType = "related_carousel") {
-                            RelatedCollectionsCarousel(
-                                related = state.related,
-                                onCollectionClick = onCollectionClick,
-                            )
+                    when (val header = state.header) {
+                        is CollectionHeaderState.Loading -> {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "header_loading") {
+                                CollectionHeaderLoadingPlaceholder()
+                            }
+                        }
+                        is CollectionHeaderState.Loaded -> {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "header") {
+                                CollectionDetailHeader(
+                                    collection = header.collection,
+                                    onUserClick = onUserClick,
+                                )
+                            }
+                            if (header.related.isNotEmpty()) {
+                                item(span = StaggeredGridItemSpan.FullLine, contentType = "related_carousel") {
+                                    RelatedCollectionsCarousel(
+                                        related = header.related,
+                                        onCollectionClick = onCollectionClick,
+                                    )
+                                }
+                            }
+                        }
+                        is CollectionHeaderState.Error -> {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "header_error") {
+                                CollectionHeaderErrorBanner(
+                                    errorMessage = header.error.localizedMessage(),
+                                    topPadding = paddingValues.calculateTopPadding(),
+                                    onRetry = onRetryHeader,
+                                )
+                            }
                         }
                     }
 
-                    // Title separator for photos list
-                    if (state.photos.isNotEmpty()) {
-                        item(span = StaggeredGridItemSpan.FullLine, contentType = "section_title") {
-                            Text(
-                                text = stringResource(R.string.collection_detail_photos_header),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 8.dp),
-                            )
+                    when (val photos = state.photos) {
+                        is CollectionPhotosState.Loading -> {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "photos_loading") {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(24.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    ExpressiveWavyProgressIndicator()
+                                }
+                            }
                         }
-                    }
-
-                    // Photos grid
-                    itemsIndexed(
-                        state.photos,
-                        key = { _, photo -> photo.id },
-                        contentType = { _, _ -> "photo_card" },
-                    ) { index, photo ->
-                        Box(modifier = Modifier.padding(horizontal = 4.dp)) {
-                            PhotoCard(
-                                index = index,
-                                photo = photo,
-                                itemWidthPx = itemWidthPx,
-                                isTransitionSource = photo.id == selectedPhotoId,
-                                onClick = {
-                                    selectedPhotoId = photo.id
-                                    onPhotoClick(photo)
-                                },
-                                onUserClick = {
-                                    selectedPhotoId = photo.id
-                                    onUserClick(photo.user)
-                                },
-                            )
+                        is CollectionPhotosState.Empty -> {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "photos_empty") {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(32.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.search_empty_results),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
-                    }
+                        is CollectionPhotosState.Error -> {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "photos_error") {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 24.dp),
+                                ) {
+                                    ErrorView(
+                                        error = photos.error.localizedMessage(),
+                                        onRetry = onRetryPhotos,
+                                    )
+                                }
+                            }
+                        }
+                        is CollectionPhotosState.Content -> {
+                            if (photos.photos.isNotEmpty()) {
+                                item(span = StaggeredGridItemSpan.FullLine, contentType = "section_title") {
+                                    Text(
+                                        text = stringResource(R.string.collection_detail_photos_header),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 8.dp),
+                                    )
+                                }
+                            }
 
-                    if (state.isLoadingPhotos) {
-                        item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(24.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                ExpressiveWavyProgressIndicator()
+                            itemsIndexed(
+                                photos.photos,
+                                key = { _, photo -> photo.id },
+                                contentType = { _, _ -> "photo_card" },
+                            ) { index, photo ->
+                                Box(modifier = Modifier.padding(horizontal = 4.dp)) {
+                                    PhotoCard(
+                                        index = index,
+                                        photo = photo,
+                                        itemWidthPx = itemWidthPx,
+                                        isTransitionSource = photo.id == selectedPhotoId,
+                                        onClick = {
+                                            selectedPhotoId = photo.id
+                                            onPhotoClick(photo)
+                                        },
+                                        onUserClick = {
+                                            selectedPhotoId = photo.id
+                                            onUserClick(photo.user)
+                                        },
+                                    )
+                                }
+                            }
+
+                            if (photos.pagination == PaginationState.Loading) {
+                                item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(24.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        ExpressiveWavyProgressIndicator()
+                                    }
+                                }
                             }
                         }
                     }
@@ -317,24 +393,62 @@ fun CollectionDetailScreenContent(
     }
 }
 
+@Composable
+private fun CollectionHeaderLoadingPlaceholder() {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+    )
+}
+
+@Composable
+private fun CollectionHeaderErrorBanner(
+    errorMessage: String,
+    topPadding: androidx.compose.ui.unit.Dp,
+    onRetry: () -> Unit,
+) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = topPadding + 8.dp, start = 16.dp, end = 16.dp, bottom = 8.dp),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = onRetry,
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(stringResource(CoreUiR.string.action_retry))
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun CollectionDetailHeader(
-    collection: PhotoCollection?,
+    collection: PhotoCollection,
     onUserClick: (User) -> Unit = {},
 ) {
     val context = LocalPlatformContext.current
     val sharedTransition = LocalAppSharedTransition.current
-    if (collection == null) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-        )
-        return
-    }
 
     val blurHash = collection.coverPhoto?.blurHash
     val placeholderPainter = rememberBlurHashPlaceholder(blurHash, 16, 12)

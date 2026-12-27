@@ -7,6 +7,7 @@ import com.example.imagefeed.core.network.filterDistinctAgainst
 import com.example.imagefeed.core.network.toAppError
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.presentation.mvi.MviViewModel
+import com.example.imagefeed.presentation.mvi.PaginationState
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -27,6 +28,7 @@ class CollectionDetailViewModel(
 
     private var headerJob: Job? = null
     private var photosJob: Job? = null
+    private var refreshJob: Job? = null
 
     init {
         dispatch(CollectionDetailIntent.LoadCollection)
@@ -44,67 +46,144 @@ class CollectionDetailViewModel(
 
     private fun loadHeaderAndRelated() {
         headerJob?.cancel()
-        updateState { it.copy(isHeaderLoading = true, error = null) }
+        updateState { it.copy(header = CollectionHeaderState.Loading) }
         headerJob =
             viewModelScope.launch {
-                try {
-                    val collectionDetails = repository.getCollection(collectionId)
-                    updateState { it.copy(collection = collectionDetails) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    val appError = e.toAppError()
-                    updateState { it.copy(error = appError) }
-                    sendEffect(CollectionDetailEffect.ShowError(appError))
+                val collectionDetails =
+                    try {
+                        repository.getCollection(collectionId)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val appError = e.toAppError()
+                        updateState { it.copy(header = CollectionHeaderState.Error(appError)) }
+                        sendEffect(CollectionDetailEffect.ShowError(appError))
+                        return@launch
+                    }
+
+                updateState {
+                    it.copy(
+                        header =
+                            CollectionHeaderState.Loaded(
+                                collection = collectionDetails,
+                                isLoadingRelated = true,
+                            ),
+                    )
                 }
 
                 try {
-                    val relatedCollections = repository.getRelatedCollections(collectionId)
-                    updateState {
-                        it.copy(
-                            related = relatedCollections.distinctBy { col -> col.id },
-                            isHeaderLoading = false,
-                        )
+                    val relatedCollections =
+                        repository
+                            .getRelatedCollections(collectionId)
+                            .distinctBy { col -> col.id }
+                    updateState { current ->
+                        current.withLoadedHeader { loaded ->
+                            loaded.copy(related = relatedCollections, isLoadingRelated = false)
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    updateState { it.copy(isHeaderLoading = false) }
+                    updateState { current ->
+                        current.withLoadedHeader { loaded -> loaded.copy(isLoadingRelated = false) }
+                    }
                 }
             }
     }
 
     private fun loadNextPhotosPage() {
-        val currentState = state.value
-        if (currentState.isLoadingPhotos || currentState.hasReachedEnd) return
+        when (val currentPhotos = state.value.photos) {
+            CollectionPhotosState.Loading -> {
+                if (photosJob?.isActive != true) {
+                    loadInitialPhotos()
+                }
+            }
+            is CollectionPhotosState.Content -> {
+                if (currentPhotos.pagination == PaginationState.Idle && !state.value.isRefreshing) {
+                    loadIncrementalPhotosPage(currentPhotos)
+                }
+            }
+            CollectionPhotosState.Empty, is CollectionPhotosState.Error -> Unit
+        }
+    }
 
+    private fun loadInitialPhotos() {
         photosJob?.cancel()
-        updateState { it.copy(isLoadingPhotos = true, error = null) }
+        updateState { it.copy(photos = CollectionPhotosState.Loading) }
         photosJob =
             viewModelScope.launch {
                 try {
-                    val nextPage = if (currentState.photos.isEmpty()) 1 else currentState.photosPage + 1
-                    val newPhotos = repository.getCollectionPhotos(collectionId, page = nextPage, perPage = 15)
+                    val fresh = repository.getCollectionPhotos(collectionId, page = 1, perPage = PAGE_SIZE)
+                    val distinct = fresh.distinctBy { photo -> photo.id }
+                    val nextPhotos =
+                        if (distinct.isEmpty()) {
+                            CollectionPhotosState.Empty
+                        } else {
+                            CollectionPhotosState.Content(
+                                photos = distinct,
+                                page = 1,
+                                pagination =
+                                    if (fresh.size < PAGE_SIZE) {
+                                        PaginationState.EndReached
+                                    } else {
+                                        PaginationState.Idle
+                                    },
+                            )
+                        }
+                    updateState { it.copy(photos = nextPhotos) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val appError = e.toAppError()
+                    updateState { it.copy(photos = CollectionPhotosState.Error(appError)) }
+                    sendEffect(CollectionDetailEffect.ShowError(appError))
+                }
+            }
+    }
 
-                    updateState { current ->
-                        val uniqueNewPhotos = newPhotos.filterDistinctAgainst(current.photos) { photo -> photo.id }
-                        current.copy(
-                            photos = current.photos + uniqueNewPhotos,
-                            isLoadingPhotos = false,
-                            photosPage = nextPage,
-                            hasReachedEnd = newPhotos.size < 15 || (newPhotos.isNotEmpty() && uniqueNewPhotos.isEmpty()),
-                            error = null,
+    private fun loadIncrementalPhotosPage(current: CollectionPhotosState.Content) {
+        updateState { state ->
+            state.withContentPhotos { content ->
+                content.copy(pagination = PaginationState.Loading)
+            }
+        }
+        val nextPage = current.page + 1
+
+        photosJob =
+            viewModelScope.launch {
+                try {
+                    val newPhotos =
+                        repository.getCollectionPhotos(
+                            collectionId,
+                            page = nextPage,
+                            perPage = PAGE_SIZE,
                         )
+                    updateState { state ->
+                        state.withContentPhotos { content ->
+                            val uniqueNew = newPhotos.filterDistinctAgainst(content.photos) { photo -> photo.id }
+                            val endReached =
+                                newPhotos.size < PAGE_SIZE ||
+                                    (newPhotos.isNotEmpty() && uniqueNew.isEmpty())
+                            content.copy(
+                                photos = content.photos + uniqueNew,
+                                page = nextPage,
+                                pagination =
+                                    if (endReached) {
+                                        PaginationState.EndReached
+                                    } else {
+                                        PaginationState.Idle
+                                    },
+                            )
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     val appError = e.toAppError()
-                    updateState {
-                        it.copy(
-                            isLoadingPhotos = false,
-                            error = appError,
-                        )
+                    updateState { state ->
+                        state.withContentPhotos { content ->
+                            content.copy(pagination = PaginationState.Idle)
+                        }
                     }
                     sendEffect(CollectionDetailEffect.ShowError(appError))
                 }
@@ -112,16 +191,24 @@ class CollectionDetailViewModel(
     }
 
     private fun refresh() {
+        refreshJob?.cancel()
+        headerJob?.cancel()
+        photosJob?.cancel()
         updateState {
             it.copy(
-                photos = emptyList(),
-                photosPage = 1,
-                hasReachedEnd = false,
-                error = null,
+                header = CollectionHeaderState.Loading,
+                photos = CollectionPhotosState.Loading,
+                isRefreshing = true,
             )
         }
         loadHeaderAndRelated()
-        loadNextPhotosPage()
+        loadInitialPhotos()
+        refreshJob =
+            viewModelScope.launch {
+                headerJob?.join()
+                photosJob?.join()
+                updateState { it.copy(isRefreshing = false) }
+            }
     }
 
     private fun trackDownload(photo: Photo) {
@@ -132,7 +219,26 @@ class CollectionDetailViewModel(
 
     override fun teardown() {
         super.teardown()
+        refreshJob?.cancel()
         headerJob?.cancel()
         photosJob?.cancel()
+    }
+
+    private inline fun CollectionDetailState.withLoadedHeader(
+        transform: (CollectionHeaderState.Loaded) -> CollectionHeaderState.Loaded,
+    ): CollectionDetailState {
+        val loaded = header as? CollectionHeaderState.Loaded ?: return this
+        return copy(header = transform(loaded))
+    }
+
+    private inline fun CollectionDetailState.withContentPhotos(
+        transform: (CollectionPhotosState.Content) -> CollectionPhotosState.Content,
+    ): CollectionDetailState {
+        val content = photos as? CollectionPhotosState.Content ?: return this
+        return copy(photos = transform(content))
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 15
     }
 }
