@@ -79,15 +79,21 @@ import com.example.imagefeed.android.theme.ExpressiveLoadingIndicator
 import com.example.imagefeed.android.util.CollectionMosaicCardSkeleton
 import com.example.imagefeed.android.util.PhotoGridSkeleton
 import com.example.imagefeed.android.util.localizedMessage
+import com.example.imagefeed.model.AppError
 import com.example.imagefeed.model.CollectionSummary
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.User
+import com.example.imagefeed.presentation.mvi.PaginationState
+import com.example.imagefeed.presentation.search.CollectionSearchTabState
+import com.example.imagefeed.presentation.search.PhotoSearchTabState
+import com.example.imagefeed.presentation.search.SearchColorFilter
 import com.example.imagefeed.presentation.search.SearchFilters
 import com.example.imagefeed.presentation.search.SearchState
 import com.example.imagefeed.presentation.search.SearchTab
 import com.example.imagefeed.presentation.search.UnifiedSearchEffect
 import com.example.imagefeed.presentation.search.UnifiedSearchIntent
 import com.example.imagefeed.presentation.search.UnifiedSearchViewModel
+import com.example.imagefeed.presentation.search.UserSearchTabState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -122,7 +128,7 @@ fun SearchScreen(
     focusConfig: SearchFocusConfig = SearchFocusConfig(),
     callbacks: SearchCallbacks,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle(initialValue = SearchState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -186,7 +192,7 @@ fun SearchScreenContent(
     onQueryChange: (String) -> Unit,
     onSearchSubmit: (String) -> Unit,
     onSetSearchActive: (Boolean) -> Unit,
-    onSelectColor: (String?) -> Unit,
+    onSelectColor: (SearchColorFilter) -> Unit,
     onSelectSearchType: (SearchTab) -> Unit,
     onApplyFilters: (SearchFilters) -> Unit,
     onRefresh: () -> Unit,
@@ -509,8 +515,14 @@ fun SearchScreenContent(
                     }
                 }
             } else {
+                val isRefreshing =
+                    when (state.activeTab) {
+                        SearchTab.PHOTOS -> (state.photos as? PhotoSearchTabState.Content)?.isRefreshing == true
+                        SearchTab.COLLECTIONS -> (state.collections as? CollectionSearchTabState.Content)?.isRefreshing == true
+                        SearchTab.USERS -> (state.users as? UserSearchTabState.Content)?.isRefreshing == true
+                    }
                 SatinPullToRefreshBox(
-                    isRefreshing = state.isRefreshing,
+                    isRefreshing = isRefreshing,
                     onRefresh = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onRefresh()
@@ -518,116 +530,32 @@ fun SearchScreenContent(
                     state = pullToRefreshState,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (state.isLoading) {
-                        when (state.activeTab) {
-                            SearchTab.PHOTOS -> {
-                                Box(modifier = Modifier.padding(top = headerTop)) {
-                                    PhotoGridSkeleton()
-                                }
-                            }
-                            SearchTab.COLLECTIONS -> {
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxSize()
-                                            .padding(
-                                                start = 12.dp,
-                                                top = headerTop + 12.dp,
-                                                end = 12.dp,
-                                                bottom = calculateBottomContentPadding(12.dp),
-                                            ).verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                ) {
-                                    repeat(SKELETON_COLLECTION_COUNT) {
-                                        CollectionMosaicCardSkeleton()
-                                    }
-                                }
-                            }
-                            SearchTab.USERS -> {
-                                Box(
-                                    modifier = Modifier.fillMaxSize().padding(top = headerTop),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    ExpressiveLoadingIndicator()
-                                }
-                            }
-                        }
-                    } else if (state.error != null) {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(top = headerTop)
-                                    .padding(24.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.search_failed),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                    when (state.activeTab) {
+                        SearchTab.PHOTOS ->
+                            PhotoSearchTabContent(
+                                tabState = state.photos,
+                                headerTop = headerTop,
+                                reselectEvents = reselectEvents,
+                                onLoadMore = onLoadMore,
+                                onPhotoClick = onPhotoClick,
+                                onUserClick = onUserClick,
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = state.error?.localizedMessage() ?: "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        SearchTab.COLLECTIONS ->
+                            CollectionSearchTabContent(
+                                tabState = state.collections,
+                                headerTop = headerTop,
+                                reselectEvents = reselectEvents,
+                                onLoadMore = onLoadMore,
+                                onCollectionClick = onCollectionClick,
                             )
-                        }
-                    } else {
-                        // Display content depending on selected Tab
-                        when (state.activeTab) {
-                            SearchTab.PHOTOS -> {
-                                if (state.photos.isEmpty()) {
-                                    Box(modifier = Modifier.padding(top = headerTop)) {
-                                        NoResultsView()
-                                    }
-                                } else {
-                                    PhotosResultGrid(
-                                        photos = state.photos,
-                                        isLoadingMore = state.isLoadingMore,
-                                        hasReachedEnd = state.hasReachedEnd,
-                                        reselectEvents = reselectEvents,
-                                        onLoadMore = onLoadMore,
-                                        onPhotoClick = onPhotoClick,
-                                        onUserClick = onUserClick,
-                                    )
-                                }
-                            }
-                            SearchTab.COLLECTIONS -> {
-                                if (state.collections.isEmpty()) {
-                                    Box(modifier = Modifier.padding(top = headerTop)) {
-                                        NoResultsView()
-                                    }
-                                } else {
-                                    CollectionsResultList(
-                                        collections = state.collections,
-                                        isLoadingMore = state.isLoadingMore,
-                                        hasReachedEnd = state.hasReachedEnd,
-                                        reselectEvents = reselectEvents,
-                                        onLoadMore = onLoadMore,
-                                        onCollectionClick = onCollectionClick,
-                                    )
-                                }
-                            }
-                            SearchTab.USERS -> {
-                                if (state.users.isEmpty()) {
-                                    Box(modifier = Modifier.padding(top = headerTop)) {
-                                        NoResultsView()
-                                    }
-                                } else {
-                                    UsersResultList(
-                                        users = state.users,
-                                        isLoadingMore = state.isLoadingMore,
-                                        hasReachedEnd = state.hasReachedEnd,
-                                        reselectEvents = reselectEvents,
-                                        onLoadMore = onLoadMore,
-                                        onUserClick = onUserClick,
-                                    )
-                                }
-                            }
-                        }
+                        SearchTab.USERS ->
+                            UserSearchTabContent(
+                                tabState = state.users,
+                                headerTop = headerTop,
+                                reselectEvents = reselectEvents,
+                                onLoadMore = onLoadMore,
+                                onUserClick = onUserClick,
+                            )
                     }
                 }
             }
@@ -641,6 +569,161 @@ fun SearchScreenContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PhotoSearchTabContent(
+    tabState: PhotoSearchTabState,
+    headerTop: androidx.compose.ui.unit.Dp,
+    reselectEvents: Flow<Unit>?,
+    onLoadMore: () -> Unit,
+    onPhotoClick: (Photo) -> Unit,
+    onUserClick: (User) -> Unit,
+) {
+    when (tabState) {
+        PhotoSearchTabState.Idle -> Unit
+        PhotoSearchTabState.Loading -> {
+            Box(modifier = Modifier.padding(top = headerTop)) {
+                PhotoGridSkeleton()
+            }
+        }
+        PhotoSearchTabState.Empty -> {
+            Box(modifier = Modifier.padding(top = headerTop)) {
+                NoResultsView()
+            }
+        }
+        is PhotoSearchTabState.Error -> {
+            SearchErrorView(error = tabState.error, headerTop = headerTop)
+        }
+        is PhotoSearchTabState.Content -> {
+            PhotosResultGrid(
+                photos = tabState.photos,
+                isLoadingMore = tabState.pagination == PaginationState.Loading,
+                hasReachedEnd = tabState.pagination == PaginationState.EndReached,
+                reselectEvents = reselectEvents,
+                onLoadMore = onLoadMore,
+                onPhotoClick = onPhotoClick,
+                onUserClick = onUserClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CollectionSearchTabContent(
+    tabState: CollectionSearchTabState,
+    headerTop: androidx.compose.ui.unit.Dp,
+    reselectEvents: Flow<Unit>?,
+    onLoadMore: () -> Unit,
+    onCollectionClick: (CollectionSummary) -> Unit,
+) {
+    when (tabState) {
+        CollectionSearchTabState.Idle -> Unit
+        CollectionSearchTabState.Loading -> {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = 12.dp,
+                            top = headerTop + 12.dp,
+                            end = 12.dp,
+                            bottom = calculateBottomContentPadding(12.dp),
+                        ).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                repeat(SKELETON_COLLECTION_COUNT) {
+                    CollectionMosaicCardSkeleton()
+                }
+            }
+        }
+        CollectionSearchTabState.Empty -> {
+            Box(modifier = Modifier.padding(top = headerTop)) {
+                NoResultsView()
+            }
+        }
+        is CollectionSearchTabState.Error -> {
+            SearchErrorView(error = tabState.error, headerTop = headerTop)
+        }
+        is CollectionSearchTabState.Content -> {
+            CollectionsResultList(
+                collections = tabState.collections,
+                isLoadingMore = tabState.pagination == PaginationState.Loading,
+                hasReachedEnd = tabState.pagination == PaginationState.EndReached,
+                reselectEvents = reselectEvents,
+                onLoadMore = onLoadMore,
+                onCollectionClick = onCollectionClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UserSearchTabContent(
+    tabState: UserSearchTabState,
+    headerTop: androidx.compose.ui.unit.Dp,
+    reselectEvents: Flow<Unit>?,
+    onLoadMore: () -> Unit,
+    onUserClick: (User) -> Unit,
+) {
+    when (tabState) {
+        UserSearchTabState.Idle -> Unit
+        UserSearchTabState.Loading -> {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(top = headerTop),
+                contentAlignment = Alignment.Center,
+            ) {
+                ExpressiveLoadingIndicator()
+            }
+        }
+        UserSearchTabState.Empty -> {
+            Box(modifier = Modifier.padding(top = headerTop)) {
+                NoResultsView()
+            }
+        }
+        is UserSearchTabState.Error -> {
+            SearchErrorView(error = tabState.error, headerTop = headerTop)
+        }
+        is UserSearchTabState.Content -> {
+            UsersResultList(
+                users = tabState.users,
+                isLoadingMore = tabState.pagination == PaginationState.Loading,
+                hasReachedEnd = tabState.pagination == PaginationState.EndReached,
+                reselectEvents = reselectEvents,
+                onLoadMore = onLoadMore,
+                onUserClick = onUserClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchErrorView(
+    error: AppError,
+    headerTop: androidx.compose.ui.unit.Dp,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(top = headerTop)
+                .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.search_failed),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = error.localizedMessage(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

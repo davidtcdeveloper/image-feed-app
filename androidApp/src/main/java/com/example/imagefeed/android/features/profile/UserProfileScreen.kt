@@ -67,6 +67,10 @@ import com.example.imagefeed.android.util.staggeredEntrance
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.model.PhotoCollection
 import com.example.imagefeed.model.User
+import com.example.imagefeed.presentation.mvi.PaginationState
+import com.example.imagefeed.presentation.profile.ProfileCollectionsTabState
+import com.example.imagefeed.presentation.profile.ProfileInsightsState
+import com.example.imagefeed.presentation.profile.ProfilePhotosTabState
 import com.example.imagefeed.presentation.profile.ProfileTab
 import com.example.imagefeed.presentation.profile.UserProfileEffect
 import com.example.imagefeed.presentation.profile.UserProfileIntent
@@ -85,7 +89,7 @@ fun UserProfileScreen(
     onCollectionClick: (PhotoCollection) -> Unit,
     onUserClick: (User) -> Unit = {},
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle(initialValue = UserProfileState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -121,12 +125,13 @@ fun UserProfileScreenContent(
     onUserClick: (User) -> Unit = {},
 ) {
     val context = LocalPlatformContext.current
+    val contentState = state as? UserProfileState.Content
     SatinHeaderScaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = state.user?.name ?: stringResource(R.string.profile_title_fallback),
+                        text = contentState?.user?.name ?: stringResource(R.string.profile_title_fallback),
                         style =
                             MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
@@ -144,7 +149,7 @@ fun UserProfileScreenContent(
                     }
                 },
                 actions = {
-                    state.user?.let { user ->
+                    contentState?.user?.let { user ->
                         IconButton(onClick = {
                             try {
                                 val profileUrl = "${user.links.html}?utm_source=ImageFeedApp&utm_medium=referral"
@@ -177,43 +182,44 @@ fun UserProfileScreenContent(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surface),
         ) {
-            if (state.isHeaderLoading && state.user == null) {
-                Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
-                    UserProfileHeaderSkeleton()
-                }
-            } else if (state.error != null && state.user == null) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(top = paddingValues.calculateTopPadding())
-                            .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = stringResource(R.string.profile_error_loading),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = state.error?.localizedMessage() ?: "",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { onRetry() },
-                    ) {
-                        Text(stringResource(CoreUiR.string.action_retry))
+            when (state) {
+                UserProfileState.Loading -> {
+                    Box(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
+                        UserProfileHeaderSkeleton()
                     }
                 }
-            } else {
-                state.user?.let { user ->
+                is UserProfileState.Error -> {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(top = paddingValues.calculateTopPadding())
+                                .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.profile_error_loading),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = state.error.localizedMessage(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { onRetry() },
+                        ) {
+                            Text(stringResource(CoreUiR.string.action_retry))
+                        }
+                    }
+                }
+                is UserProfileState.Content -> {
                     UserProfileContent(
-                        user = user,
                         state = state,
                         onTabSelect = { onTabSelect(it) },
                         onLoadMore = { onLoadMore() },
@@ -230,8 +236,7 @@ fun UserProfileScreenContent(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun UserProfileContent(
-    user: User,
-    state: UserProfileState,
+    state: UserProfileState.Content,
     onTabSelect: (ProfileTab) -> Unit,
     onLoadMore: () -> Unit,
     onPhotoClick: (Photo) -> Unit,
@@ -239,16 +244,15 @@ fun UserProfileContent(
     onUserClick: (User) -> Unit = {},
 ) {
     val gridState = rememberLazyStaggeredGridState()
-    val currentLoading by rememberUpdatedState(state.isLoadingContent)
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    val currentHasReachedEnd by rememberUpdatedState(
+    val canLoadMore =
         when (state.activeTab) {
-            ProfileTab.PORTFOLIO -> state.portfolioReachedEnd
-            ProfileTab.LIKES -> state.likesReachedEnd
-            ProfileTab.COLLECTIONS -> state.collectionsReachedEnd
-            ProfileTab.INSIGHTS -> true
-        },
-    )
+            ProfileTab.PORTFOLIO -> (state.portfolio as? ProfilePhotosTabState.Loaded)?.pagination == PaginationState.Idle
+            ProfileTab.LIKES -> (state.likes as? ProfilePhotosTabState.Loaded)?.pagination == PaginationState.Idle
+            ProfileTab.COLLECTIONS -> (state.collections as? ProfileCollectionsTabState.Loaded)?.pagination == PaginationState.Idle
+            ProfileTab.INSIGHTS -> false
+        }
+    val currentCanLoadMore by rememberUpdatedState(canLoadMore)
 
     LaunchedEffect(gridState, state.activeTab) {
         snapshotFlow {
@@ -257,7 +261,7 @@ fun UserProfileContent(
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             totalItems > 2 && lastVisible >= totalItems - 6
         }.distinctUntilChanged()
-            .filter { shouldLoad -> shouldLoad && !currentLoading && !currentHasReachedEnd && state.activeTab != ProfileTab.INSIGHTS }
+            .filter { shouldLoad -> shouldLoad && currentCanLoadMore }
             .collect {
                 currentOnLoadMore()
             }
@@ -283,7 +287,7 @@ fun UserProfileContent(
     ) {
         // Sticky Profile Info Card
         item(span = StaggeredGridItemSpan.FullLine, key = "profile_header", contentType = "header") {
-            ProfileHeaderSection(user = user)
+            ProfileHeaderSection(user = state.user)
         }
 
         // Profile Category Tabs
@@ -314,7 +318,7 @@ fun UserProfileContent(
                 Spacer(modifier = Modifier.height(4.dp))
                 ProfileTabSelector(
                     activeTab = state.activeTab,
-                    user = user,
+                    user = state.user,
                     onTabSelect = onTabSelect,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -323,110 +327,90 @@ fun UserProfileContent(
 
         when (state.activeTab) {
             ProfileTab.PORTFOLIO, ProfileTab.LIKES -> {
-                val photos = if (state.activeTab == ProfileTab.PORTFOLIO) state.portfolioPhotos else state.likedPhotos
+                val photosState = if (state.activeTab == ProfileTab.PORTFOLIO) state.portfolio else state.likes
                 val showAttribution = state.activeTab == ProfileTab.LIKES
 
-                if (photos.isEmpty() && state.isLoadingContent) {
-                    items(12, key = { "photo_skeleton_$it" }, contentType = { "photo_skeleton" }) { index ->
-                        PhotoCardSkeleton(aspectRatio = skeletonAspectRatios[index % skeletonAspectRatios.size])
-                    }
-                } else if (photos.isEmpty()) {
-                    item(span = StaggeredGridItemSpan.FullLine, key = "empty_${state.activeTab}", contentType = "empty") {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(48.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.profile_empty_photos),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                when (photosState) {
+                    ProfilePhotosTabState.Idle,
+                    ProfilePhotosTabState.Loading,
+                    -> {
+                        items(12, key = { "photo_skeleton_$it" }, contentType = { "photo_skeleton" }) { index ->
+                            PhotoCardSkeleton(aspectRatio = skeletonAspectRatios[index % skeletonAspectRatios.size])
                         }
                     }
-                } else {
-                    itemsIndexed(
-                        photos,
-                        key = { _, photo -> "${state.activeTab}_${photo.id}" },
-                        contentType = { _, _ -> "photo_card" },
-                    ) { index, photo ->
-                        PhotoCard(
-                            index = index,
-                            photo = photo,
-                            itemWidthPx = itemWidthPx,
-                            isTransitionSource = photo.id == selectedPhotoId,
-                            onClick = {
-                                selectedPhotoId = photo.id
-                                onPhotoClick(photo)
-                            },
-                            onUserClick = { onUserClick(photo.user) },
-                            showAttribution = showAttribution,
-                        )
+                    ProfilePhotosTabState.Empty -> {
+                        item(span = StaggeredGridItemSpan.FullLine, key = "empty_${state.activeTab}", contentType = "empty") {
+                            ProfileTabMessage(text = stringResource(R.string.profile_empty_photos))
+                        }
                     }
+                    is ProfilePhotosTabState.Error -> {
+                        item(span = StaggeredGridItemSpan.FullLine, key = "error_${state.activeTab}", contentType = "error") {
+                            ProfileTabMessage(text = photosState.error.localizedMessage())
+                        }
+                    }
+                    is ProfilePhotosTabState.Loaded -> {
+                        itemsIndexed(
+                            photosState.photos,
+                            key = { _, photo -> "${state.activeTab}_${photo.id}" },
+                            contentType = { _, _ -> "photo_card" },
+                        ) { index, photo ->
+                            PhotoCard(
+                                index = index,
+                                photo = photo,
+                                itemWidthPx = itemWidthPx,
+                                isTransitionSource = photo.id == selectedPhotoId,
+                                onClick = {
+                                    selectedPhotoId = photo.id
+                                    onPhotoClick(photo)
+                                },
+                                onUserClick = { onUserClick(photo.user) },
+                                showAttribution = showAttribution,
+                            )
+                        }
 
-                    if (state.isLoadingContent) {
-                        item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                ExpressiveWavyProgressIndicator()
+                        if (photosState.pagination == PaginationState.Loading) {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
+                                ProfilePaginationLoadingIndicator()
                             }
                         }
                     }
                 }
             }
             ProfileTab.COLLECTIONS -> {
-                val collections = state.collections
-
-                if (collections.isEmpty() && state.isLoadingContent) {
-                    items(3, key = { "col_skeleton_$it" }, contentType = { "col_skeleton" }) {
-                        CollectionMosaicCardSkeleton()
-                    }
-                } else if (collections.isEmpty()) {
-                    item(span = StaggeredGridItemSpan.FullLine, key = "empty_collections", contentType = "empty") {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(48.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.profile_empty_collections),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                when (val collectionsState = state.collections) {
+                    ProfileCollectionsTabState.Idle,
+                    ProfileCollectionsTabState.Loading,
+                    -> {
+                        items(3, key = { "col_skeleton_$it" }, contentType = { "col_skeleton" }) {
+                            CollectionMosaicCardSkeleton()
                         }
                     }
-                } else {
-                    itemsIndexed(
-                        collections,
-                        key = { _, col -> "col_${col.id}" },
-                        contentType = { _, _ -> "collection_card" },
-                    ) { index, col ->
-                        CollectionRowLayout(
-                            collection = col,
-                            modifier = Modifier.staggeredEntrance(index),
-                            onClick = { onCollectionClick(col) },
-                        )
+                    ProfileCollectionsTabState.Empty -> {
+                        item(span = StaggeredGridItemSpan.FullLine, key = "empty_collections", contentType = "empty") {
+                            ProfileTabMessage(text = stringResource(R.string.profile_empty_collections))
+                        }
                     }
+                    is ProfileCollectionsTabState.Error -> {
+                        item(span = StaggeredGridItemSpan.FullLine, key = "error_collections", contentType = "error") {
+                            ProfileTabMessage(text = collectionsState.error.localizedMessage())
+                        }
+                    }
+                    is ProfileCollectionsTabState.Loaded -> {
+                        itemsIndexed(
+                            collectionsState.collections,
+                            key = { _, col -> "col_${col.id}" },
+                            contentType = { _, _ -> "collection_card" },
+                        ) { index, col ->
+                            CollectionRowLayout(
+                                collection = col,
+                                modifier = Modifier.staggeredEntrance(index),
+                                onClick = { onCollectionClick(col) },
+                            )
+                        }
 
-                    if (state.isLoadingContent) {
-                        item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                ExpressiveWavyProgressIndicator()
+                        if (collectionsState.pagination == PaginationState.Loading) {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "loading_indicator") {
+                                ProfilePaginationLoadingIndicator()
                             }
                         }
                     }
@@ -434,14 +418,46 @@ fun UserProfileContent(
             }
             ProfileTab.INSIGHTS -> {
                 item(span = StaggeredGridItemSpan.FullLine, key = "insights_content", contentType = "insights") {
-                    InsightsTabContent(
-                        stats = state.stats,
-                        isLoading = state.isLoadingStats,
-                        error = state.error,
-                    )
+                    when (val insights = state.insights) {
+                        ProfileInsightsState.Idle -> InsightsTabContent(stats = null, isLoading = false, error = null)
+                        ProfileInsightsState.Loading -> InsightsTabContent(stats = null, isLoading = true, error = null)
+                        is ProfileInsightsState.Error -> InsightsTabContent(stats = null, isLoading = false, error = insights.error)
+                        is ProfileInsightsState.Loaded -> InsightsTabContent(stats = insights.stats, isLoading = false, error = null)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileTabMessage(text: String) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ProfilePaginationLoadingIndicator() {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        ExpressiveWavyProgressIndicator()
     }
 }
 

@@ -45,7 +45,10 @@ import androidx.compose.ui.unit.sp
 import com.example.imagefeed.android.R
 import com.example.imagefeed.android.designsystem.PreviewScaffold
 import com.example.imagefeed.android.theme.ConnectedToggleGroup
+import com.example.imagefeed.presentation.search.SearchColorFilter
 import com.example.imagefeed.presentation.search.SearchFilters
+import com.example.imagefeed.presentation.search.SearchOrderBy
+import com.example.imagefeed.presentation.search.SearchOrientationFilter
 
 @Suppress("MagicNumber")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,67 +63,6 @@ fun SearchFiltersSheet(
     var selectedColor by remember { mutableStateOf(filters.color) }
     val haptic = LocalHapticFeedback.current
 
-    val anyLabel = stringResource(R.string.search_filter_color_any)
-    val bwLabel = stringResource(R.string.search_filter_color_bw)
-    val blackLabel = stringResource(R.string.search_filter_color_black)
-    val whiteLabel = stringResource(R.string.search_filter_color_white)
-    val yellowLabel = stringResource(R.string.search_filter_color_yellow)
-    val orangeLabel = stringResource(R.string.search_filter_color_orange)
-    val redLabel = stringResource(R.string.search_filter_color_red)
-    val purpleLabel = stringResource(R.string.search_filter_color_purple)
-    val magentaLabel = stringResource(R.string.search_filter_color_magenta)
-    val greenLabel = stringResource(R.string.search_filter_color_green)
-    val tealLabel = stringResource(R.string.search_filter_color_teal)
-    val blueLabel = stringResource(R.string.search_filter_color_blue)
-
-    val colors =
-        remember(
-            anyLabel,
-            bwLabel,
-            blackLabel,
-            whiteLabel,
-            yellowLabel,
-            orangeLabel,
-            redLabel,
-            purpleLabel,
-            magentaLabel,
-            greenLabel,
-            tealLabel,
-            blueLabel,
-        ) {
-            listOf(
-                Pair(anyLabel, null),
-                Pair(bwLabel, "black_and_white"),
-                Pair(blackLabel, "black"),
-                Pair(whiteLabel, "white"),
-                Pair(yellowLabel, "yellow"),
-                Pair(orangeLabel, "orange"),
-                Pair(redLabel, "red"),
-                Pair(purpleLabel, "purple"),
-                Pair(magentaLabel, "magenta"),
-                Pair(greenLabel, "green"),
-                Pair(tealLabel, "teal"),
-                Pair(blueLabel, "blue"),
-            )
-        }
-
-    val colorHexes =
-        remember {
-            mapOf(
-                "black_and_white" to Color.Gray,
-                "black" to Color.Black,
-                "white" to Color.White,
-                "yellow" to Color(0xFFFFEB3B),
-                "orange" to Color(0xFFFF9800),
-                "red" to Color(0xFFF44336),
-                "purple" to Color(0xFF9C27B0),
-                "magenta" to Color(0xFFE91E63),
-                "green" to Color(0xFF4CAF50),
-                "teal" to Color(0xFF009688),
-                "blue" to Color(0xFF2196F3),
-            )
-        }
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -130,13 +72,11 @@ fun SearchFiltersSheet(
             selectedOrderBy = selectedOrderBy,
             selectedOrientation = selectedOrientation,
             selectedColor = selectedColor,
-            colors = colors,
-            colorHexes = colorHexes,
             onReset = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                selectedOrderBy = "relevant"
-                selectedOrientation = null
-                selectedColor = null
+                selectedOrderBy = SearchOrderBy.RELEVANT
+                selectedOrientation = SearchOrientationFilter.ANY
+                selectedColor = SearchColorFilter.ANY
             },
             onSelectOrderBy = { orderBy ->
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -156,6 +96,7 @@ fun SearchFiltersSheet(
                         orderBy = selectedOrderBy,
                         color = selectedColor,
                         orientation = selectedOrientation,
+                        contentFilter = filters.contentFilter,
                     ),
                 )
                 onDismiss()
@@ -168,15 +109,13 @@ fun SearchFiltersSheet(
 @Suppress("MagicNumber", "LongParameterList")
 @Composable
 private fun SearchFiltersSheetContent(
-    selectedOrderBy: String,
-    selectedOrientation: String?,
-    selectedColor: String?,
-    colors: List<Pair<String, String?>>,
-    colorHexes: Map<String, Color>,
+    selectedOrderBy: SearchOrderBy,
+    selectedOrientation: SearchOrientationFilter,
+    selectedColor: SearchColorFilter,
     onReset: () -> Unit,
-    onSelectOrderBy: (String) -> Unit,
-    onSelectOrientation: (String?) -> Unit,
-    onSelectColor: (String?) -> Unit,
+    onSelectOrderBy: (SearchOrderBy) -> Unit,
+    onSelectOrientation: (SearchOrientationFilter) -> Unit,
+    onSelectColor: (SearchColorFilter) -> Unit,
     onApply: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -221,8 +160,8 @@ private fun SearchFiltersSheetContent(
         ConnectedToggleGroup(
             options =
                 listOf(
-                    "relevant" to stringResource(R.string.search_filter_sort_relevant),
-                    "latest" to stringResource(R.string.search_filter_sort_latest),
+                    SearchOrderBy.RELEVANT to stringResource(R.string.search_filter_sort_relevant),
+                    SearchOrderBy.LATEST to stringResource(R.string.search_filter_sort_latest),
                 ),
             selected = selectedOrderBy,
             onSelect = onSelectOrderBy,
@@ -242,9 +181,9 @@ private fun SearchFiltersSheetContent(
         ConnectedToggleGroup(
             options =
                 listOf(
-                    null to stringResource(R.string.search_filter_orientation_all),
-                    "landscape" to stringResource(R.string.search_filter_orientation_landscape),
-                    "portrait" to stringResource(R.string.search_filter_orientation_portrait),
+                    SearchOrientationFilter.ANY to stringResource(R.string.search_filter_orientation_all),
+                    SearchOrientationFilter.LANDSCAPE to stringResource(R.string.search_filter_orientation_landscape),
+                    SearchOrientationFilter.PORTRAIT to stringResource(R.string.search_filter_orientation_portrait),
                 ),
             selected = selectedOrientation,
             onSelect = onSelectOrientation,
@@ -268,26 +207,25 @@ private fun SearchFiltersSheetContent(
             modifier = Modifier.fillMaxWidth(),
         ) {
             items(
-                items = colors,
-                key = { it.second ?: "any" },
-            ) { pair ->
-                val name = pair.first
-                val value = pair.second
-
+                items = SearchColorFilter.entries,
+                key = { it.name },
+            ) { colorFilter ->
+                val isSelected = selectedColor == colorFilter
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { onSelectColor(value) },
+                    modifier = Modifier.clickable { onSelectColor(colorFilter) },
                 ) {
                     Box(
                         modifier =
                             Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(colorHexes[value] ?: MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .border(
-                                    width = if (selectedColor == value) 2.dp else 1.dp,
+                                .background(
+                                    colorFilter.swatchColor() ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+                                ).border(
+                                    width = if (isSelected) 2.dp else 1.dp,
                                     color =
-                                        if (selectedColor == value) {
+                                        if (isSelected) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.outlineVariant
@@ -296,18 +234,23 @@ private fun SearchFiltersSheetContent(
                                 ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (selectedColor == value) {
+                        if (isSelected) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = stringResource(R.string.content_desc_selected),
-                                tint = if (value == "white" || value == "yellow") Color.Black else Color.White,
+                                tint =
+                                    if (colorFilter == SearchColorFilter.WHITE || colorFilter == SearchColorFilter.YELLOW) {
+                                        Color.Black
+                                    } else {
+                                        Color.White
+                                    },
                                 modifier = Modifier.size(16.dp),
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = name,
+                        text = colorFilter.localizedLabel(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -336,6 +279,40 @@ private fun SearchFiltersSheetContent(
     }
 }
 
+@Suppress("MagicNumber")
+private fun SearchColorFilter.swatchColor(): Color? =
+    when (this) {
+        SearchColorFilter.ANY -> null
+        SearchColorFilter.BLACK_AND_WHITE -> Color.Gray
+        SearchColorFilter.BLACK -> Color.Black
+        SearchColorFilter.WHITE -> Color.White
+        SearchColorFilter.YELLOW -> Color(0xFFFFEB3B)
+        SearchColorFilter.ORANGE -> Color(0xFFFF9800)
+        SearchColorFilter.RED -> Color(0xFFF44336)
+        SearchColorFilter.PURPLE -> Color(0xFF9C27B0)
+        SearchColorFilter.MAGENTA -> Color(0xFFE91E63)
+        SearchColorFilter.GREEN -> Color(0xFF4CAF50)
+        SearchColorFilter.TEAL -> Color(0xFF009688)
+        SearchColorFilter.BLUE -> Color(0xFF2196F3)
+    }
+
+@Composable
+private fun SearchColorFilter.localizedLabel(): String =
+    when (this) {
+        SearchColorFilter.ANY -> stringResource(R.string.search_filter_color_any)
+        SearchColorFilter.BLACK_AND_WHITE -> stringResource(R.string.search_filter_color_bw)
+        SearchColorFilter.BLACK -> stringResource(R.string.search_filter_color_black)
+        SearchColorFilter.WHITE -> stringResource(R.string.search_filter_color_white)
+        SearchColorFilter.YELLOW -> stringResource(R.string.search_filter_color_yellow)
+        SearchColorFilter.ORANGE -> stringResource(R.string.search_filter_color_orange)
+        SearchColorFilter.RED -> stringResource(R.string.search_filter_color_red)
+        SearchColorFilter.PURPLE -> stringResource(R.string.search_filter_color_purple)
+        SearchColorFilter.MAGENTA -> stringResource(R.string.search_filter_color_magenta)
+        SearchColorFilter.GREEN -> stringResource(R.string.search_filter_color_green)
+        SearchColorFilter.TEAL -> stringResource(R.string.search_filter_color_teal)
+        SearchColorFilter.BLUE -> stringResource(R.string.search_filter_color_blue)
+    }
+
 @Preview(showBackground = true, widthDp = 412, fontScale = 1.0f, name = "Search Filters Sheet - Default")
 @Composable
 private fun SearchFiltersSheetPreview() {
@@ -356,20 +333,9 @@ private fun SearchFiltersSheetPreviewContent() {
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             SearchFiltersSheetContent(
-                selectedOrderBy = "relevant",
-                selectedOrientation = null,
-                selectedColor = "blue",
-                colors =
-                    listOf(
-                        stringResource(R.string.search_filter_color_any) to null,
-                        stringResource(R.string.search_filter_color_bw) to "black_and_white",
-                        stringResource(R.string.search_filter_color_blue) to "blue",
-                    ),
-                colorHexes =
-                    mapOf(
-                        "black_and_white" to Color.Gray,
-                        "blue" to Color(0xFF2196F3),
-                    ),
+                selectedOrderBy = SearchOrderBy.RELEVANT,
+                selectedOrientation = SearchOrientationFilter.ANY,
+                selectedColor = SearchColorFilter.BLUE,
                 onReset = {},
                 onSelectOrderBy = {},
                 onSelectOrientation = {},

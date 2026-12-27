@@ -554,36 +554,37 @@ struct SearchFiltersSheetView: View {
     let onApply: (SearchFilters) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    @State private var orderBy = "relevant"
-    @State private var orientation: String?
-    @State private var color: String?
+    @State private var orderBy: SearchOrderBy = .RELEVANT
+    @State private var orientation: SearchOrientationFilter = .ANY
+    @State private var color: SearchColorFilter = .ANY
 
-    private let colors: [(LocalizedStringKey, String?)] = [
-        ("Any", nil),
-        ("B&W", "black_and_white"),
-        ("Black", "black"),
-        ("White", "white"),
-        ("Yellow", "yellow"),
-        ("Orange", "orange"),
-        ("Red", "red"),
-        ("Purple", "purple"),
-        ("Magenta", "magenta"),
-        ("Green", "green"),
-        ("Teal", "teal"),
-        ("Blue", "blue"),
+    private let colorMap: [SearchColorFilter: Color] = [
+        .BLACK_AND_WHITE: .gray,
+        .BLACK: .black,
+        .WHITE: .white,
+        .YELLOW: .yellow,
+        .ORANGE: .orange,
+        .RED: .red,
+        .PURPLE: .purple,
+        .MAGENTA: .pink,
+        .GREEN: .green,
+        .TEAL: .teal,
+        .BLUE: .blue,
     ]
 
-    private let colorMap: [String: Color] = [
-        "black": .black,
-        "white": .white,
-        "yellow": .yellow,
-        "orange": .orange,
-        "red": .red,
-        "purple": .purple,
-        "magenta": .pink,
-        "green": .green,
-        "teal": .teal,
-        "blue": .blue,
+    private let colorLabels: [SearchColorFilter: LocalizedStringKey] = [
+        .ANY: "Any",
+        .BLACK_AND_WHITE: "B&W",
+        .BLACK: "Black",
+        .WHITE: "White",
+        .YELLOW: "Yellow",
+        .ORANGE: "Orange",
+        .RED: "Red",
+        .PURPLE: "Purple",
+        .MAGENTA: "Magenta",
+        .GREEN: "Green",
+        .TEAL: "Teal",
+        .BLUE: "Blue",
     ]
 
     init(filters: SearchFilters, onApply: @escaping (SearchFilters) -> Void) {
@@ -606,9 +607,9 @@ struct SearchFiltersSheetView: View {
                         .glassVibrancy(.primary)
                     Spacer()
                     Button("RESET") {
-                        orderBy = "relevant"
-                        orientation = nil
-                        color = nil
+                        orderBy = .RELEVANT
+                        orientation = .ANY
+                        color = .ANY
                     }
                     .font(.subheadline.weight(.bold))
                     .glassVibrancy(.secondary)
@@ -621,11 +622,11 @@ struct SearchFiltersSheetView: View {
                         .tracking(1)
 
                     HStack(spacing: 8) {
-                        FilterButtonView(title: "RELEVANT", isSelected: orderBy == "relevant") {
-                            orderBy = "relevant"
+                        FilterButtonView(title: "RELEVANT", isSelected: orderBy == .RELEVANT) {
+                            orderBy = .RELEVANT
                         }
-                        FilterButtonView(title: "LATEST", isSelected: orderBy == "latest") {
-                            orderBy = "latest"
+                        FilterButtonView(title: "LATEST", isSelected: orderBy == .LATEST) {
+                            orderBy = .LATEST
                         }
                     }
                 }
@@ -637,14 +638,14 @@ struct SearchFiltersSheetView: View {
                         .tracking(1)
 
                     HStack(spacing: 8) {
-                        FilterButtonView(title: "ALL", isSelected: orientation == nil) {
-                            orientation = nil
+                        FilterButtonView(title: "ALL", isSelected: orientation == .ANY) {
+                            orientation = .ANY
                         }
-                        FilterButtonView(title: "LANDSCAPE", isSelected: orientation == "landscape") {
-                            orientation = "landscape"
+                        FilterButtonView(title: "LANDSCAPE", isSelected: orientation == .LANDSCAPE) {
+                            orientation = .LANDSCAPE
                         }
-                        FilterButtonView(title: "PORTRAIT", isSelected: orientation == "portrait") {
-                            orientation = "portrait"
+                        FilterButtonView(title: "PORTRAIT", isSelected: orientation == .PORTRAIT) {
+                            orientation = .PORTRAIT
                         }
                     }
                 }
@@ -657,24 +658,21 @@ struct SearchFiltersSheetView: View {
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
-                            ForEach(0..<colors.count, id: \.self) { idx in
-                                let name = colors[idx].0
-                                let val = colors[idx].1
-
+                            ForEach(SearchColorFilter.allCases, id: \.self) { colorFilter in
                                 Button {
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                        color = val
+                                        color = colorFilter
                                     }
                                 } label: {
                                     VStack(spacing: 4) {
                                         Circle()
-                                            .fill(val == "black_and_white" ? .gray : (colorMap[val ?? ""] ?? GlassTheme.surfaceBackgroundColor))
+                                            .fill(colorMap[colorFilter] ?? GlassTheme.surfaceBackgroundColor)
                                             .frame(width: 32, height: 32)
                                             .overlay(
                                                 Circle()
-                                                    .stroke(Color.primary, lineWidth: color == val ? 2 : 0.5))
-                                            .scaleEffect(color == val ? 1.15 : 1.0)
-                                        Text(name)
+                                                    .stroke(Color.primary, lineWidth: color == colorFilter ? 2 : 0.5))
+                                            .scaleEffect(color == colorFilter ? 1.15 : 1.0)
+                                        Text(colorLabels[colorFilter] ?? "Any")
                                             .font(.caption2)
                                             .glassVibrancy(.secondary)
                                     }

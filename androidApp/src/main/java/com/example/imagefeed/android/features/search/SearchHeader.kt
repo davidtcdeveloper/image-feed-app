@@ -46,6 +46,7 @@ import com.example.imagefeed.android.components.PillTabItem
 import com.example.imagefeed.android.components.PillTabRow
 import com.example.imagefeed.android.theme.ExpressiveShapeTokens
 import com.example.imagefeed.android.theme.MorphPolygonShape
+import com.example.imagefeed.presentation.search.SearchColorFilter
 import com.example.imagefeed.presentation.search.SearchTab
 
 private val SwatchMorph =
@@ -57,26 +58,14 @@ private val SwatchMorph =
 @Suppress("MagicNumber")
 @Composable
 fun SearchColorDial(
-    selectedColor: String?,
-    onSelectColor: (String?) -> Unit,
+    selectedColor: SearchColorFilter,
+    onSelectColor: (SearchColorFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
     val colors =
         remember {
-            listOf(
-                "black_and_white",
-                "black",
-                "white",
-                "yellow",
-                "orange",
-                "red",
-                "purple",
-                "magenta",
-                "green",
-                "teal",
-                "blue",
-            )
+            SearchColorFilter.entries.filter { it != SearchColorFilter.ANY }
         }
 
     LazyRow(
@@ -85,8 +74,8 @@ fun SearchColorDial(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(colors, key = { it }) { colorKey ->
-            val isSelected = selectedColor == colorKey
+        items(colors, key = { it.name }) { colorFilter ->
+            val isSelected = selectedColor == colorFilter
             val ringBorderWidth by animateDpAsState(
                 targetValue = if (isSelected) 2.dp else 0.dp,
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -111,38 +100,38 @@ fun SearchColorDial(
             )
 
             val brush =
-                remember(colorKey) {
-                    when (colorKey) {
-                        "black_and_white" ->
+                remember(colorFilter) {
+                    when (colorFilter) {
+                        SearchColorFilter.ANY -> SolidColor(Color.Gray)
+                        SearchColorFilter.BLACK_AND_WHITE ->
                             Brush.linearGradient(listOf(Color(0xFF1A1A1A), Color(0xFFF0F0F0)))
-                        "black" -> SolidColor(Color.Black)
-                        "white" -> SolidColor(Color.White)
-                        "yellow" -> SolidColor(Color(0xFFFFEB3B))
-                        "orange" -> SolidColor(Color(0xFFFF9800))
-                        "red" -> SolidColor(Color(0xFFF44336))
-                        "purple" -> SolidColor(Color(0xFF9C27B0))
-                        "magenta" -> SolidColor(Color(0xFFE91E63))
-                        "green" -> SolidColor(Color(0xFF4CAF50))
-                        "teal" -> SolidColor(Color(0xFF009688))
-                        "blue" -> SolidColor(Color(0xFF2196F3))
-                        else -> SolidColor(Color.Gray)
+                        SearchColorFilter.BLACK -> SolidColor(Color.Black)
+                        SearchColorFilter.WHITE -> SolidColor(Color.White)
+                        SearchColorFilter.YELLOW -> SolidColor(Color(0xFFFFEB3B))
+                        SearchColorFilter.ORANGE -> SolidColor(Color(0xFFFF9800))
+                        SearchColorFilter.RED -> SolidColor(Color(0xFFF44336))
+                        SearchColorFilter.PURPLE -> SolidColor(Color(0xFF9C27B0))
+                        SearchColorFilter.MAGENTA -> SolidColor(Color(0xFFE91E63))
+                        SearchColorFilter.GREEN -> SolidColor(Color(0xFF4CAF50))
+                        SearchColorFilter.TEAL -> SolidColor(Color(0xFF009688))
+                        SearchColorFilter.BLUE -> SolidColor(Color(0xFF2196F3))
                     }
                 }
 
             val colorLabel =
-                when (colorKey) {
-                    "black_and_white" -> stringResource(R.string.search_filter_color_bw)
-                    "black" -> stringResource(R.string.search_filter_color_black)
-                    "white" -> stringResource(R.string.search_filter_color_white)
-                    "yellow" -> stringResource(R.string.search_filter_color_yellow)
-                    "orange" -> stringResource(R.string.search_filter_color_orange)
-                    "red" -> stringResource(R.string.search_filter_color_red)
-                    "purple" -> stringResource(R.string.search_filter_color_purple)
-                    "magenta" -> stringResource(R.string.search_filter_color_magenta)
-                    "green" -> stringResource(R.string.search_filter_color_green)
-                    "teal" -> stringResource(R.string.search_filter_color_teal)
-                    "blue" -> stringResource(R.string.search_filter_color_blue)
-                    else -> colorKey
+                when (colorFilter) {
+                    SearchColorFilter.ANY -> stringResource(R.string.search_filter_color_any)
+                    SearchColorFilter.BLACK_AND_WHITE -> stringResource(R.string.search_filter_color_bw)
+                    SearchColorFilter.BLACK -> stringResource(R.string.search_filter_color_black)
+                    SearchColorFilter.WHITE -> stringResource(R.string.search_filter_color_white)
+                    SearchColorFilter.YELLOW -> stringResource(R.string.search_filter_color_yellow)
+                    SearchColorFilter.ORANGE -> stringResource(R.string.search_filter_color_orange)
+                    SearchColorFilter.RED -> stringResource(R.string.search_filter_color_red)
+                    SearchColorFilter.PURPLE -> stringResource(R.string.search_filter_color_purple)
+                    SearchColorFilter.MAGENTA -> stringResource(R.string.search_filter_color_magenta)
+                    SearchColorFilter.GREEN -> stringResource(R.string.search_filter_color_green)
+                    SearchColorFilter.TEAL -> stringResource(R.string.search_filter_color_teal)
+                    SearchColorFilter.BLUE -> stringResource(R.string.search_filter_color_blue)
                 }
 
             Box(
@@ -156,7 +145,7 @@ fun SearchColorDial(
                         }.clip(CircleShape)
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val target = if (isSelected) null else colorKey
+                            val target = if (isSelected) SearchColorFilter.ANY else colorFilter
                             onSelectColor(target)
                         },
                 contentAlignment = Alignment.Center,
@@ -172,7 +161,7 @@ fun SearchColorDial(
                             ).padding(ringPadding)
                             .clip(swatchShape)
                             .then(
-                                if (colorKey == "white" && !isSelected) {
+                                if (colorFilter == SearchColorFilter.WHITE && !isSelected) {
                                     Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                                 } else {
                                     Modifier
@@ -184,7 +173,12 @@ fun SearchColorDial(
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = if (colorKey == "white" || colorKey == "yellow") Color.Black else Color.White,
+                            tint =
+                                if (colorFilter == SearchColorFilter.WHITE || colorFilter == SearchColorFilter.YELLOW) {
+                                    Color.Black
+                                } else {
+                                    Color.White
+                                },
                             modifier = Modifier.size(14.dp),
                         )
                     }

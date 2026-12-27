@@ -430,7 +430,7 @@ extension UIPreviewFixtures {
         case .searchFilters:
             return AnyView(
                 SearchFiltersSheetView(
-                    filters: SearchFilters(orderBy: "relevant", color: nil, orientation: nil, contentFilter: "low"),
+                    filters: SearchFilters(),
                     onApply: { _ in })
                     .environment(\.isUISnapshotMode, true))
 

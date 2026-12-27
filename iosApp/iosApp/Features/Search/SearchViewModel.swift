@@ -69,27 +69,140 @@ final class SearchViewModel {
         }
     }
 
+    private struct SearchTabMetrics {
+        let isLoading: Bool
+        let isLoadingMore: Bool
+        let isRefreshing: Bool
+        let hasReachedEnd: Bool
+        let error: String?
+    }
+
+    private func unpackPagination(_ pagination: PaginationState) -> (isLoadingMore: Bool, hasReachedEnd: Bool) {
+        switch pagination.sealedType() {
+        case .idle:
+            (false, false)
+        case .loading:
+            (true, false)
+        case .endReached:
+            (false, true)
+        }
+    }
+
+    private func unpackContentMetrics(isRefreshing: Bool, pagination: PaginationState) -> SearchTabMetrics {
+        let (isLoadingMore, hasReachedEnd) = unpackPagination(pagination)
+        return SearchTabMetrics(
+            isLoading: false,
+            isLoadingMore: isLoadingMore,
+            isRefreshing: isRefreshing,
+            hasReachedEnd: hasReachedEnd,
+            error: nil)
+    }
+
+    private func unpackPhotos(_ tabState: PhotoSearchTabState) -> SearchTabMetrics {
+        switch tabState.sealedType() {
+        case .idle:
+            setIfChanged(\.photos, to: [])
+            return SearchTabMetrics(isLoading: false, isLoadingMore: false, isRefreshing: false, hasReachedEnd: false, error: nil)
+        case .loading:
+            setIfChanged(\.photos, to: [])
+            return SearchTabMetrics(isLoading: true, isLoadingMore: false, isRefreshing: false, hasReachedEnd: false, error: nil)
+        case .empty:
+            setIfChanged(\.photos, to: [])
+            return SearchTabMetrics(isLoading: false, isLoadingMore: false, isRefreshing: false, hasReachedEnd: true, error: nil)
+        case .error(let errorState):
+            setIfChanged(\.photos, to: [])
+            return SearchTabMetrics(
+                isLoading: false,
+                isLoadingMore: false,
+                isRefreshing: false,
+                hasReachedEnd: false,
+                error: errorState.value.error.localizedMessage)
+        case .content(let content):
+            setIfChanged(\.photos, to: content.value.photos)
+            return unpackContentMetrics(isRefreshing: content.value.isRefreshing, pagination: content.value.pagination)
+        }
+    }
+
+    private func unpackCollections(_ tabState: CollectionSearchTabState) -> SearchTabMetrics {
+        switch tabState.sealedType() {
+        case .idle:
+            setIfChanged(\.collections, to: [])
+            return SearchTabMetrics(isLoading: false, isLoadingMore: false, isRefreshing: false, hasReachedEnd: false, error: nil)
+        case .loading:
+            setIfChanged(\.collections, to: [])
+            return SearchTabMetrics(isLoading: true, isLoadingMore: false, isRefreshing: false, hasReachedEnd: false, error: nil)
+        case .empty:
+            setIfChanged(\.collections, to: [])
+            return SearchTabMetrics(isLoading: false, isLoadingMore: false, isRefreshing: false, hasReachedEnd: true, error: nil)
+        case .error(let errorState):
+            setIfChanged(\.collections, to: [])
+            return SearchTabMetrics(
+                isLoading: false,
+                isLoadingMore: false,
+                isRefreshing: false,
+                hasReachedEnd: false,
+                error: errorState.value.error.localizedMessage)
+        case .content(let content):
+            setIfChanged(\.collections, to: content.value.collections)
+            return unpackContentMetrics(isRefreshing: content.value.isRefreshing, pagination: content.value.pagination)
+        }
+    }
+
+    private func unpackUsers(_ tabState: UserSearchTabState) -> SearchTabMetrics {
+        switch tabState.sealedType() {
+        case .idle:
+            setIfChanged(\.users, to: [])
+            return SearchTabMetrics(isLoading: false, isLoadingMore: false, isRefreshing: false, hasReachedEnd: false, error: nil)
+        case .loading:
+            setIfChanged(\.users, to: [])
+            return SearchTabMetrics(isLoading: true, isLoadingMore: false, isRefreshing: false, hasReachedEnd: false, error: nil)
+        case .empty:
+            setIfChanged(\.users, to: [])
+            return SearchTabMetrics(isLoading: false, isLoadingMore: false, isRefreshing: false, hasReachedEnd: true, error: nil)
+        case .error(let errorState):
+            setIfChanged(\.users, to: [])
+            return SearchTabMetrics(
+                isLoading: false,
+                isLoadingMore: false,
+                isRefreshing: false,
+                hasReachedEnd: false,
+                error: errorState.value.error.localizedMessage)
+        case .content(let content):
+            setIfChanged(\.users, to: content.value.users)
+            return unpackContentMetrics(isRefreshing: content.value.isRefreshing, pagination: content.value.pagination)
+        }
+    }
+
     private func applyState(_ state: UnifiedSearchState) {
         setIfChanged(\.query, to: state.query)
         setIfChanged(\.isSearchActive, to: state.isSearchActive)
-        setIfChanged(\.isRefreshing, to: state.isRefreshing)
         setIfChanged(\.activeTab, to: state.activeTab)
         setIfChanged(\.filters, to: state.filters)
-        setIfChanged(\.photos, to: state.photos)
-        setIfChanged(\.collections, to: state.collections)
-        setIfChanged(\.users, to: state.users)
-        setIfChanged(\.isLoading, to: state.isLoading)
-        setIfChanged(\.isLoadingMore, to: state.isLoadingMore)
-        setIfChanged(\.error, to: state.error?.localizedMessage)
         setIfChanged(\.searchHistory, to: state.searchHistory)
-        setIfChanged(\.hasReachedEnd, to: state.hasReachedEnd)
+
+        let photosMetrics = unpackPhotos(state.photos)
+        let collectionsMetrics = unpackCollections(state.collections)
+        let usersMetrics = unpackUsers(state.users)
+
+        let activeMetrics = switch state.activeTab {
+        case .PHOTOS:
+            photosMetrics
+        case .COLLECTIONS:
+            collectionsMetrics
+        case .USERS:
+            usersMetrics
+        }
+
+        setIfChanged(\.isLoading, to: activeMetrics.isLoading)
+        setIfChanged(\.isLoadingMore, to: activeMetrics.isLoadingMore)
+        setIfChanged(\.isRefreshing, to: activeMetrics.isRefreshing)
+        setIfChanged(\.hasReachedEnd, to: activeMetrics.hasReachedEnd)
+        setIfChanged(\.error, to: activeMetrics.error)
     }
 
     private func handleEffect(_ effect: UnifiedSearchEffect) {
         switch effect.sealedType() {
-        case .showError(let showError):
-            error = showError.value.error.localizedMessage
-        case .dismissKeyboard, .scrollToTop:
+        case .showError, .dismissKeyboard, .scrollToTop:
             break
         }
     }
@@ -114,7 +227,11 @@ final class SearchViewModel {
         viewModel?.dispatch(intent: UnifiedSearchIntent.SelectSearchType(type: tab))
     }
 
-    func applyFilters(orderBy: String, color: String?, orientation: String?) {
+    func applyFilters(
+        orderBy: SearchOrderBy,
+        color: SearchColorFilter,
+        orientation: SearchOrientationFilter)
+    {
         let newFilters = SearchFilters(
             orderBy: orderBy,
             color: color,

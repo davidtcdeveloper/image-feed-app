@@ -141,6 +141,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **125** | Pure-Sealed UiState Canaries (`FavoritesState` & `RandomPhotoState`) | Final | [`125_sealed_uistate_canaries_favorites_random.md`](archive/125_sealed_uistate_canaries_favorites_random.md) | [Architecture](../wiki/architecture-and-modules.md) |
 | **126** | Paginated Feed Sealed States (`CollectionsFeedState` & `FeedState`) | Final | [`126_sealed_uistate_paginated_feeds.md`](archive/126_sealed_uistate_paginated_feeds.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md) |
 | **127** | Detail & Multi-Stream Sealed States (`PhotoDetailsState` & `CollectionDetailState`) | Final | [`127_sealed_uistate_details_and_collection_detail.md`](archive/127_sealed_uistate_details_and_collection_detail.md) | [Architecture](../wiki/architecture-and-modules.md), [Performance](../wiki/performance-and-memory.md), [Business Rules](../wiki/business-rules.md) |
+| **128** | Multi-Tab Sealed States & Non-Nullable `SearchFilters` Enums (`UserProfileState` & `UnifiedSearchState`) | Final | [`128_sealed_uistate_multitab_and_search_filters.md`](archive/128_sealed_uistate_multitab_and_search_filters.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md) |
 
 ---
 

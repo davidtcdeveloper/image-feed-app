@@ -3,7 +3,7 @@
 * **Status:** Approved
 * **Parent Research:** [`uistate_sealed_class_migration.md`](researches/uistate_sealed_class_migration.md)
 * **Wave:** 5 (Sequential)
-* **Depends On:** `128` ([`128_sealed_uistate_multitab_and_search_filters.md`](128_sealed_uistate_multitab_and_search_filters.md))
+* **Depends On:** `128` ([`128_sealed_uistate_multitab_and_search_filters.md`](archive/128_sealed_uistate_multitab_and_search_filters.md))
 * **Disjoint Ownership:** `config/compose/stability.conf`, `build-logic/convention/**`, `wiki/performance-and-memory.md`, `wiki/architecture-and-modules.md` *(zero Apple files)*
 
 ## Overview / Problem

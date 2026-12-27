@@ -12,11 +12,11 @@ sealed interface UnifiedSearchIntent : UiIntent {
     ) : UnifiedSearchIntent
 
     data class SelectColor(
-        val color: String?,
+        val color: SearchColorFilter,
     ) : UnifiedSearchIntent
 
     data class SelectOrientation(
-        val orientation: String?,
+        val orientation: SearchOrientationFilter,
     ) : UnifiedSearchIntent
 
     data class ApplyFilters(

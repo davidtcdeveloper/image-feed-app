@@ -92,6 +92,12 @@ final class PlatformNavigationShellTests: XCTestCase {
             }
         }
         XCTAssertNotNil(receivedSearchState)
+        XCTAssertEqual(receivedSearchState?.filters.orderBy, .RELEVANT)
+        XCTAssertEqual(receivedSearchState?.filters.color, .ANY)
+        XCTAssertEqual(receivedSearchState?.filters.orientation, .ANY)
+        if case .idle = receivedSearchState?.photos.sealedType() {} else {
+            XCTFail("Expected initial photos tab state to be .idle")
+        }
         searchVm.clear()
     }
 
@@ -147,6 +153,12 @@ final class PlatformNavigationShellTests: XCTestCase {
             makeViewModel: { MetroHelper.shared.getUnifiedSearchViewModel() })
         XCTAssertEqual(wrapper.query, "alpine")
         XCTAssertEqual(wrapper.activeTab, .PHOTOS)
+        XCTAssertEqual(wrapper.filters.orderBy, .RELEVANT)
+        XCTAssertEqual(wrapper.filters.color, .ANY)
+        XCTAssertEqual(wrapper.filters.orientation, .ANY)
+        XCTAssertEqual(SearchColorFilter.allCases.count, 12)
+        XCTAssertEqual(SearchOrientationFilter.allCases.count, 3)
+        XCTAssertEqual(SearchOrderBy.allCases.count, 2)
     }
 
     @MainActor

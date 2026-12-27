@@ -9,8 +9,12 @@ import com.example.imagefeed.presentation.feed.FeedContentState
 import com.example.imagefeed.presentation.feed.FeedState
 import com.example.imagefeed.presentation.feed.TopicsState
 import com.example.imagefeed.presentation.mvi.PaginationState
+import com.example.imagefeed.presentation.profile.ProfilePhotosTabState
 import com.example.imagefeed.presentation.profile.UserProfileState
+import com.example.imagefeed.presentation.search.CollectionSearchTabState
+import com.example.imagefeed.presentation.search.PhotoSearchTabState
 import com.example.imagefeed.presentation.search.SearchState
+import com.example.imagefeed.presentation.search.UserSearchTabState
 
 object FeaturePreviewFixtures {
     val feedState =
@@ -41,10 +45,14 @@ object FeaturePreviewFixtures {
         )
 
     val userProfileState =
-        UserProfileState(
+        UserProfileState.Content(
             user = CorePreviewFixtures.sampleUser1,
-            portfolioPhotos = CorePreviewFixtures.samplePhotos,
-            portfolioReachedEnd = true,
+            portfolio =
+                ProfilePhotosTabState.Loaded(
+                    photos = CorePreviewFixtures.samplePhotos,
+                    page = 1,
+                    pagination = PaginationState.EndReached,
+                ),
         )
 
     val collectionsFeedState =
@@ -62,9 +70,8 @@ object FeaturePreviewFixtures {
     val searchResultsState =
         SearchState(
             query = "alpine",
-            photos = CorePreviewFixtures.samplePhotos,
-            collections = CorePreviewFixtures.sampleCollectionSummaries,
-            users = listOf(CorePreviewFixtures.sampleUser1, CorePreviewFixtures.sampleUser2),
-            isLoading = false,
+            photos = PhotoSearchTabState.Content(photos = CorePreviewFixtures.samplePhotos),
+            collections = CollectionSearchTabState.Content(collections = CorePreviewFixtures.sampleCollectionSummaries),
+            users = UserSearchTabState.Content(users = listOf(CorePreviewFixtures.sampleUser1, CorePreviewFixtures.sampleUser2)),
         )
 }

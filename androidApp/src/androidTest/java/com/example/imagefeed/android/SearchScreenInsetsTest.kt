@@ -62,6 +62,7 @@ import com.example.imagefeed.android.navigation.AppRoute
 import com.example.imagefeed.android.navigation.TOP_LEVEL_DESTINATIONS
 import com.example.imagefeed.android.preview.CorePreviewFixtures
 import com.example.imagefeed.android.preview.FeaturePreviewFixtures
+import com.example.imagefeed.presentation.search.PhotoSearchTabState
 import com.example.imagefeed.presentation.search.SearchTab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -590,7 +591,7 @@ class SearchScreenInsetsTest {
                     state =
                         FeaturePreviewFixtures.searchResultsState.copy(
                             activeTab = activeTab,
-                            photos = scrollablePhotos,
+                            photos = PhotoSearchTabState.Content(photos = scrollablePhotos),
                         ),
                     onQueryChange = {},
                     onSearchSubmit = {},

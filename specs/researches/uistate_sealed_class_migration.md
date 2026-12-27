@@ -9,7 +9,7 @@
   * Wave 1 — [`125_sealed_uistate_canaries_favorites_random.md`](../archive/125_sealed_uistate_canaries_favorites_random.md) (`Depends On: 124`)
   * Wave 2 — [`126_sealed_uistate_paginated_feeds.md`](../archive/126_sealed_uistate_paginated_feeds.md) (`Depends On: 125`)
   * Wave 3 — [`127_sealed_uistate_details_and_collection_detail.md`](../archive/127_sealed_uistate_details_and_collection_detail.md) (`Depends On: 126`)
-  * Wave 4 — [`128_sealed_uistate_multitab_and_search_filters.md`](../128_sealed_uistate_multitab_and_search_filters.md) (`Depends On: 127`)
+  * Wave 4 — [`128_sealed_uistate_multitab_and_search_filters.md`](../archive/128_sealed_uistate_multitab_and_search_filters.md) (`Depends On: 127`)
   * Wave 5 — [`129_android_compose_stability_configuration.md`](../129_android_compose_stability_configuration.md) (`Depends On: 128`)
   * Wave 6 — [`130_sealed_uistate_finalization_and_adr.md`](../130_sealed_uistate_finalization_and_adr.md) (`Depends On: 129`)
 

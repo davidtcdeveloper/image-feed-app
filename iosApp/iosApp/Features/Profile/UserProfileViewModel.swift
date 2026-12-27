@@ -69,24 +69,131 @@ final class UserProfileViewModel {
         }
     }
 
+    private struct TabStatus {
+        let isLoading: Bool
+        let error: String?
+    }
+
+    private func isPaginationLoading(_ pagination: PaginationState) -> Bool {
+        switch pagination.sealedType() {
+        case .idle, .endReached:
+            false
+        case .loading:
+            true
+        }
+    }
+
+    private func unpackPhotosTab(
+        _ tabState: ProfilePhotosTabState,
+        keyPath: ReferenceWritableKeyPath<UserProfileViewModel, [Photo]>) -> TabStatus
+    {
+        switch tabState.sealedType() {
+        case .idle, .empty:
+            setIfChanged(keyPath, to: [])
+            return TabStatus(isLoading: false, error: nil)
+        case .loading:
+            setIfChanged(keyPath, to: [])
+            return TabStatus(isLoading: true, error: nil)
+        case .error(let errorState):
+            setIfChanged(keyPath, to: [])
+            return TabStatus(isLoading: false, error: errorState.value.error.localizedMessage)
+        case .loaded(let loaded):
+            setIfChanged(keyPath, to: loaded.value.photos)
+            return TabStatus(isLoading: isPaginationLoading(loaded.value.pagination), error: nil)
+        }
+    }
+
+    private func unpackCollectionsTab(_ tabState: ProfileCollectionsTabState) -> TabStatus {
+        switch tabState.sealedType() {
+        case .idle, .empty:
+            setIfChanged(\.collections, to: [])
+            return TabStatus(isLoading: false, error: nil)
+        case .loading:
+            setIfChanged(\.collections, to: [])
+            return TabStatus(isLoading: true, error: nil)
+        case .error(let errorState):
+            setIfChanged(\.collections, to: [])
+            return TabStatus(isLoading: false, error: errorState.value.error.localizedMessage)
+        case .loaded(let loaded):
+            setIfChanged(\.collections, to: loaded.value.collections)
+            return TabStatus(isLoading: isPaginationLoading(loaded.value.pagination), error: nil)
+        }
+    }
+
+    private func unpackInsightsTab(_ tabState: ProfileInsightsState) -> TabStatus {
+        switch tabState.sealedType() {
+        case .idle:
+            setIfChanged(\.stats, to: nil)
+            setIfChanged(\.isLoadingStats, to: false)
+            return TabStatus(isLoading: false, error: nil)
+        case .loading:
+            setIfChanged(\.stats, to: nil)
+            setIfChanged(\.isLoadingStats, to: true)
+            return TabStatus(isLoading: true, error: nil)
+        case .loaded(let loaded):
+            setIfChanged(\.stats, to: loaded.value.stats)
+            setIfChanged(\.isLoadingStats, to: false)
+            return TabStatus(isLoading: false, error: nil)
+        case .error(let errorState):
+            setIfChanged(\.stats, to: nil)
+            setIfChanged(\.isLoadingStats, to: false)
+            return TabStatus(isLoading: false, error: errorState.value.error.localizedMessage)
+        }
+    }
+
     private func applyState(_ state: UserProfileState) {
-        setIfChanged(\.user, to: state.user)
-        setIfChanged(\.activeTab, to: state.activeTab)
-        setIfChanged(\.portfolioPhotos, to: state.portfolioPhotos)
-        setIfChanged(\.likedPhotos, to: state.likedPhotos)
-        setIfChanged(\.collections, to: state.collections)
-        setIfChanged(\.stats, to: state.stats)
-        setIfChanged(\.isLoadingContent, to: state.isLoadingContent)
-        setIfChanged(\.isHeaderLoading, to: state.isHeaderLoading)
-        setIfChanged(\.isLoadingStats, to: state.isLoadingStats)
-        setIfChanged(\.error, to: state.error?.localizedMessage)
+        switch state.sealedType() {
+        case .loading:
+            setIfChanged(\.user, to: nil)
+            setIfChanged(\.portfolioPhotos, to: [])
+            setIfChanged(\.likedPhotos, to: [])
+            setIfChanged(\.collections, to: [])
+            setIfChanged(\.stats, to: nil)
+            setIfChanged(\.isHeaderLoading, to: true)
+            setIfChanged(\.isLoadingContent, to: false)
+            setIfChanged(\.isLoadingStats, to: false)
+            setIfChanged(\.error, to: nil)
+        case .error(let errorState):
+            setIfChanged(\.user, to: nil)
+            setIfChanged(\.portfolioPhotos, to: [])
+            setIfChanged(\.likedPhotos, to: [])
+            setIfChanged(\.collections, to: [])
+            setIfChanged(\.stats, to: nil)
+            setIfChanged(\.isHeaderLoading, to: false)
+            setIfChanged(\.isLoadingContent, to: false)
+            setIfChanged(\.isLoadingStats, to: false)
+            setIfChanged(\.error, to: errorState.value.error.localizedMessage)
+        case .content(let content):
+            let value = content.value
+            setIfChanged(\.user, to: value.user)
+            setIfChanged(\.activeTab, to: value.activeTab)
+            setIfChanged(\.isHeaderLoading, to: false)
+
+            let portfolioStatus = unpackPhotosTab(value.portfolio, keyPath: \.portfolioPhotos)
+            let likesStatus = unpackPhotosTab(value.likes, keyPath: \.likedPhotos)
+            let collectionsStatus = unpackCollectionsTab(value.collections)
+            let insightsStatus = unpackInsightsTab(value.insights)
+
+            switch value.activeTab {
+            case .PORTFOLIO:
+                setIfChanged(\.isLoadingContent, to: portfolioStatus.isLoading)
+                setIfChanged(\.error, to: portfolioStatus.error)
+            case .LIKES:
+                setIfChanged(\.isLoadingContent, to: likesStatus.isLoading)
+                setIfChanged(\.error, to: likesStatus.error)
+            case .COLLECTIONS:
+                setIfChanged(\.isLoadingContent, to: collectionsStatus.isLoading)
+                setIfChanged(\.error, to: collectionsStatus.error)
+            case .INSIGHTS:
+                setIfChanged(\.isLoadingContent, to: false)
+                setIfChanged(\.error, to: insightsStatus.error)
+            }
+        }
     }
 
     private func handleEffect(_ effect: UserProfileEffect) {
         switch effect.sealedType() {
-        case .showError(let showError):
-            error = showError.value.error.localizedMessage
-        case .navigateBack:
+        case .showError, .navigateBack:
             break
         }
     }
