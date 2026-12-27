@@ -166,16 +166,19 @@ final class FeedViewModel {
                         assertionFailure("Expected RandomPhotoState, got \(type(of: rawState))")
                         continue
                     }
-                    if let photo = state.photo {
-                        onSeedPhotoPreview?(photo)
+                    switch state.sealedType() {
+                    case .idle, .loading:
+                        continue
+                    case .loaded(let loaded):
+                        onSeedPhotoPreview?(loaded.value.photo)
                         didComplete = true
-                        completion(photo.id)
-                        break
-                    } else if let error = state.error {
-                        print("Failed to load random photo on shake: \(error)")
+                        completion(loaded.value.photo.id)
+                        return
+                    case .error(let errorState):
+                        print("Failed to load random photo on shake: \(errorState.value.error)")
                         didComplete = true
                         completion(nil)
-                        break
+                        return
                     }
                 }
             } catch {}

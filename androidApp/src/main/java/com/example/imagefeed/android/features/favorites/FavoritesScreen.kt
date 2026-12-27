@@ -77,7 +77,7 @@ fun FavoritesScreen(
     onPhotoClick: (Photo) -> Unit,
     onUserClick: (User) -> Unit,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle(initialValue = FavoritesState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyStaggeredGridState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -171,107 +171,111 @@ fun FavoritesScreenContent(
                     .fillMaxSize()
                     .padding(bottom = paddingValues.calculateBottomPadding()),
         ) {
-            if (state.isLoading) {
-                ExpressiveLoadingIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (state.photos.isEmpty()) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(top = paddingValues.calculateTopPadding())
-                            .padding(horizontal = 32.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
+            when (state) {
+                FavoritesState.Loading -> {
+                    ExpressiveLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+                FavoritesState.Empty -> {
+                    Column(
                         modifier =
                             Modifier
-                                .size(88.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = ExpressiveShapeTokens.SoftScallopShape,
-                                ),
-                        contentAlignment = Alignment.Center,
+                                .fillMaxSize()
+                                .padding(top = paddingValues.calculateTopPadding())
+                                .padding(horizontal = 32.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.BookmarkBorder,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(40.dp),
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(88.dp)
+                                    .background(
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        shape = ExpressiveShapeTokens.SoftScallopShape,
+                                    ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BookmarkBorder,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(40.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(R.string.favorites_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.favorites_empty_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(R.string.favorites_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.favorites_empty_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
                 }
-            } else {
-                val itemWidthPx = calculatePhotoItemWidthPx()
-                var selectedPhotoId by rememberSaveable { mutableStateOf<String?>(null) }
+                is FavoritesState.Content -> {
+                    val itemWidthPx = calculatePhotoItemWidthPx()
+                    var selectedPhotoId by rememberSaveable { mutableStateOf<String?>(null) }
 
-                LazyVerticalStaggeredGrid(
-                    columns = calculateGridColumns(),
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            start = 8.dp,
-                            top = paddingValues.calculateTopPadding() + 8.dp,
-                            end = 8.dp,
-                            bottom = calculateBottomContentPadding(8.dp),
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalItemSpacing = 8.dp,
-                ) {
-                    itemsIndexed(
-                        state.photos,
-                        key = { _, photo -> photo.id },
-                        contentType = { _, _ -> "photo_card" },
-                    ) { index, photo ->
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            PhotoCard(
-                                index = index,
-                                photo = photo,
-                                itemWidthPx = itemWidthPx,
-                                isTransitionSource = photo.id == selectedPhotoId,
-                                onClick = {
-                                    selectedPhotoId = photo.id
-                                    onPhotoClick(photo)
-                                },
-                                onUserClick = {
-                                    selectedPhotoId = photo.id
-                                    onUserClick(photo.user)
-                                },
-                            )
-                            IconButton(
-                                onClick = {
-                                    onRemoveFavorite(photo.id)
-                                },
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(6.dp)
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.Black.copy(alpha = 0.55f)),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Bookmark,
-                                    contentDescription = stringResource(CoreUiR.string.details_bookmark_remove),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
+                    LazyVerticalStaggeredGrid(
+                        columns = calculateGridColumns(),
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            PaddingValues(
+                                start = 8.dp,
+                                top = paddingValues.calculateTopPadding() + 8.dp,
+                                end = 8.dp,
+                                bottom = calculateBottomContentPadding(8.dp),
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalItemSpacing = 8.dp,
+                    ) {
+                        itemsIndexed(
+                            state.photos,
+                            key = { _, photo -> photo.id },
+                            contentType = { _, _ -> "photo_card" },
+                        ) { index, photo ->
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                PhotoCard(
+                                    index = index,
+                                    photo = photo,
+                                    itemWidthPx = itemWidthPx,
+                                    isTransitionSource = photo.id == selectedPhotoId,
+                                    onClick = {
+                                        selectedPhotoId = photo.id
+                                        onPhotoClick(photo)
+                                    },
+                                    onUserClick = {
+                                        selectedPhotoId = photo.id
+                                        onUserClick(photo.user)
+                                    },
                                 )
+                                IconButton(
+                                    onClick = {
+                                        onRemoveFavorite(photo.id)
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(6.dp)
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.Black.copy(alpha = 0.55f)),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Bookmark,
+                                        contentDescription = stringResource(CoreUiR.string.details_bookmark_remove),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -299,7 +303,7 @@ fun FavoritesScreenPopulatedPreview() {
 fun FavoritesScreenEmptyPreview() {
     PreviewScaffold(widthDp = 412, heightDp = 892, darkTheme = false) { _, _ ->
         FavoritesScreenContent(
-            state = FavoritesState(isLoading = false),
+            state = FavoritesState.Empty,
             onRemoveFavorite = {},
             onPhotoClick = {},
             onUserClick = {},
@@ -312,7 +316,7 @@ fun FavoritesScreenEmptyPreview() {
 fun FavoritesScreenEmptyDarkPreview() {
     PreviewScaffold(widthDp = 412, heightDp = 892, darkTheme = true) { _, _ ->
         FavoritesScreenContent(
-            state = FavoritesState(isLoading = false),
+            state = FavoritesState.Empty,
             onRemoveFavorite = {},
             onPhotoClick = {},
             onUserClick = {},

@@ -91,12 +91,12 @@ graph TD
   * **Android**: Navigation 3 entries in [`NavigationSections.kt`](../androidApp/src/main/java/com/example/imagefeed/android/navigation/NavigationSections.kt) and [`MainActivity.kt`](../androidApp/src/main/java/com/example/imagefeed/android/MainActivity.kt) own all `MetroHelper` ViewModel factory and preview-seeding calls, scoping ViewModels via `viewModel(key = ...) { MetroHelper.get...() }` inside `rememberViewModelStoreNavEntryDecorator()`. Feature screens under `features/**` have zero `MetroHelper` references.
   * **Apple (`iosApp` / `macosApp`)**: [`AppDependencies.swift`](../iosApp/iosApp/App/AppDependencies.swift) and [`AppNavigationDestinations.swift`](../iosApp/iosApp/Navigation/AppNavigationDestinations.swift) own all `MetroHelper.shared` factory and preview-seeding calls, injecting factory closures and `@Environment(\.previewSeeder)` into `Features/*` and `DesignSystem/`. Views defer KMP ViewModel instantiation out of `View.init` using lazy `@State` initialization (Spec 68); all 7 Swift wrappers (`FeedViewModel`, `CollectionsFeedViewModel`, `CollectionDetailViewModel`, `FavoritesViewModel`, `SearchViewModel`, `UserProfileViewModel`, `PhotoDetailsViewModel`) conform to `@MainActor @Observable final class`, attaching [`MviObservation.swift`](../iosApp/iosApp/Features/Common/MviObservation.swift) which owns `stateTask`/`effectsTask` (with `cancel()` in `deinit`) wrapping `viewModel.state.asAsyncSequence()` and `viewModel.effects.asAsyncSequence()`, while wrappers apply updates granularly via `setIfChanged` and invoke `viewModel.clear()` in `deinit` (calling `viewModelScope.cancel()`, `_effects.close()`, and `teardown()`).
 
-### UiState Sealed Migration Status (Transitive — 0/8 Complete)
+### UiState Sealed Migration Status (Transitive — 2/8 Complete)
 
 | State | Module | Target Pattern | Current Status |
 | :--- | :--- | :--- | :--- |
-| `FavoritesState` | `:feature-favorites` | Pure Top-Level Sealed (`Loading \| Empty \| Content`) | Flat (Pending Wave 1) |
-| `RandomPhotoState` | `:feature-feed` | Pure Top-Level Sealed (`Idle \| Loading \| Loaded \| Error`) | Flat (Pending Wave 1) |
+| [`FavoritesState`](../feature/favorites/src/commonMain/kotlin/com/example/imagefeed/presentation/favorites/FavoritesState.kt) | `:feature-favorites` | Pure Top-Level Sealed (`Loading \| Empty \| Content`) | Sealed (Pure — Wave 1) |
+| [`RandomPhotoState`](../feature/feed/src/commonMain/kotlin/com/example/imagefeed/presentation/random/RandomPhotoState.kt) | `:feature-feed` | Pure Top-Level Sealed (`Idle \| Loading \| Loaded \| Error`) | Sealed (Pure — Wave 1) |
 | `CollectionsFeedState` | `:feature-collections` | Pure Top-Level Sealed (+ `PaginationState`) | Flat (Pending Wave 2) |
 | `FeedState` | `:feature-feed` | Hybrid (shell + sealed `topics` & `feed`) | Flat (Pending Wave 2) |
 | `PhotoDetailsState` | `:feature-details` | Hybrid (`isFavorite` shell + sealed `content`/`detailsSync`/`stats`) | Flat (Pending Wave 3) |

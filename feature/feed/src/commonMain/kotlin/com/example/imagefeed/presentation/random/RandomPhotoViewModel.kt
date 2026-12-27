@@ -18,7 +18,7 @@ class RandomPhotoViewModel(
     private val repository: FeedRepository,
     private val downloadTracker: PhotoDownloadTracker,
     @Assisted private val autoFetchOnInit: Boolean = true,
-) : MviViewModel<RandomPhotoState, RandomPhotoIntent, RandomPhotoEffect>(RandomPhotoState()) {
+) : MviViewModel<RandomPhotoState, RandomPhotoIntent, RandomPhotoEffect>(RandomPhotoState.Idle) {
     @AssistedFactory
     interface Factory {
         fun create(autoFetchOnInit: Boolean): RandomPhotoViewModel
@@ -43,47 +43,38 @@ class RandomPhotoViewModel(
         query: String? = null,
         orientation: String? = null,
     ) {
+        if (state.value is RandomPhotoState.Loading) return
         fetchJob?.cancel()
-        updateState { it.copy(isLoading = true, error = null) }
+        updateState { RandomPhotoState.Loading }
 
         fetchJob =
             viewModelScope.launch {
                 try {
                     val photos = repository.getRandomPhotos(orientation = orientation, query = query, count = 1)
                     val photo = photos.firstOrNull()
-                    updateState {
-                        it.copy(
-                            photo = photo,
-                            isLoading = false,
-                            error = null,
-                        )
-                    }
                     if (photo != null) {
+                        updateState { RandomPhotoState.Loaded(photo) }
                         sendEffect(RandomPhotoEffect.PhotoFetched(photo.id))
                     } else {
                         val error = AppError.NotFound
-                        updateState { it.copy(error = error) }
+                        updateState { RandomPhotoState.Error(error) }
                         sendEffect(RandomPhotoEffect.FetchFailed(error))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     val appError = e.toAppError()
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            error = appError,
-                        )
-                    }
+                    updateState { RandomPhotoState.Error(appError) }
                     sendEffect(RandomPhotoEffect.FetchFailed(appError))
                 }
             }
     }
 
     private fun trackDownload() {
-        state.value.photo?.let { photo ->
+        val current = state.value
+        if (current is RandomPhotoState.Loaded) {
             viewModelScope.launch {
-                downloadTracker.trackDownload(photo.links.downloadLocation)
+                downloadTracker.trackDownload(current.photo.links.downloadLocation)
             }
         }
     }

@@ -99,6 +99,7 @@ import com.example.imagefeed.android.util.localizedMessage
 import com.example.imagefeed.di.MetroHelper
 import com.example.imagefeed.presentation.random.RandomPhotoEffect
 import com.example.imagefeed.presentation.random.RandomPhotoIntent
+import com.example.imagefeed.presentation.random.RandomPhotoState
 import com.example.imagefeed.presentation.random.RandomPhotoViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -380,7 +381,7 @@ private fun MainAppShell(
             ExpressiveNavigationRail(
                 destinations = destinationItems,
                 selectedKey = navigationState.topLevelRoute,
-                isRandomLoading = randomPhotoState.isLoading,
+                isRandomLoading = randomPhotoState is RandomPhotoState.Loading,
                 onRandomClick = onRandomClick,
                 onDestinationClick = onDestinationClick,
             )
@@ -439,7 +440,7 @@ private fun RandomPhotoDiscoveryEffects(
 
     DisposableEffect(randomPhotoViewModel) {
         onRegisterShake {
-            if (!randomPhotoViewModel.state.value.isLoading) {
+            if (randomPhotoViewModel.state.value !is RandomPhotoState.Loading) {
                 randomPhotoViewModel.dispatch(RandomPhotoIntent.FetchRandomPhoto())
             }
         }
@@ -453,7 +454,8 @@ private fun RandomPhotoDiscoveryEffects(
         randomPhotoViewModel.effects.collect { effect ->
             when (effect) {
                 is RandomPhotoEffect.PhotoFetched -> {
-                    randomPhotoViewModel.state.value.photo
+                    (randomPhotoViewModel.state.value as? RandomPhotoState.Loaded)
+                        ?.photo
                         ?.takeIf { it.id == effect.photoId }
                         ?.let { MetroHelper.seedPhotoPreview(it) }
                     navigator.navigate(AppRoute.PhotoDetails(effect.photoId))

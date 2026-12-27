@@ -21,6 +21,10 @@ private typealias SwiftFeedViewModel = macosApp.FeedViewModel
 private typealias SwiftSearchViewModel = macosApp.SearchViewModel
 #endif
 
+private struct UncheckedSendable<Value>: @unchecked Sendable {
+    let value: Value
+}
+
 @MainActor
 final class PlatformNavigationShellTests: XCTestCase {
     func testAppRootTabFourDestinationParity() {
@@ -189,14 +193,35 @@ final class PlatformNavigationShellTests: XCTestCase {
 
         // 5. Photo emission invokes completion(photo.id) once.
         let samplePhoto = UIPreviewFixtures.samplePhoto
-        let (photoStream, photoContinuation) = AsyncStream<RandomPhotoState>.makeStream()
-        nonisolated(unsafe) let yieldedState = RandomPhotoState(photo: samplePhoto, isLoading: false, error: nil)
-        photoContinuation.yield(yieldedState)
+        let (photoStream, photoContinuation) = AsyncStream<UncheckedSendable<RandomPhotoState>>.makeStream()
+        photoContinuation.yield(UncheckedSendable(value: RandomPhotoState.Loaded(photo: samplePhoto)))
         photoContinuation.finish()
         var photoResults: [String?] = []
-        let photoTask = previewVm.observeRandomPhotoState(photoStream) { photoResults.append($0) }
+        let photoTask = previewVm.observeRandomPhotoState(photoStream.map(\.value)) { photoResults.append($0) }
         await photoTask.value
         XCTAssertEqual(photoResults, [samplePhoto.id])
+
+        // 6. Idle and loading states are skipped until .loaded emits photo.id once.
+        let (loadingStream, loadingContinuation) = AsyncStream<UncheckedSendable<RandomPhotoState>>.makeStream()
+        loadingContinuation.yield(UncheckedSendable(value: RandomPhotoState.Idle.shared))
+        loadingContinuation.yield(UncheckedSendable(value: RandomPhotoState.Loading.shared))
+        loadingContinuation.yield(UncheckedSendable(value: RandomPhotoState.Loaded(photo: samplePhoto)))
+        loadingContinuation.finish()
+        var loadingResults: [String?] = []
+        let loadingTask = previewVm.observeRandomPhotoState(loadingStream.map(\.value)) { loadingResults.append($0) }
+        await loadingTask.value
+        XCTAssertEqual(loadingResults, [samplePhoto.id])
+
+        // 7. Error emission invokes completion(nil) once.
+        let (errorStream, errorContinuation) = AsyncStream<RandomPhotoState>.makeStream()
+        nonisolated(unsafe) let errorState = RandomPhotoState.Error(error: AppError.Network.shared)
+        errorContinuation.yield(errorState)
+        errorContinuation.finish()
+        var errorResults: [String?] = []
+        let errorTask = previewVm.observeRandomPhotoState(errorStream) { errorResults.append($0) }
+        await errorTask.value
+        XCTAssertEqual(errorResults.count, 1)
+        XCTAssertNil(errorResults[0])
     }
 
     #if os(macOS)

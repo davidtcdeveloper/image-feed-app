@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 @Inject
 class FavoritesViewModel(
     private val favoritesRepository: FavoritesRepository,
-) : MviViewModel<FavoritesState, FavoritesIntent, FavoritesEffect>(FavoritesState()) {
+) : MviViewModel<FavoritesState, FavoritesIntent, FavoritesEffect>(FavoritesState.Loading) {
     private var observeJob: Job? = null
 
     init {
@@ -33,14 +33,15 @@ class FavoritesViewModel(
                 favoritesRepository
                     .observeFavoritePhotos()
                     .catch { e ->
-                        updateState { it.copy(isLoading = false) }
+                        updateState { FavoritesState.Empty }
                         sendEffect(FavoritesEffect.ShowErrorSnackbar(e.toAppError()))
                     }.collect { photos ->
                         updateState {
-                            it.copy(
-                                photos = photos,
-                                isLoading = false,
-                            )
+                            if (photos.isEmpty()) {
+                                FavoritesState.Empty
+                            } else {
+                                FavoritesState.Content(photos)
+                            }
                         }
                     }
             }

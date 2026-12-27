@@ -40,12 +40,26 @@ final class FavoritesViewModel {
             handleEffect: { $0.handleEffect($1) })
     }
 
-    private func applyState(_ state: FavoritesState) {
-        if photos != state.photos {
-            photos = state.photos
+    private func setIfChanged<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<FavoritesViewModel, Value>,
+        to value: Value)
+    {
+        if self[keyPath: keyPath] != value {
+            self[keyPath: keyPath] = value
         }
-        if isLoading != state.isLoading {
-            isLoading = state.isLoading
+    }
+
+    private func applyState(_ state: FavoritesState) {
+        switch state.sealedType() {
+        case .loading:
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoading, to: true)
+        case .empty:
+            setIfChanged(\.photos, to: [])
+            setIfChanged(\.isLoading, to: false)
+        case .content(let content):
+            setIfChanged(\.photos, to: content.value.photos)
+            setIfChanged(\.isLoading, to: false)
         }
     }
 

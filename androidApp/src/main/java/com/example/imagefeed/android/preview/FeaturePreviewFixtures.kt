@@ -17,9 +17,8 @@ object FeaturePreviewFixtures {
         )
 
     val favoritesState =
-        FavoritesState(
+        FavoritesState.Content(
             photos = CorePreviewFixtures.samplePhotos,
-            isLoading = false,
         )
 
     val collectionDetailState =

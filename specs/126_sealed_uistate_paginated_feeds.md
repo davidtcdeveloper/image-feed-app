@@ -3,7 +3,7 @@
 * **Status:** Approved
 * **Parent Research:** [`uistate_sealed_class_migration.md`](researches/uistate_sealed_class_migration.md)
 * **Wave:** 2 (Sequential)
-* **Depends On:** `125` ([`125_sealed_uistate_canaries_favorites_random.md`](125_sealed_uistate_canaries_favorites_random.md))
+* **Depends On:** `125` ([`archive/125_sealed_uistate_canaries_favorites_random.md`](archive/125_sealed_uistate_canaries_favorites_random.md))
 * **Disjoint Ownership:** `feature/feed/src/**/feed/**`, `feature/collections/src/**/collections/**`, `androidApp/.../features/feed/FeedScreen.kt`, `androidApp/.../features/collections/CollectionsFeedScreen.kt`, `androidApp/.../preview/FeaturePreviewFixtures.kt` *(feed/collections slices)*, `iosApp/iosApp/Features/Feed/FeedViewModel.swift` *(`applyState` slice)*, `iosApp/iosApp/Features/Collections/CollectionsFeedViewModel.swift`, `iosApp/iosApp/Features/Collections/CollectionsFeedView.swift`, `wiki/architecture-and-modules.md`, `wiki/business-rules.md`
 
 ## Overview / Problem

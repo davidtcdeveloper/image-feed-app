@@ -138,6 +138,7 @@ This index provides a compact 1-line registry of all implemented specifications.
 | **122** | Project Harness Quality Gates, Automated Guardrails & Lifecycle Hardening | Final | [`122_project_harness_quality_gates_and_lifecycle_hardening.md`](archive/122_project_harness_quality_gates_and_lifecycle_hardening.md) | [Architecture](../wiki/architecture-and-modules.md), [Business Rules](../wiki/business-rules.md), [Verification Skill](../.agents/skills/verification-and-linting/SKILL.md) |
 | **123** | Android Pill Tab Row Unification (Search & Profile) & Old-Tab Cleanup | Final | [`123_android_pill_tab_row_unification.md`](archive/123_android_pill_tab_row_unification.md) | [Design & Nav](../wiki/design-systems-and-navigation.md), [Issue Log](../wiki/issue-log.md) |
 | **124** | Core MVI Sealed State Foundation & Interop Guardrails | Final | [`124_mvi_sealed_state_foundation.md`](archive/124_mvi_sealed_state_foundation.md) | [Architecture](../wiki/architecture-and-modules.md), [KMP Architecture Skill](../.agents/skills/kmp-architecture/SKILL.md), [KMP Testing Skill](../.agents/skills/kmp-testing/SKILL.md) |
+| **125** | Pure-Sealed UiState Canaries (`FavoritesState` & `RandomPhotoState`) | Final | [`125_sealed_uistate_canaries_favorites_random.md`](archive/125_sealed_uistate_canaries_favorites_random.md) | [Architecture](../wiki/architecture-and-modules.md) |
 
 ---
 

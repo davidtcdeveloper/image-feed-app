@@ -6,7 +6,7 @@
 * **Scope:** `:core-mvi`, all 6 `:feature-*` modules (8 `UiState` subclasses + `SearchFilters` non-nullable enums), `:shared` Swift Export, `build-logic` (`config/compose/stability.conf`), `androidApp`, `:android-core-ui`, `:android-feature-details`, `iosApp`, `macosApp`, living wiki & agent skills
 * **Child Specs:**
   * Wave 0 — [`124_mvi_sealed_state_foundation.md`](../archive/124_mvi_sealed_state_foundation.md) (`Depends On: None`)
-  * Wave 1 — [`125_sealed_uistate_canaries_favorites_random.md`](../125_sealed_uistate_canaries_favorites_random.md) (`Depends On: 124`)
+  * Wave 1 — [`125_sealed_uistate_canaries_favorites_random.md`](../archive/125_sealed_uistate_canaries_favorites_random.md) (`Depends On: 124`)
   * Wave 2 — [`126_sealed_uistate_paginated_feeds.md`](../126_sealed_uistate_paginated_feeds.md) (`Depends On: 125`)
   * Wave 3 — [`127_sealed_uistate_details_and_collection_detail.md`](../127_sealed_uistate_details_and_collection_detail.md) (`Depends On: 126`)
   * Wave 4 — [`128_sealed_uistate_multitab_and_search_filters.md`](../128_sealed_uistate_multitab_and_search_filters.md) (`Depends On: 127`)

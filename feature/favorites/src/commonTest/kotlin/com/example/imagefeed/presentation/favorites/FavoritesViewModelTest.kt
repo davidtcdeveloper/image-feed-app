@@ -25,8 +25,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertIs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FavoritesViewModelTest {
@@ -43,16 +42,15 @@ class FavoritesViewModelTest {
     }
 
     @Test
-    fun initialEmptyStateTransitionsLoadingToFalse() =
+    fun initialEmptyStateTransitionsLoadingToEmpty() =
         runTest(testDispatcher) {
             val repository = FakeFavoritesRepository()
             val viewModel = FavoritesViewModel(repository)
 
-            assertTrue(viewModel.state.value.isLoading)
+            assertIs<FavoritesState.Loading>(viewModel.state.value)
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.value.isLoading)
-            assertEquals(emptyList(), viewModel.state.value.photos)
+            assertIs<FavoritesState.Empty>(viewModel.state.value)
             viewModel.clear()
         }
 
@@ -66,32 +64,28 @@ class FavoritesViewModelTest {
             val viewModel = FavoritesViewModel(repository)
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.value.isLoading)
-            assertEquals(
-                listOf("fav-2", "fav-1"),
-                viewModel.state.value.photos
-                    .map { photo -> photo.id },
-            )
+            val initial = assertIs<FavoritesState.Content>(viewModel.state.value)
+            assertEquals(listOf("fav-2", "fav-1"), initial.photos.map { photo -> photo.id })
 
             viewModel.dispatch(FavoritesIntent.RemoveFavorite("fav-2"))
             advanceUntilIdle()
 
-            assertEquals(
-                listOf("fav-1"),
-                viewModel.state.value.photos
-                    .map { photo -> photo.id },
-            )
+            val afterFirstRemoval = assertIs<FavoritesState.Content>(viewModel.state.value)
+            assertEquals(listOf("fav-1"), afterFirstRemoval.photos.map { photo -> photo.id })
             assertEquals(FavoritesEffect.ShowFavoriteRemovedSnackbar, viewModel.effects.first())
 
             val third = samplePhoto("fav-3")
             repository.toggleFavorite(third)
             advanceUntilIdle()
 
-            assertEquals(
-                listOf("fav-3", "fav-1"),
-                viewModel.state.value.photos
-                    .map { photo -> photo.id },
-            )
+            val afterAdd = assertIs<FavoritesState.Content>(viewModel.state.value)
+            assertEquals(listOf("fav-3", "fav-1"), afterAdd.photos.map { photo -> photo.id })
+
+            viewModel.dispatch(FavoritesIntent.RemoveFavorite("fav-3"))
+            viewModel.dispatch(FavoritesIntent.RemoveFavorite("fav-1"))
+            advanceUntilIdle()
+
+            assertIs<FavoritesState.Empty>(viewModel.state.value)
             viewModel.clear()
         }
 
@@ -104,21 +98,15 @@ class FavoritesViewModelTest {
             val viewModel = FavoritesViewModel(repository)
             advanceUntilIdle()
 
-            assertEquals(
-                listOf("fav-clear-1"),
-                viewModel.state.value.photos
-                    .map { it.id },
-            )
+            val initial = assertIs<FavoritesState.Content>(viewModel.state.value)
+            assertEquals(listOf("fav-clear-1"), initial.photos.map { it.id })
 
             viewModel.clear()
             repository.toggleFavorite(second)
             advanceUntilIdle()
 
-            assertEquals(
-                listOf("fav-clear-1"),
-                viewModel.state.value.photos
-                    .map { it.id },
-            )
+            val afterClear = assertIs<FavoritesState.Content>(viewModel.state.value)
+            assertEquals(listOf("fav-clear-1"), afterClear.photos.map { it.id })
         }
 
     @Test
@@ -140,7 +128,7 @@ class FavoritesViewModelTest {
             val failingViewModel = FavoritesViewModel(failingObserveRepo)
             advanceUntilIdle()
 
-            assertFalse(failingViewModel.state.value.isLoading)
+            assertIs<FavoritesState.Empty>(failingViewModel.state.value)
             val observeEffect = failingViewModel.effects.first()
             assertEquals(FavoritesEffect.ShowErrorSnackbar(AppError.Network), observeEffect)
             failingViewModel.clear()

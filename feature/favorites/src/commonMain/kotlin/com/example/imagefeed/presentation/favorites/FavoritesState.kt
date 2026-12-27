@@ -3,7 +3,12 @@ package com.example.imagefeed.presentation.favorites
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.presentation.mvi.UiState
 
-data class FavoritesState(
-    val photos: List<Photo> = emptyList(),
-    val isLoading: Boolean = true,
-) : UiState
+sealed interface FavoritesState : UiState {
+    data object Loading : FavoritesState
+
+    data object Empty : FavoritesState
+
+    data class Content(
+        val photos: List<Photo>,
+    ) : FavoritesState
+}

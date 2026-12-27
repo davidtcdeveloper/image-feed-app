@@ -4,8 +4,16 @@ import com.example.imagefeed.model.AppError
 import com.example.imagefeed.model.Photo
 import com.example.imagefeed.presentation.mvi.UiState
 
-data class RandomPhotoState(
-    val photo: Photo? = null,
-    val isLoading: Boolean = false,
-    val error: AppError? = null,
-) : UiState
+sealed interface RandomPhotoState : UiState {
+    data object Idle : RandomPhotoState
+
+    data object Loading : RandomPhotoState
+
+    data class Loaded(
+        val photo: Photo,
+    ) : RandomPhotoState
+
+    data class Error(
+        val error: AppError,
+    ) : RandomPhotoState
+}
